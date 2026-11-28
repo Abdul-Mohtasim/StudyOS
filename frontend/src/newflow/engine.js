@@ -10,6 +10,8 @@ import lessonUrl from "./assets/lesson.mp3";
 import "./flow.css";
 import { FLM, flameInner, palOf } from "../design/flameicon.js";
 import { znHtml, znInit, znStopAll, znSet, znTalk, znFace } from "./zuno";
+import { Capacitor } from "@capacitor/core";
+import { saveDraft, fmtMin, TIME_WINDOWS, blocksFor, modeOf, daysUntil, setCustomTimeWindow, GAIN_PERIODS, gainsOf, recordSubjectResults } from "../profile.js";
 
 export function mountNewUserFlow(host, opts = {}) {
 host.classList.add('nuf');host.setAttribute('data-own-haptics','');
@@ -93,41 +95,137 @@ function go(i){znStopAll();introStop(600);RUN++;timers.forEach(clearTimeout);tim
  try{const bg=getComputedStyle(R).backgroundColor;if(bg&&bg!=='rgba(0, 0, 0, 0)')host.style.background=bg}catch(e){}SCREENS[i].play();{const zz=R.querySelector('.zn'),g=ZS[SCREENS[i].t];if(zz&&g)at(500,()=>znSet(zz,g))}}
 let K=1,FULLH=0,LASTW=0;
 function fit(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(w!==LASTW){LASTW=w;FULLH=h}FULLH=Math.max(FULLH,h);
- K=Math.min(w/380,FULLH/700);const sh=h/K;stage.style.height=sh+'px';stage.style.transform='scale('+K+')'}
+ // Scale to fill the available width, but never beyond the real device height,
+ // so content never gets stranded in extra blank space on tall phones and never
+ // overflows on short/wide ones. The stage height always matches the real
+ // viewport exactly (sh===h/K===host height in CSS px), so screens that pin
+ // content with top/bottom percentages size correctly on every device.
+ K=Math.min(w/380,FULLH/640);const sh=h/K;stage.style.height=sh+'px';stage.style.transform='scale('+K+')'}
 const ro=new ResizeObserver(fit);ro.observe(host);fit();
 host.addEventListener('pointerdown',()=>{ctx(true)},{passive:true});
-function finish(){opts.onFinish&&opts.onFinish({x:X,score:X.score,gems:X.gems,friends:(X.addedFriends||[]).map(f=>f.id),intro:{name:U.name,answers:U.sel,examDate:(U.examDate||(()=>{const j=(U.sel[IPG.findIndex(x=>x.id==='exam')]||[])[0];return j!==undefined&&j<4?isoOf(EXD[j]):''})()),ipg:IPG}})}
+function finish(){opts.onFinish&&opts.onFinish({x:X,score:X.score,gems:X.gems,friends:(X.addedFriends||[]).map(f=>f.id),intro:{profile:persist(),name:U.name,answers:U.sel,examDate:(U.examDate||(()=>{const j=(U.sel[IPG.findIndex(x=>x.id==='exam')]||[])[0];return j!==undefined&&j<4?isoOf(EXD[j]):''})()),ipg:IPG}})}
 
 
 let LCB=null;
 async function playLC(){const my=RUN;const c=ctx(true);if(!c)return;try{if(!LCB)LCB=await loadBuf(lessonUrl);if(my!==RUN)return;CS=c.createBufferSource();CS.buffer=LCB;CS.connect(master);CS.start(0)}catch(e){}}
 
-const U={i:0,sel:{},name:'',streak:6,done:false,tok:0,dlg:0};
+const U={i:0,sel:{},name:'',streak:6,done:false,tok:0,dlg:0,customTime:'',gainIx:0};
 const HOMEI=()=>SCREENS.findIndex(s=>s.t==='Home'),STRKI=()=>SCREENS.findIndex(s=>s.t==='Streak extended');
 const MON=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const EXD=[14,30,60,90].map(n=>{const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()+n);return t});
 const EXOPTS=EXD.map(MON).concat(['Not sure yet']);
 const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const CALIC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;flex:none"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>';
+const CLOCKIC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;flex:none"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>';
+// Exam students are asked about their exam date. College and self-learning students get a goal question instead (no exams).
+const EXAMP={k:'chips',m:2,at:56,say:'When is your next exam?',id:'exam',opts:EXOPTS,date:1};
+const FOCUSP={k:'list',m:2,at:56,say:'What do you want to move forward?',id:'focus',opts:[['Keep up with classes','Lectures and assignments'],['Finish a course or project','Work toward a finish line'],['Learn a new skill','Build it step by step'],['Remember what I learn','Review before I forget']]};
+const NAMED={why:1,heard:1,subj:1,want:1,exam:1,focus:1,goal:1,time:1,s1:1,s2:1,week:1,gain:1,ready:1};
 const IPG=[
 {k:'say',m:0,at:0,say:"Hi there! I'm Flame!"},
 {k:'say',m:1,at:4,say:'Just 8 quick questions before we plan your first day!'},
 {k:'name',m:3,at:8.5,say:'First, what should I call you?',id:'name'},
 {k:'list',m:4,at:12.5,say:'What are you studying for?',id:'why',opts:[['School exams','Class 9 to 12'],['College','Degree courses'],['Entrance exams','Competitive tests'],['Self learning','At my own pace']]},
 {k:'list',m:5,at:21.5,say:'How did you hear about StudyOS?',id:'heard',opts:[['Friends or family'],['Instagram or TikTok'],['YouTube'],['Google search'],['App store'],['School or teacher'],['Other']]},
-{k:'multi',m:1,at:31,say:'Which subjects do you study?',id:'subj',opts:[['Mathematics'],['Physics'],['Chemistry'],['Biology'],['English'],['Computer Science'],['History'],['Other']]},
-{k:'say',m:0,at:38.5,say:"Great, we'll plan every one of them!"},
+{k:'multi',m:1,at:31,say:'Which subjects do you study?',id:'subj',opts:[['Mathematics'],['Physics'],['Chemistry'],['Biology'],['English'],['Computer Science'],['History']]},
+{k:'say',m:0,at:38.5,id:'s1',say:"Great, we'll plan every one of them!"},
 {k:'multi',m:4,at:46,say:'What do you want from StudyOS?',id:'want',opts:[['Better grades'],['A daily study habit'],['Exam preparation'],['Stay organised'],['Focus without distractions'],['Track my progress']]},
-{k:'say',m:5,at:51.5,say:"Let's set up your study routine!"},
-{k:'chips',m:2,at:56,say:'When is your next exam?',id:'exam',opts:EXOPTS,date:1},
+{k:'say',m:5,at:51.5,id:'s2',say:"Let's set up your study routine!"},
+EXAMP,
 {k:'list',m:3,at:61,say:"What's your daily study goal?",id:'goal',right:1,cta:"I'M COMMITTED",opts:[['30 min / day','Casual'],['60 min / day','Regular'],['90 min / day','Serious'],['2 hours / day','Intense']]},
 {k:'say',m:1,at:66,id:'week',say:"That's 7 hours in your first week!",hl:'7 hours'},
-{k:'chips',m:5,at:68,say:'When do you study best?',id:'time',opts:['Morning','Afternoon','Evening','Night']},
+{k:'chips',m:5,at:68,say:'When do you study best?',id:'time',custom:1,opts:['Morning','Afternoon','Evening','Night','Custom']},
 {k:'remind',m:2,at:72,say:"I'll remind you to study from your home screen!",cta:"I'M IN"},
-{k:'gain',m:0,at:82,say:"Here's what you can achieve in 3 months!"},
-{k:'ready',m:1,at:94,say:'Okay! Your study plan is ready.',cta:"LET'S TEST YOU"}
+{k:'gain',m:0,at:82,id:'gain',say:"Here's what you can achieve in 3 months!"},
+{k:'ready',m:1,at:94,id:'ready',say:'Okay! Your study plan is ready.',cta:"LET'S TEST YOU"}
 ];
 const iq=s=>$(s,R);
+let PROF=null;
+function gAns(id){const k=IPG.findIndex(x=>x.id===id),p=IPG[k];return k<0?[]:(U.sel[k]||[]).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).filter(v=>v!==undefined)}
+function rawNow(){
+  const goalTxt=gAns('goal')[0]||'';let goalMin=0;if(goalTxt)goalMin=/hour/i.test(goalTxt)?(parseFloat(goalTxt)||2)*60:parseInt(goalTxt,10)||0;
+  const exK=IPG.findIndex(x=>x.id==='exam');let examIso='';
+  if(exK>=0){const j=(U.sel[exK]||[])[0];if(j===99)examIso=U.examDate||'';else if(j!==undefined&&j<4)examIso=isoOf(EXD[j])}
+  return {name:U.name,why:gAns('why')[0]||'',heard:gAns('heard')[0]||'',subjects:gAns('subj'),wants:gAns('want'),examIso,focus:gAns('focus')[0]||'',goalMin,bestTime:gAns('time')[0]||''};
+}
+// Every answer is saved on the phone the moment it is picked, so the app already knows the student before sign-in.
+function persist(){try{PROF=saveDraft(rawNow())}catch(e){}return PROF||{}}
+function curMode(){const w=gAns('why')[0];return w?modeOf(w):'exam'}
+function syncMode(){const k=IPG.findIndex(x=>x.id==='exam'||x.id==='focus');if(k<0)return;const want=curMode()==='exam'?EXAMP:FOCUSP;if(IPG[k]!==want){IPG[k]=want;delete U.sel[k];U.examDate=''}}
+function fmtTimeAMPM(hhmm){const m=/^(\d{1,2}):(\d{2})$/.exec(hhmm||'');if(!m)return 'Set my own time';const h=+m[1],mi=m[2];const ap=h<12?'am':'pm',h12=h%12===0?12:h%12;return `${h12}:${mi} ${ap}`}
+function timeNote(){
+  const p=IPG[U.i],j=(U.sel[U.i]||[])[0];let key='';
+  if(j!==undefined&&Array.isArray(p.opts)){const val=p.opts[j];key=String(val||'').toLowerCase()}
+  const w=TIME_WINDOWS[key];return w?`We'll remind you at <b>${w.say}</b>. ${w.perk}`:'Pick a time and we will remind you.'
+}
+function addSub(){
+  const inp=iq('.ipai');if(!inp)return;const v=inp.value.replace(/\s+/g,' ').trim().slice(0,24);if(!v){inp.focus();return}
+  const p=IPG[U.i];let j=p.opts.findIndex(o=>String(Array.isArray(o)?o[0]:o).toLowerCase()===v.toLowerCase());
+  if(j<0){if(p.opts.length>=24){hap('buzz');return}p.opts.push([v]);j=p.opts.length-1}
+  const s=U.sel[U.i]||[];if(!s.includes(j))s.push(j);U.sel[U.i]=s;
+  const body=iq('.ipbody');body.innerHTML=iBody(p);iCTA();persist();hap('success');sfx.check();
+  const ni=iq('.ipai');if(ni){ni.focus()}body.scrollTop=body.scrollHeight;
+}
+function wkHtml(){
+  const pr=persist(),wk=pr.week||{},sub=wk.perSubject||[];
+  if(!pr.goalMin)return '';
+  return `<div class="ipwk"><div class="wkt"><div><span>Every day</span><b>${fmtMin(pr.goalMin)}</b></div><i>&times; 7 days</i><div><span>First week total</span><b>${wk.hoursText}</b></div></div>`
+    +(sub.length?`<div class="wkl">${sub.slice(0,4).map(x=>`<div><span>${esc0(x.name)}</span><b>${fmtMin(x.min)}</b></div>`).join('')}${sub.length>4?`<small>+ ${sub.length-4} more subjects</small>`:''}</div>`:'')
+    +`<small class="wkn">${fmtMin(pr.goalMin)} a day &times; 7 days = ${wk.hoursText} this week. Skip a day and the total drops, so this shows what a full week looks like.</small></div>`;
+}
+const GAIN_ICONS=['<svg viewBox="0 0 48 48" width="44" height="44"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+'<svg viewBox="0 0 48 48" width="44" height="44"><defs><clipPath id="fcc"><rect x="5" y="7" width="26" height="32" rx="5.5"/></clipPath></defs><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.800a3.500 3.500 0 01-2.600 4.200L31 37.500z" fill="#1fa4f5" transform="translate(-2 3)"/><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6"/><g clip-path="url(#fcc)"><path d="M3 27L21 5h6L3 34z" fill="#fff" opacity=".38"/><path d="M12 42L34 15v8L18 42z" fill="#fff" opacity=".26"/></g><rect x="5" y="7" width="26" height="32" rx="5.5" fill="none" stroke="#173f66" stroke-width="2.4"/><text x="18" y="30.500" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Space Grotesk,Inter,Arial,sans-serif">A</text></svg>',
+'<svg viewBox="0 0 48 48" width="44" height="44"><rect x="15" y="2.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="15" y="35.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="38" y="20" width="4.500" height="8" rx="2.200" fill="#ffa000"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.500" y="12.500" width="24" height="23" rx="6.500" fill="#fff0cc"/><path d="M22 17.500v7.500h5.500" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'];
+const GAIN_DEFAULT=['Study with confidence','A plan for every subject.','Remember more','Notes and flashcards.','Build a daily habit','Streaks and reminders.'];
+// "What you can achieve" now lets the student pick the horizon (3 days up to 3 months)
+// instead of always assuming 3 months, and recomputes the three cards for that pick.
+function gainPick(){const pr=persist();return GAIN_PERIODS[U.gainIx!=null?U.gainIx:0]}
+function gainCardsHtml(){
+  const pr=persist(),period=gainPick(),G=gainsOf(pr,period)||[];
+  return [0,1,2].map(i=>{const g=G[i]||{};const title=g.title||GAIN_DEFAULT[i*2];const detail=g.detail||GAIN_DEFAULT[i*2+1];const metric=g.metric||'';
+    return `<div class="igr"><div class="igi">${GAIN_ICONS[i]}</div><div class="igb"><div class="igtr"><b>${esc0(title)}</b>${metric?`<em class="igm">${esc0(metric)}</em>`:''}</div><span>${esc0(detail)}</span></div></div>`}).join('');
+}
+function gainHtml(){
+  const period=gainPick();
+  return `<div class="ipg">`
+    +`<div class="ipgsel" role="radiogroup" aria-label="Time period">${GAIN_PERIODS.map((pd,i)=>`<button type="button" class="ipgp${i===(U.gainIx||0)?' on':''}" data-a="gainp" data-i="${i}">${pd.label}</button>`).join('')}</div>`
+    +`<div id="gaincards">${gainCardsHtml()}</div>`
+    +`</div>`;
+}
+function readyHtml(){
+  const pr=persist(),wk=pr.week||{},rm=pr.reminder,e=esc0;
+  const chips=a=>a&&a.length?a.map(x=>`<span class="rch">${e(x)}</span>`).join(''):'<span class="rnone">Not set</span>';
+  let goalRow;
+  if(pr.mode==='exam'){const d=pr.examIso?daysUntil(pr.examIso):null;goalRow=['Next exam',pr.examIso?`${MON(new Date(pr.examIso+'T12:00:00'))}${d!==null?` (${d===0?'today':d+(d===1?' day':' days')} away)`:''}`:'Not set yet']}
+  else goalRow=['Main focus',pr.focus||'Not set yet'];
+  const blocks=blocksFor(pr.goalMin);
+  // Redesigned to read at a glance: the hero + the 3 key numbers stay prominent and
+  // unchanged, but everything else below is compressed into one scannable card instead
+  // of five stacked ones, with the single most useful fact (the goal/exam row) picked
+  // out in its own highlighted strip so it doesn't get lost among the rest.
+  return `<div class="rdy rdy2">
+   <div class="rhero"><small>${pr.mode==='exam'?'EXAM PLAN':'LEARNING PLAN'}</small><b>${e(pr.name||'Your plan')}</b><span>${e(pr.why||'Studying')}</span></div>
+   <div class="rstats"><div><b>${pr.goalMin?fmtMin(pr.goalMin):'-'}</b><span>every day</span></div><div><b>${wk.hoursText?wk.hoursText.replace(' hours',' h').replace(' hour',' h'):'-'}</b><span>first week</span></div><div><b>${rm?rm.say:'-'}</b><span>reminder</span></div></div>
+   <div class="rkey"><h4>${goalRow[0]}</h4><p>${e(goalRow[1])}</p></div>
+   <div class="rcard rcard2">
+    <div class="rrow"><h4>Subjects</h4><div class="rch-w">${chips(pr.subjects)}</div></div>
+    <div class="rrow"><h4>You want</h4><div class="rch-w">${chips(pr.wants)}</div></div>
+    ${blocks.length?`<div class="rrow"><h4>A study day</h4><div class="rday rday2">${blocks.map(b=>`<span>${e(b.label)} <b>${b.min}m</b></span>`).join('')}</div></div>`:''}
+   </div>
+   <small class="rnote">${rm?`Best time: ${TIME_WINDOWS[rm.window].label} · ${rm.say}. `:''}${pr.mode==='exam'?'Exam tools are on.':'Exam tools are off — weekly targets and a learning path instead.'} Change any of this later in Settings.</small>
+  </div>`;
+}
+async function pinWidget(kind){
+  try{const W=Capacitor.isNativePlatform()?(Capacitor.Plugins&&Capacitor.Plugins.StudyWidget):null;
+    if(!W||!W.requestPinWidget)return{supported:false};
+    const r=await W.requestPinWidget({kind});return{supported:!!(r&&r.supported&&r.requested!==false)}}catch(e){return{supported:false}}
+}
+async function widgetStep(b){
+  if(U.pinBusy)return;U.pinBusy=1;hap('light');
+  const first=!U.pinStep,r=await pinWidget(first?'streak':'focus');U.pinBusy=0;
+  if(!r.supported){U.wdone=1;iDlg();return}
+  if(first){U.pinStep=1;if(b)b.textContent='ADD THE DAILY GOAL WIDGET'}else{U.wdone=1;if(b)b.textContent='CONTINUE'}
+}
 function iData(id){const k=IPG.findIndex(p=>p.id===id),p=IPG[k];if(id==='name')return U.name.trim();return (U.sel[k]||[]).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).join(', ')}
 function iOK(){const p=IPG[U.i],s=U.sel[U.i]||[];if(p.k==='name')return U.name.trim().length>0;if(p.k==='list'||p.k==='multi'||p.k==='chips')return s.length>0;return p.k!=='load'}
 function iCTA(){const b=iq('[data-a=cta]'),p=IPG[U.i];b.disabled=!iOK();b.textContent=p.cta||'CONTINUE';iq('.bar').style.display=p.k==='load'?'none':'flex'}
@@ -137,23 +235,39 @@ function iBody(p){
   if(p.k==='list'||p.k==='multi'){
     // "What are you studying for?" quietly sets which daily-goal pace fits best; it only highlights a suggestion, you can still pick any option.
     const rec=p.id==='goal'&&!s.length?[1,2,3,0][(U.sel[IPG.findIndex(x=>x.id==='why')]||[3])[0]]:-1;
-    return '<div class="ipl">'+p.opts.map((o,j)=>{const d=o[1]||'';return `<button class="ipo${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}"><span class="ipx">${o[0]}${d&&!p.right?`<small>${d}</small>`:''}</span>${j===rec?'<i class="iprec">Recommended for you</i>':''}${p.right&&d?`<em>${d}</em>`:''}${p.k==='multi'?'<i class="ipc"></i>':''}</button>`}).join('')+'</div>';
+    const addRow=p.id==='subj'?'<div class="ipadd"><input class="ipai" placeholder="Add your own subject" maxlength="24" autocomplete="off" enterkeyhint="done"><button class="ipab" type="button" data-a="addsub">ADD</button></div>':'';
+    return '<div class="ipl">'+p.opts.map((o,j)=>{const d=o[1]||'';return `<button class="ipo${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}"><span class="ipx">${esc0(o[0])}${d&&!p.right?`<small>${d}</small>`:''}</span>${j===rec?'<i class="iprec">Recommended for you</i>':''}${p.right&&d?`<em>${d}</em>`:''}${p.k==='multi'?'<i class="ipc"></i>':''}</button>`}).join('')+'</div>'+addRow;
   }
-  if(p.k==='chips')return '<div class="ipch">'+p.opts.map((o,j)=>`<button class="ipo chip${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}">${o}</button>`).join('')+(p.date?`<button class="ipo chip cal${s.includes(99)?' on':''}" type="button" data-a="cal" data-j="99" style="display:inline-flex;align-items:center">${CALIC}${U.examDate?MON(new Date(U.examDate+'T12:00:00')):'Pick a date'}</button><input class="ipdate" type="date" min="${isoOf(new Date())}" value="${U.examDate||''}" tabindex="-1" aria-hidden="true">`:'')+'</div>';
+  if(p.k==='chips'){
+    const chips=p.opts.map((o,j)=>{
+      // The "Custom" chip stands out from the fixed times: a clock icon and a name
+      // that says plainly what it does, and once picked it shows the chosen time
+      // instead of the word "Custom" so the user can see their own setting at a glance.
+      if(p.custom&&o==='Custom'){
+        const label=U.customTime?fmtTimeAMPM(U.customTime):'Set my own time';
+        return `<button class="ipo chip custom${s.includes(j)?' on':''}" type="button" data-a="custtime" data-j="${j}" style="display:inline-flex;align-items:center">${CLOCKIC}${label}</button><input class="iptime" type="time" value="${U.customTime||''}" tabindex="-1" aria-hidden="true">`;
+      }
+      return `<button class="ipo chip${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}">${o}</button>`;
+    }).join('');
+    const calChip=p.date?`<button class="ipo chip cal${s.includes(99)?' on':''}" type="button" data-a="cal" data-j="99" style="display:inline-flex;align-items:center">${CALIC}${U.examDate?MON(new Date(U.examDate+'T12:00:00')):'Pick a date'}</button><input class="ipdate" type="date" min="${isoOf(new Date())}" value="${U.examDate||''}" tabindex="-1" aria-hidden="true">`:'';
+    return '<div class="ipch">'+chips+calChip+'</div>'+(p.id==='time'?`<div class="ipnote" id="tnote">${timeNote()}</div>`:'');
+  }
   if(p.k==='name')return `<input class="ipi" placeholder="Your first name" maxlength="20" autocomplete="off" value="${U.name.replace(/"/g,'')}">`;
   if(p.k==='load')return '<div class="ipld ipld2"><div class="ipor" aria-hidden="true"><span></span><span></span><span></span><b></b></div>'
     +'<ul class="ipsteps">'+[['Saving your answers',0],['Picking your subjects',1],['Planning your first day',2],['Setting up reminders',3]].map(([t,k])=>`<li style="--k:${k}"><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i><span>${t}</span></li>`).join('')+'</ul>'
     +'<div class="ipbar"><i><em>0%</em></i></div><div class="ipcap">BUILDING YOUR STUDY SPACE<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div></div>';
-  if(p.k==='remind')return `<div class="ipph"><div class="ipwg">${FLM('#c9b8c3','#1b1e25',30,36)}<b>${U.streak}</b><small>day streak</small></div><div class="ipwg g">${ring(66,7,.6,'#1b1e25','#c8c6c8')}<small>Daily goal</small></div></div>`;
-  if(p.k==='gain')return '<div class="ipg">'+[['<svg viewBox="0 0 48 48" width="52" height="52"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>','Study with confidence','A plan for every subject and exam.'],['<svg viewBox="0 0 48 48" width="52" height="52"><defs><clipPath id="fcc"><rect x="5" y="7" width="26" height="32" rx="5.5"/></clipPath></defs><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.800a3.500 3.500 0 01-2.600 4.200L31 37.500z" fill="#1fa4f5" transform="translate(-2 3)"/><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6"/><g clip-path="url(#fcc)"><path d="M3 27L21 5h6L3 34z" fill="#fff" opacity=".38"/><path d="M12 42L34 15v8L18 42z" fill="#fff" opacity=".26"/></g><rect x="5" y="7" width="26" height="32" rx="5.5" fill="none" stroke="#173f66" stroke-width="2.4"/><text x="18" y="30.500" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Space Grotesk,Inter,Arial,sans-serif">A</text></svg>','Remember more','Notes, flashcards and spaced repetition.'],['<svg viewBox="0 0 48 48" width="52" height="52"><rect x="15" y="2.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="15" y="35.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="38" y="20" width="4.500" height="8" rx="2.200" fill="#ffa000"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.500" y="12.500" width="24" height="23" rx="6.500" fill="#fff0cc"/><path d="M22 17.500v7.500h5.500" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>','Build a daily habit','Streaks, reminders and focus sessions.']].map(([ico,t,d])=>`<div class="igr"><div class="igi">${ico}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')+'</div>';
+  if(p.k==='remind')return `<div class="ipph"><div class="ipwg">${FLM('#c9b8c3','#1b1e25',30,36)}<b>${U.streak}</b><small>day streak</small></div><div class="ipwg g">${ring(66,7,.6,'#1b1e25','#c8c6c8')}<small>${(PROF&&PROF.goalMin)?fmtMin(PROF.goalMin)+' a day':'Daily goal'}</small></div></div><button class="iplater" type="button" data-a="later">Maybe later</button>`;
+  if(p.k==='gain')return gainHtml();
   if(p.k==='score')return `<div class="ipsc"><svg viewBox="0 0 300 270" width="100%"><path d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#37434c" stroke-width="26" stroke-linecap="round"/><path class="scarc" pathLength="100" d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#c9b8c3" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 100"/><path d="M42 130l23-10 23 10-23 10z" transform="translate(0 0)" fill="none"/><g transform="translate(95 124)"><path d="M20 2L2 10l18 8 18-8z" fill="#c9b8c3"/><path d="M9 15v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#9d8c98"/><path d="M37 11v11" stroke="#c9b8c3" stroke-width="2.400" stroke-linecap="round"/></g><text class="scn" x="188" y="160" text-anchor="middle" font-size="58" font-weight="700" fill="#f4f2f3" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="79" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="221" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">160</text></svg></div>`;
-  if(p.k==='ready')return '<div class="ipsum">'+[['Name',iData('name')||'Aisha'],['Studying for',iData('why')],['Subjects',iData('subj')],['Next exam',iData('exam')],['Daily goal',iData('goal')],['Best time',iData('time')]].map(([a,b])=>`<div><span>${a}</span><b>${b||'Not set'}</b></div>`).join('')+'</div>';
+  if(p.k==='ready')return readyHtml();
+  if(p.id==='week')return wkHtml();
   return '';
 }
 const POSE=[{r:0,f:0,a:'bob'},{r:-6,f:0,a:'sway'},{r:6,f:1,a:'bob'},{r:-4,f:0,a:'sway'},{r:0,f:0,a:'load'},{r:5,f:1,a:'sway'},{r:-6,f:0,a:'bob'},{r:0,f:1,a:'sway'},{r:6,f:0,a:'bob'},{r:-5,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:-6,f:1,a:'sway'},{r:5,f:0,a:'bob'},{r:0,f:0,a:'bob'},{r:-4,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:6,f:0,a:'sway'},{r:0,f:1,a:'bob'}];
-const BIG=p=>p.k==='load'||p.k==='say'||p.k==='remind'||p.k==='ready';
+const BIG=p=>p.k==='load'||p.k==='say'||p.k==='remind';
 function sayOf(p){
- if(p.id==='week'){const gk=IPG.findIndex(x=>x.id==='goal'),j=(U.sel[gk]||[1])[0],mins=[30,60,90,120][j]||60,h=mins*7/60,t=(Math.round(h*10)/10).toString().replace(/\.0$/,'')+(h===1?' hour':' hours');return {say:"That's "+t+" in your first week!",hl:t}}
+ if(p.id==='week'){const pr=persist(),t=(pr.week&&pr.goalMin)?pr.week.hoursText:'7 hours';return {say:"That's "+t+" in your first week!",hl:t}}
+ if(p.id==='gain'){const h=gainPick().label;return {say:"Here's what you can achieve in "+h+"!",hl:h}}
  return {say:p.say,hl:p.hl}}
 // type the text in letter by letter (the space is reserved so nothing jumps)
 function typeIn(el,html,tok,z){
@@ -164,12 +278,13 @@ function typeIn(el,html,tok,z){
  (function step(){if(U.tok!==tok||!el.isConnected){znTalk(z,false);return}const k=Math.floor((performance.now()-t0)/per);while(n<=k&&n<chars.length){chars[n].style.opacity='1';n++}if(n<chars.length)requestAnimationFrame(step);else{setTimeout(()=>znTalk(z,false),180)}})();
 }
 function iRender(){
-  const p=IPG[U.i];U.dlg=0;const tok=++U.tok,big=BIG(p),first=!U.shown;U.shown=1;
+  syncMode();const p=IPG[U.i];U.dlg=0;if(p.k==='remind'){U.pinStep=0;U.wdone=0;U.pinBusy=0}const tok=++U.tok,big=BIG(p),first=!U.shown;U.shown=1;
   [iq('.ibub'),iq('.ipbody'),iq('.ipz')].forEach(e=>e&&e.getAnimations().forEach(x=>x.cancel()));
   const m=iq('.ipz'),z=iq('.ipm .zn'),r0=m.getBoundingClientRect();znInit(R);
   iq('.ipp i').style.width=(U.i/(IPG.length-1)*100)+'%';iq('.ipp').style.opacity=big&&U.i<2?0:1;iq('.ipb').style.visibility='visible';
   const wasBig=R.classList.contains('big');R.classList.toggle('big',big);R.classList.toggle('ld',p.k==='load');
   const sy0=sayOf(p);const sy={say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
+  if(U.name.trim()&&NAMED[p.id])sy.say=sy.say.replace(/([?!.])$/,', '+esc0(U.name.trim().split(' ')[0])+'$1');
   const html=sy.hl?sy.say.replace(sy.hl,'<span style="color:#e8a83a">'+sy.hl+'</span>'):sy.say;
   iq('.ipbody').innerHTML=iBody(p);iCTA();
   // mascot: slide from where it was to where it is now, with a little hop at the end
@@ -203,19 +318,39 @@ SCREENS.push({t:'Intro flow',d:'After sign in: questions, then Home',next:'Place
  spec:{m:'After onboarding and sign in, the new user meets Zip, the study guide. Each page slides in with Zip bouncing and a speech bubble popping, options stagger in, the progress bar grows and a building screen fills before the questions continue. The page after the plan summary is a score page: Zip says where the user starts while a gauge fills to 80 and the number counts up, then Continue opens Home. On the first page the top left shows a Back arrow with the word Back, so a user who tapped Get started by mistake can return to the last onboarding page.',h:'A light tick on every page and every option, a light tap on Continue, a success pattern when the building screen finishes and on the final page.',s:'Your intro track plays from the first tap and keeps going until the user reaches Home. On every page it jumps to that page\'s moment in the track (the same order as your video) and crossfades. Small tones play on top: a pop for the speech bubble, a tick for every option, a check on Continue, a whoosh and sparkle for the building screen and a chime on the last page. The music fades out as Home opens.'},
  html:()=>'<div class="scr ip"><div class="ipt"><button class="ipb" type="button" data-a="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ipbt">Back</span></button><div class="ipp"><i></i></div></div><div class="ipm"><div class="ipz">'+znHtml(92)+'</div><div class="ibub"></div></div><div class="ipbody"></div><div class="bar"><button class="btn" type="button" data-a="cta">CONTINUE</button></div></div>',
  play(){
-  S.mute=false;U.i=0;U.sel={};U.name='';U.tok=0;U.busy=0;U.shown=0;iRender();
+  S.mute=false;U.i=0;U.sel={};U.name='';U.tok=0;U.busy=0;U.shown=0;U.gainIx=0;U.customTime='';iRender();
   R.onclick=e=>{
     if(!IS&&S.sound&&S.unlocked)introPlay(0);
     const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=IPG[U.i];
-    if(a==='opt'){const j=+b.dataset.j;let s=U.sel[U.i]||[];s=p.k==='multi'?(s.includes(j)?s.filter(x=>x!==j):s.concat(j)):[j];U.sel[U.i]=s;if(p.date){U.examDate='';const cb=$('.chip.cal',R);if(cb)cb.innerHTML=CALIC+'Pick a date'}$$('.ipo',R).forEach((el,k)=>el.classList.toggle('on',s.includes(el.dataset.j==='99'?99:k)));b.animate([{transform:'scale(.96)'},{transform:'none'}],{duration:200});hap('light');iCTA();znSet(iq('.ipm .zn'),'nod')}
+    if(a==='opt'){const j=+b.dataset.j;let s=U.sel[U.i]||[];s=p.k==='multi'?(s.includes(j)?s.filter(x=>x!==j):s.concat(j)):[j];U.sel[U.i]=s;if(p.date){U.examDate='';const cb=$('.chip.cal',R);if(cb)cb.innerHTML=CALIC+'Pick a date'}$$('.ipo',R).forEach((el,k)=>el.classList.toggle('on',s.includes(el.dataset.j==='99'?99:k)));b.animate([{transform:'scale(.96)'},{transform:'none'}],{duration:200});hap('light');if(p.id==='why')syncMode();if(p.id==='time'){const n=iq('#tnote');if(n)n.innerHTML=timeNote()}persist();iCTA();znSet(iq('.ipm .zn'),'nod')}
+    else if(a==='addsub'){addSub()}
+    else if(a==='later'){hap('light');U.wdone=1;persist();iNext()}
     else if(a==='cal'){const d=$('.ipdate',R);if(d){try{d.showPicker?d.showPicker():d.click()}catch(e){d.click()}}hap('light')}
-    else if(a==='cta'){if(!iOK())return;sfx.check();hap('light');if(U.i===IPG.length-1){introStop(900);hap('success');at(260,()=>go(IDX('Placement exam')));return}iNext()}
+    else if(a==='custtime'){const d=$('.iptime',R);if(d){try{d.showPicker?d.showPicker():d.click()}catch(e){d.click()}}hap('light')}
+    else if(a==='gainp'){
+     const i=+b.dataset.i;if(i===U.gainIx)return;U.gainIx=i;hap('tick');sfx.tick();
+     $$('.ipgp',R).forEach((el,k)=>el.classList.toggle('on',k===i));
+     const cc=iq('#gaincards');if(cc){cc.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).onfinish=()=>{cc.innerHTML=gainCardsHtml();cc.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'})}}
+     const sy0=sayOf(p),bub=iq('.ibub');if(bub){const html=sy0.hl?tr(sy0.say).replace(tr(sy0.hl),'<span style="color:#e8a83a">'+tr(sy0.hl)+'</span>'):tr(sy0.say);bub.innerHTML=html}
+    }
+    else if(a==='cta'){if(!iOK())return;if(p.k==='remind'&&!U.wdone){widgetStep(b);return}sfx.check();hap('light');const pr=persist();if(U.i===IPG.length-1){introStop(900);hap('success');try{opts.onIntroDone&&opts.onIntroDone(pr)}catch(e){}at(260,()=>go(IDX('Placement exam')));return}iNext()}
     else if(a==='back'&&U.i>0){hap('tick');iGoTo(U.i-1)}
     else if(a==='back'){sfx.tick();hap('light');opts.onBack&&opts.onBack()}
     else if(a==='dno'||a==='dyes'){const d=iq('.ipdlg');if(d)d.remove();sfx.check();hap('light');iNext()}
   };
-  R.oninput=e=>{if(e.target.classList.contains('ipi')){U.name=e.target.value;iCTA()}};
-  R.onchange=e=>{if(e.target.classList.contains('ipdate')&&e.target.value){U.examDate=e.target.value;U.sel[U.i]=[99];const b=$('.chip.cal',R);if(b){b.lastChild&&0;b.innerHTML=CALIC+MON(new Date(U.examDate+'T12:00:00'))}$$('.ipo',R).forEach(el=>el.classList.toggle('on',el.dataset.j==='99'));hap('success');iCTA();znSet(iq('.ipm .zn'),'nod')}};
+  R.oninput=e=>{if(e.target.classList.contains('ipi')){U.name=e.target.value;persist();iCTA()}};
+  R.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('ipai')){e.preventDefault();addSub()}};
+R.onchange=e=>{
+ if(e.target.classList.contains('ipdate')&&e.target.value){U.examDate=e.target.value;U.sel[U.i]=[99];const b=$('.chip.cal',R);if(b){b.lastChild&&0;b.innerHTML=CALIC+MON(new Date(U.examDate+'T12:00:00'))}$$('.ipo',R).forEach(el=>el.classList.toggle('on',el.dataset.j==='99'));hap('success');persist();iCTA();znSet(iq('.ipm .zn'),'nod')}
+ else if(e.target.classList.contains('iptime')&&e.target.value){
+  U.customTime=e.target.value;setCustomTimeWindow(U.customTime);
+  const p=IPG[U.i],j=p.opts?p.opts.indexOf('Custom'):-1;if(j>=0)U.sel[U.i]=[j];
+  const b=$('.chip.custom',R);if(b)b.innerHTML=CLOCKIC+fmtTimeAMPM(U.customTime);
+  $$('.ipo',R).forEach(el=>el.classList.toggle('on',el===b));
+  const n=iq('#tnote');if(n)n.innerHTML=timeNote();
+  hap('success');persist();iCTA();znSet(iq('.ipm .zn'),'nod');
+ }
+};
  }});
 
 
@@ -359,7 +494,10 @@ const rise=(sel,d=0,st=60)=>$$(sel,R).forEach((el,i)=>el.animate([{opacity:0,tra
 
 /* ================= 1. PLACEMENT EXAM ================= */
 function qCur(){return Q[X.queue[X.q]]}
-function xTop(){const n=Q.length+Object.keys(X.tries).filter(k=>X.tries[k]>0).length;return `<div class="xt">${BKB('quit')}<div class="xp"><i style="width:${Math.max(4,Math.min(100,X.done/Math.max(n,1)*100))}%"></i></div><div class="xcm">${X.combo>1?FLM('#e8a83a','#ffd37a',16,20)+X.combo:''}</div></div>`}
+// The top-right indicator during the exam now shows running XP out of 100
+// instead of the streak/combo flame, so the number the student watches climb
+// during the exam is the same one they see totalled on the result screen.
+function xTop(){const n=Q.length+Object.keys(X.tries).filter(k=>X.tries[k]>0).length;return `<div class="xt">${BKB('quit')}<div class="xp"><i style="width:${Math.max(4,Math.min(100,X.done/Math.max(n,1)*100))}%"></i></div><div class="xcm xcm-xp">${X.xp} XP</div></div>`}
 function exHtml(){
  return nx(`<div id="xtop"></div><div class="xb" id="xb"></div><div class="xbar" id="xbar"></div>`);
 }
@@ -406,7 +544,13 @@ function exCheck(){
  X.tries[qi]=X.tries[qi]||0;
  if(q.k==='mc'||q.k==='grid'){$$('.xo',R).forEach((el,i)=>{el.style.pointerEvents='none';el.classList.remove('on');if(i===q.a)el.classList.add('ok');else if(i===X.sel)el.classList.add('bad')})}
  if(q.k==='blank'){$('#xslot').style.borderColor=ok?'#6fcf97':'#f0707a';$('#xslot').style.color=ok?'#8fe3b2':'#ff9aa2'}
- if(ok){X.combo++;X.best=Math.max(X.best,X.combo);X.xp+=10;if(X.res[q.s]===undefined)X.res[q.s]=1;X.ok++;sfx.right();hap(X.combo>=3?'hard':'success');if(X.combo>=3)at(180,()=>{sfx.cel();hap('heavy')})}
+ // Total XP for the placement exam always adds up to 100: each subject is worth
+ // 100 / (number of subjects) points, earned in full for a correct first answer
+ // and lost (not earned) for a wrong one. This replaces the old flat +10 per
+ // question so the number on the result screen always means the same thing:
+ // "how much of the 100 you earned", whatever the subject count is.
+ const XP_PER_SUBJ=Math.round(100/QSUBJ.length);
+ if(ok){X.combo++;X.best=Math.max(X.best,X.combo);if(X.res[q.s]===undefined){X.xp=Math.min(100,X.xp+XP_PER_SUBJ);X.res[q.s]=1}X.ok++;sfx.right();hap(X.combo>=3?'hard':'success');if(X.combo>=3)at(180,()=>{sfx.cel();hap('heavy')})}
  else{X.combo=0;if(X.res[q.s]===undefined)X.res[q.s]=0;sfx.wrong();hap('buzz');
   if(!X.tries[qi]){X.tries[qi]=1;X.queue.push(qi)}}
  X.tot++;
@@ -458,15 +602,15 @@ function lcHtml(){
  const R0=lcStats(),tm=R0.tm,acc=R0.acc;
  const md=QLVNAME[QMODE]||'Medium',mc=QMODE==='e'?'#6fcf97':QMODE==='h'?'#ff7a85':'#e8a83a';
  const C=2*Math.PI*52,tot=Math.max(1,R0.ok+R0.miss),okp=Math.round(R0.ok/tot*100);
- const stars=acc>=90?3:acc>=60?2:acc>0?1:0;
- const ST='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1 6.3 20.2l1.2-6.3L2.8 9.5l6.4-.8z"/></svg>';
- const rows=Q.map((q,i)=>{const v=X.res[q.s]===1;return `<div class="xsr${v?' ok':' bad'}" style="--i:${i};--sc:${SC[q.s]}"><span class="xsr-i">${IC.sub[q.s]}</span><div class="xsr-t"><b>${q.s}</b><small>${esc0(q.topic)} · ${QLVNAME[q.lv]||'Medium'}</small><div class="xsl"><div class="t"><i style="width:0;background:${SC[q.s]}" data-w="${v?100:40}"></i></div></div></div><em class="xsr-p">${v?'\u2713 Solid':'\u21BB Review'}</em></div>`}).join('');
- return nx(`<div class="xt">${BKB()}</div><div class="lc-glow"></div>
+ // Mistakes are what the student should focus on next, so missed subjects are drawn
+ // with full emphasis (brighter card, bold ✕) while subjects already solid are toned
+ // down (dimmer, quieter ✓) instead of competing for attention equally.
+ const rows=Q.map((q,i)=>{const v=X.res[q.s]===1;return `<div class="xsr${v?' ok':' bad'}" style="--i:${i};--sc:${SC[q.s]}"><span class="xsr-i">${IC.sub[q.s]}</span><div class="xsr-t"><b>${q.s}</b><small>${esc0(q.topic)} · ${QLVNAME[q.lv]||'Medium'}</small><div class="xsl"><div class="t"><i style="width:0;background:${SC[q.s]}" data-w="${v?100:40}"></i></div></div></div><em class="xsr-p">${v?'\u2713':'\u2715'}</em></div>`}).join('');
+ return nx(`<div class="xt">${BKB()}</div>
  <div class="xb lcb" style="top:64px;bottom:104px">
   <div class="lc-hero">${znHtml(104,'lcz')}
    <div class="lc-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="lc-tr"/><circle cx="60" cy="60" r="52" class="lc-pr" id="lcr" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${C.toFixed(1)}" data-c="${C.toFixed(1)}" data-p="${acc}"/></svg><div class="lc-rc"><b id="lac">0%</b><small>accuracy</small></div></div>
   </div>
-  <div class="lc-stars">${[0,1,2].map(i=>`<span class="lc-st${i<stars?' on':''}" style="--k:${i}">${ST}</span>`).join('')}</div>
   <div id="lct" class="lc-h">${R0.head}</div>
   <div class="lc-s">You're ${R0.lvl}, ${nm()} <span class="lc-md" style="--mc:${mc}">${md} mode</span></div>
   <div class="xstat lc-stat">
@@ -483,6 +627,9 @@ function lcHtml(){
 function esc0(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function lcPlay(){
  S.mute=false;const R0=lcStats(),acc=R0.acc,xp=R0.xp,good=acc>=60;
+ // Feed this result into the app's learning memory right away, so the home screen's
+ // coach can start steering the student toward their weakest subject from day one.
+ try{recordSubjectResults(X.res)}catch(e){}
  fx($('#lcz'),[{transform:'translateY(30px) scale(.6)',opacity:0},{transform:'translateY(-10px) scale(1.1)',offset:.6,opacity:1},{transform:'none',opacity:1}],{duration:600});
  fx($('.lc-ring'),[{transform:'scale(.4) rotate(-90deg)',opacity:0},{transform:'scale(1.06) rotate(8deg)',offset:.7,opacity:1},{transform:'none',opacity:1}],{duration:700,delay:120,easing:'cubic-bezier(.2,.9,.3,1)'});
  fx($('#lct'),[{transform:'translateY(16px) scale(.9)',opacity:0,filter:'blur(6px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:520,delay:380});
@@ -492,10 +639,8 @@ function lcPlay(){
  sfx.whoosh(.5);
  // ring fills with the accuracy
  const rc=$('#lcr');if(rc){const C=+rc.dataset.c;rc.animate([{strokeDashoffset:C},{strokeDashoffset:C*(1-acc/100)}],{duration:1100,delay:450,easing:'cubic-bezier(.3,.8,.25,1)',fill:'forwards'})}
- // stars pop one by one with a rising chime
- $$('.lc-st.on',R).forEach((el,i)=>at(900+i*230,()=>{el.animate([{transform:'scale(0) rotate(-40deg)',opacity:0},{transform:'scale(1.35) rotate(8deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:460,easing:'ease-out',fill:'forwards'});tone(880+i*220,.22,{type:'triangle',g:.18});tone(1320+i*330,.18,{t:.04,g:.08});hap('light')}));
- at(500,()=>burst(190,150,good?40:18,{up:true,speed:340,fall:300,life:1500,colors:['#c9b8c3','#e8a83a','#7fa8ff','#6fcf97']}));
- if(acc>=90)at(1700,()=>burst(190,320,30,{up:true,speed:300,fall:260,life:1400,colors:['#ffd76a','#ffffff','#e8a83a']}));
+ // Stars and the confetti/sparkle burst are removed from this screen: the ring,
+ // the XP count-up and the mistake-highlighted subject rows carry the result now.
  // XP and accuracy count up
  const t0=performance.now()+600;let last=-1;(function c(){const k=Math.min(1,(performance.now()-t0)/1000);if(k<0){requestAnimationFrame(c);return}const ek=1-Math.pow(1-k,3),n=Math.round(xp*ek),a=Math.round(acc*ek);const e=$('#lxp');if(!e)return;e.textContent='+'+n;$('#lac').textContent=a+'%';if(n!==last&&n%10===0){hap('tick');tone(600+n*3,.05,{type:'triangle',g:.06});last=n}if(k<1)requestAnimationFrame(c);else{hap('thud');sfx.slam&&sfx.slam();e.animate([{transform:'scale(1.35)'},{transform:'none'}],{duration:320,easing:'ease-out'})}})();
  // correct / mistakes split bar
@@ -614,12 +759,13 @@ function spPlay(){
 // Turns the student's own answers into the checklist, so this page is never generic: it names their
 // subjects, their daily goal and their study time, and only the steps that really apply are shown.
 function srSteps(){
-  const why=iData('why')||'your goals',subj=iData('subj'),goal=iData('goal'),time=iData('time');
+  const pr=persist(),why=iData('why')||'your goals',subj=(pr.subjects||[]).join(', '),goal=iData('goal'),time=iData('time');
   const steps=[['Saving your answers',1]];
-  steps.push([`Setting up StudyOS for <b>${why}</b>`,1]);
-  steps.push([subj?`Adding your subjects: <b>${subj}</b>`:'You can add subjects any time',!!subj]);
-  steps.push([goal?`Planning your daily goal: <b>${goal}</b>`:'Planning a daily goal',!!goal]);
-  steps.push([time?`Turning on reminders for the <b>${time.toLowerCase()}</b>`:'Turning on reminders',!!time]);
+  steps.push([`Setting up StudyOS for <b>${esc0(why)}</b>`,1]);
+  steps.push([pr.mode==='exam'?(pr.examIso?`Turning on Exam mode for <b>${MON(new Date(pr.examIso+'T12:00:00'))}</b>`:'Turning on Exam mode'):'Switching Exam mode off and adding <b>weekly targets</b>',1]);
+  steps.push([subj?`Adding your subjects: <b>${esc0(subj.length>40?subj.slice(0,37)+'...':subj)}</b>`:'You can add subjects any time',!!subj]);
+  steps.push([goal&&pr.week?`Planning your first week: <b>${pr.week.hoursText}</b> (${esc0(goal)})`:'Planning a daily goal',!!goal]);
+  steps.push([time?`Turning on reminders for the <b>${esc0(time.toLowerCase())}</b>${pr.reminder?' at <b>'+pr.reminder.say+'</b>':''}`:'Turning on reminders',!!time]);
   return steps;
 }
 function srHtml(){
@@ -632,7 +778,7 @@ function srHtml(){
     +'</div></div></div>';
 }
 function srPlay(){
-  S.mute=false;znInit(R);
+  S.mute=false;znInit(R);persist();
   const z=$('.ipm .zn',R),bub=$('.ibub',R);
   fx($('.ipz',R),[{opacity:0,transform:'translateY(40px) scale(.6)'},{opacity:1,transform:'translateY(-10px) scale(1.06)',offset:.6},{opacity:1,transform:'none'}],{duration:560});
   const html="Give me a moment, I'm getting everything ready for you!";
@@ -683,13 +829,16 @@ function cpOK(){const b=$('#cnx');if(!b)return;const s=X.st;let ok=false;
  b.disabled=!ok}
 function cpHtml(){return nx(`<div class="xt">${BKB()}<div class="xp"><i id="cpbar" style="width:20%"></i></div></div><div class="xb" id="cpb"></div><div class="xbar" id="cpbar2" style="padding-bottom:54px"></div><div class="xerr" id="cperr"></div><div class="xnote">By continuing, you agree to our Terms and Privacy Policy.</div>`)}
 function cpPlay(){
- S.mute=false;X.st=0;cpRender();hap('light');
+ S.mute=false;X.st=0;
+ // the name typed in the first questions is already there, so they are called by it everywhere
+ if(!X.first){let nm=U.name;if(!nm){try{nm=JSON.parse(localStorage.getItem('studyos_profile')||'{}').name||''}catch(e){}}X.first=String(nm||'').trim().split(' ')[0]}
+ cpRender();hap('light');
  R.oninput=e=>{if(e.target.matches('.xin')){cpOK();hap('tick')}};
  R.onclick=e=>{const b=e.target.closest('[data-a],#cnx');if(!b)return;const a=b.dataset.a||'n';
   if(a==='back'){sfx.tick();hap('light');if(X.st===0){if(opts.startAt)opts.onBack&&opts.onBack();else go(IDX('Save progress'))}else{X.st=(X.st===4&&X.google)?1:X.st-1;cpRender()}}
   else if(a==='goog'){hap('medium');if(X.busy)return;X.busy=1;b.style.opacity=.6;Promise.resolve(opts.google&&opts.google()).then(r=>{X.busy=0;b.style.opacity=1;if(r&&r.ok){X.google=1;X.email=r.email||'';if(r.name)X.first=r.name.split(' ')[0];hap('success');go(IDX('Find friends'))}else if(r&&r.error){const e=$('#cperr');if(e)e.textContent=r.error}}).catch(()=>{X.busy=0;b.style.opacity=1})}
   else if(a==='mail'){sfx.pop();hap('medium');X.google=0;X.st=2;cpRender()}
-  else if(a==='skip'){hap('light');if(opts.guest)opts.guest({x:X,score:X.score,gems:X.gems,intro:{name:U.name,answers:U.sel,examDate:''}});else{X.google=0;X.st=2;cpRender()}}
+  else if(a==='skip'){hap('light');if(opts.guest)opts.guest({x:X,score:X.score,gems:X.gems,intro:{profile:persist(),name:U.name,answers:U.sel,examDate:(persist().examIso||'')}});else{X.google=0;X.st=2;cpRender()}}
   else if(a==='gpick'){sfx.check();hap('heavy');$('.xscr',R).remove();$('.xdlg',R).remove();X.st=4;cpRender()}
   else if(a==='n'){if(b.disabled)return;sfx.check();hap('medium');
    if(X.st===4){const lbl=b.textContent;const ee=$('#cperr');if(ee)ee.textContent='';b.innerHTML='<span class="xdots" style="height:20px;gap:8px"><i style="background:#8d7c88"></i><i style="background:#8d7c88"></i><i style="background:#8d7c88"></i></span>';b.disabled=true;b.style.background='#c9b8c3';hap('light');const t0=performance.now();
@@ -709,18 +858,21 @@ function scHtml(){
  const sc=calcScore(),[tier,tc]=scTier(sc),ok=X.ok||0,tot=X.tot||0,acc=tot?Math.round(ok/tot*100):0,md=(typeof QLVNAME!=='undefined'&&QLVNAME[QMODE])||'Medium';
  const goals=[50,80,110,130,160],nxt=goals.find(g=>g>sc)||160,prev=[0,...goals].filter(g=>g<=sc).pop()||0,np=Math.round((sc-prev)/Math.max(1,nxt-prev)*100);
  const ticks=Array.from({length:17},(_,i)=>{const ang=(135+i*270/16)*Math.PI/180,r1=i%4===0?118:122,r2=128;return `<line x1="${(150+r1*Math.cos(ang)).toFixed(1)}" y1="${(150+r1*Math.sin(ang)).toFixed(1)}" x2="${(150+r2*Math.cos(ang)).toFixed(1)}" y2="${(150+r2*Math.sin(ang)).toFixed(1)}" class="sct${i%4===0?' big':''}" style="--k:${i}"/>`}).join('');
- const sp=Array.from({length:10},(_,i)=>`<i style="--k:${i};--a:${i*36}deg"></i>`).join('');
+ // Per-subject mini breakdown, so the score page says not just the number but
+ // which subjects it came from.
+ const subjRow=Q.map(q=>{const v=X.res[q.s]===1;return `<div class="sc-sub${v?' ok':' bad'}" style="--sc:${SC[q.s]}">${IC.sub[q.s]}<span>${q.s}</span></div>`}).join('');
  return `<div class="scr ip scx"><div class="ipt"><button class="ipb" type="button" data-a="back" aria-label="Back" style="visibility:visible"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ipbt">Back</span></button></div><div class="ipm"><div class="ipz">${znHtml(92)}</div><div class="ibub" id="scb"></div></div>
  <div class="ipbody scb2"><div class="scw" style="--tc:${tc}">
-  <div class="sc-halo"></div><div class="sc-sp">${sp}</div>
-  <svg class="sc-g" viewBox="0 0 300 300" aria-hidden="true"><defs><linearGradient id="scgr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fa8ff"/><stop offset=".5" stop-color="var(--mauve,#c9b8c3)"/><stop offset="1" stop-color="${tc}"/></linearGradient></defs>
+  <div class="sc-halo"></div>
+  <svg class="sc-g" viewBox="0 0 300 300" aria-hidden="true">
    <path d="M59.5 240.5A128 128 0 1 1 240.5 240.5" fill="none" class="sc-tr" pathLength="100"/>
-   <path d="M66.6 233.4A118 118 0 1 1 233.4 233.4" fill="none" stroke="url(#scgr)" stroke-width="20" stroke-linecap="round" class="scarc" pathLength="100" stroke-dasharray="0 100"/>
+   <path d="M66.6 233.4A118 118 0 1 1 233.4 233.4" fill="none" stroke="var(--tc)" stroke-width="20" stroke-linecap="round" class="scarc" pathLength="100" stroke-dasharray="0 100"/>
    ${ticks}<circle r="10" class="sc-dot" cx="66.6" cy="233.4"/></svg>
   <div class="sc-c"><svg width="30" height="30" viewBox="0 0 40 32" class="sc-cap"><path d="M20 2L2 10l18 8 18-8z" fill="currentColor"/><path d="M9 15v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="currentColor" opacity=".7"/></svg><b class="scn">0</b><small>out of 160</small><span class="sc-tier">${tier}</span></div>
  </div>
  <div class="sc-chips"><div style="--c:#6fcf97"><b>${ok}/${tot||5}</b><small>Correct</small></div><div style="--c:#7fa8ff"><b>${acc}%</b><small>Accuracy</small></div><div style="--c:#e8a83a"><b>${md}</b><small>Level</small></div></div>
- <div class="sc-nx"><div class="sc-nxh"><span>Next goal</span><b>Score ${nxt}</b></div><div class="sc-nxb"><i data-w="${Math.max(4,Math.min(100,np))}"></i></div><small>${sc>=160?'Top score! Keep it up every day.':(nxt-sc)+' points to go. Study daily to climb.'}</small></div>
+ <div class="sc-subs">${subjRow}</div>
+ <div class="sc-nx"><div class="sc-nxh"><span>Next goal</span><b>Score ${nxt}</b></div><div class="sc-nxb"
  </div><div class="bar" style="display:flex"><button class="btn" type="button" data-a="cta">CONTINUE</button></div></div>`}
 function scPlay(){
  S.mute=false;const sc=calcScore();X.score=sc;const my=RUN;
@@ -730,6 +882,7 @@ function scPlay(){
  fx($('#scb',R),[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:420,delay:120});
  fx($('.scw',R),[{opacity:0,transform:'scale(.6) rotate(-25deg)'},{opacity:1,transform:'scale(1.04) rotate(3deg)',offset:.7},{opacity:1,transform:'none'}],{duration:760,delay:200,easing:'cubic-bezier(.2,.9,.3,1)'});
  $$('.sc-chips>div',R).forEach((el,i)=>fx(el,[{opacity:0,transform:'translateY(24px) scale(.9)'},{opacity:1,transform:'none'}],{duration:460,delay:1500+i*120}));
+ $$('.sc-sub',R).forEach((el,i)=>fx(el,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:360,delay:1850+i*70}));
  fx($('.sc-nx',R),[{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'none'}],{duration:460,delay:1900});
  sfx.whoosh&&sfx.whoosh(.4);
  const arc=$('.scarc',R),n=$('.scn',R),dot=$('.sc-dot',R),k1=sc/160,D0=1600;

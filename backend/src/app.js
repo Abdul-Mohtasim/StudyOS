@@ -25,6 +25,7 @@ const shopRoutes = require("./routes/shop");
 const leagueRoutes = require("./routes/league");
 const notificationRoutes = require("./routes/notifications");
 const supportRoutes = require("./routes/support");
+const onboardingRoutes = require("./routes/onboarding");
 const { helpPage, feedbackPage } = require("./pages/helpPages");
 const {
   connectDatabase,
@@ -151,6 +152,7 @@ app.use("/api/gems", gemRoutes);
 app.use("/api/shop", shopRoutes);
 app.use("/api/league", leagueRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/onboarding", onboardingRoutes);
 
 // Public Help Center and Feedback pages (the app opens these in the phone's browser).
 // They use a few inline styles and scripts and Google Fonts, so they get their own content security policy.
@@ -167,6 +169,35 @@ const sendPage = (build) => (req, res) => {
 };
 app.get(["/help", "/help/"], sendPage(helpPage));
 app.get(["/help/feedback", "/help/feedback/"], sendPage(feedbackPage));
+
+// Developer dashboard: what new students answered (where they heard about StudyOS, goals, subjects...).
+// Open /admin/onboarding and type the ADMIN_KEY once; the key stays in this browser tab only.
+const ADMIN_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>StudyOS onboarding answers</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#0f1317;color:#ebe8ea}main{max-width:1000px;margin:0 auto;padding:20px 14px 60px}h1{font-size:22px}h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#8f9ca8;margin:0 0 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.c{background:#1b2128;border-radius:14px;padding:14px}.r{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.bar{height:5px;background:#2f3a44;border-radius:3px;margin-bottom:4px}.bar i{display:block;height:5px;background:#c9b8c3;border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #2f3a44;vertical-align:top}th{color:#8f9ca8;font-weight:700}.w{overflow-x:auto}input,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #3b4752;background:#151b20;color:#ebe8ea}button{background:#c9b8c3;color:#1b1e25;font-weight:700;cursor:pointer}#err{color:#e8776a}</style></head>
+<body><main><h1>StudyOS: new student answers</h1><p><input id="k" type="password" placeholder="Admin key"> <button id="go">Load</button> <span id="err"></span></p><div id="out"></div></main>
+<script>
+var out=document.getElementById("out"),err=document.getElementById("err"),k=document.getElementById("k");
+k.value=sessionStorage.getItem("ak")||"";
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function card(title,rows,max){var c=el("div","c");c.appendChild(el("h2","",title));if(!rows.length)c.appendChild(el("div","","No answers yet"));rows.forEach(function(r){var d=el("div");var l=el("div","r");l.appendChild(el("span","",String(r.value)));l.appendChild(el("b","",String(r.count)));var b=el("div","bar"),i=el("i");i.style.width=Math.round(r.count/max*100)+"%";b.appendChild(i);d.appendChild(l);d.appendChild(b);c.appendChild(d)});return c}
+function load(){err.textContent="";sessionStorage.setItem("ak",k.value);fetch("/api/onboarding/stats",{headers:{Authorization:"Bearer "+k.value}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Failed");return j})}).then(function(s){
+out.textContent="";out.appendChild(el("p","",s.total+" phones answered, "+s.signedUp+" created an account."));
+var g=el("div","g");[["Where they heard about StudyOS",s.heard],["Studying for",s.why],["Mode",s.mode],["Daily goal (min)",s.goalMin],["Best time",s.bestTime],["Wants from StudyOS",s.wants],["Subjects",s.subjects]].forEach(function(p){var m=Math.max.apply(null,p[1].map(function(r){return r.count}).concat([1]));g.appendChild(card(p[0],p[1],m))});out.appendChild(g);
+out.appendChild(el("h2","","Latest 100 students"));var w=el("div","w"),t=el("table"),h=el("tr");["Updated","Student","Heard","Studying for","Subjects","Wants","Goal","Best time","Exam / focus"].forEach(function(x){h.appendChild(el("th","",x))});t.appendChild(h);
+s.recent.forEach(function(r){var tr=el("tr");[new Date(r.at).toLocaleString(),r.student?(r.student.name+" ("+r.student.email+")"):"not signed up yet",r.heard,r.why,(r.subjects||[]).join(", "),(r.wants||[]).join(", "),r.goalMin?r.goalMin+" min":"",r.bestTime,r.examIso||r.focus||""].forEach(function(x){tr.appendChild(el("td","",x))});t.appendChild(tr)});w.appendChild(t);out.appendChild(w)}).catch(function(e){err.textContent=e.message})}
+document.getElementById("go").onclick=load;if(k.value)load();
+</script></body></html>`;
+app.get(["/admin/onboarding", "/admin/onboarding/"], (req, res) => {
+  res.set({
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+  });
+  res.send(ADMIN_PAGE);
+});
 
 app.get("/", (req, res) => {
   res.json({

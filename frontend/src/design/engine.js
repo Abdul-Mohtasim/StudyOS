@@ -7,6 +7,7 @@ import qrcode from "qrcode-generator";
 import { SCENES, createSoundscape } from "./soundscapes";
 import { createPolish } from './polish.js';
 import { createFlame } from './flame.js';
+import { coach as coachFor, recordCoach, generalTools, fmtMin as fmtMin2 } from '../profile.js';
 import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon.js';
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
@@ -617,22 +618,40 @@ function toast(t){const d=document.createElement('div');d.className='dz-toast';d
 const homeTasks=()=>(D.tasks||[]).filter(t=>!t.done).slice(0,3);
 // Exam Mode Pro on Home: every upcoming exam with its countdown and today's study target (up to 3).
 const proHome=()=>{
+  if(D.profile&&D.profile.mode==='general')return '';
   if(!hasPro('exam'))return '';
   const L=(D.exams||[]).slice(0,3);
   if(!L.length)return '';
   return `<div class="pl-hm">${L.map(x=>`<div class="pl-hr"><span>${esc(x.subject)} · ${dayWord(x.days)}</span><b>${Math.min(x.today,x.target)} / ${x.target} min today</b></div>`).join('')}</div>`;
 };
+/* ---- Personal coach (reads what the student does) and, for College / Self learning, a weekly target instead of exams ---- */
+const CSHOWN={},CDIS={};
+const weeklyCardHtml=()=>{
+  const w=D.week||{minutes:0},g=Math.max(1,D.goalMin||60)*7,m=Math.round(w.minutes||0),pct=Math.min(100,Math.round(m/g*100)),left=Math.max(0,g-m);
+  return `<div class="card" data-wk><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">WEEKLY TARGET</div><div class="rw"><b style="font:700 21px var(--display)">${esc(fmtMin2(m))} of ${esc(fmtMin2(g))}</b><b style="font:700 13px var(--body)">${pct}%</b></div><div class="bar2" style="margin-top:10px"><i style="width:${pct}%"></i></div><div class="mut" style="font:600 12.5px var(--body);margin-top:8px">${left?esc(fmtMin2(left))+' left this week':'Weekly target reached'}</div></div>`;
+};
+const coachHtml=()=>{
+  let L=[];try{L=coachFor(D.profile,D).filter(c=>!CDIS[c.id])}catch(e){}
+  if(!L.length)return '';
+  const c=L[0];if(!CSHOWN[c.id]){CSHOWN[c.id]=1;try{recordCoach(c.id,'shown')}catch(e){}}
+  return `<div class="card coach" data-coach="${esc(c.id)}" data-cgo="${esc(c.go)}" style="margin-top:12px;cursor:pointer"><div class="rw"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">FOR YOU</div><span data-cx class="mut" style="font:700 20px var(--body);padding:0 6px;line-height:1">×</span></div><b style="display:block;font:700 17px var(--display);margin-top:4px">${esc(c.title)}</b><div class="mut" style="font:600 13.5px/1.4 var(--body);margin-top:4px">${esc(c.text)}</div></div>`;
+};
+const coachGo=k=>{
+  if(k==='focus')go('Focus');else if(k==='tasks')go('Tasks');else if(k==='exam')go('Exam mode');else if(k==='report')go('Weekly report');
+  else if(CB.open)CB.open(k==='flashcards'?'flashcards':k==='grades'?'grades':'subjects');
+};
 const homeInnerReal=()=>{
   const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),pct=Math.min(1,tm/g);
   const ex=D.exam,hasEx=!!ex;
+  const gen=!!(D.profile&&D.profile.mode==='general');
   const rows=homeTasks();
   const tl=rows.length?rows.map(t=>trowR(t)).join(''):`<div class="card" style="margin-top:8px;border-radius:20px;text-align:center;color:var(--mut);font:700 14px var(--body);padding:18px">${D.guest?'Create your profile to add tasks.':'Nothing due. Tap + to add a task.'}</div>`;
   return `<div class="pg">${tb()}
 <div class="sync"><i${D.online===false||D.pending?' style="background:#d49a3a"':''}></i>${D.syncing?'Syncing your changes...':D.online===false?(D.pending?'Offline · '+D.pending+(D.pending===1?' change':' changes')+' saved on this phone':'Offline · everything is saved on this phone'):D.pending?D.pending+(D.pending===1?' change':' changes')+' waiting to sync':'All changes synced · works offline'}</div>
 <div class="ttl">Hi, ${esc(D.first||'there')}</div><div class="sub2">Make today count.</div>
 <div class="card dkc rw" style="gap:16px;height:130px;border-radius:26px;justify-content:flex-start;margin-top:14px"><div class="ring2">${ring(94,9,pct,'#c9b8c3','#3c4450')}<div class="c">${tm}m</div></div><div><div style="font:700 17px var(--display);color:#ebe8ea">Daily goal</div><div style="font:600 13px var(--body);color:#cfd2d6;margin:4px 0 9px">${tm} of ${g} min studied</div><span class="tag" style="display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:6px 12px;font-size:13px">${FLM('#1b1e25','#c9b8c3',11,14)} ${D.streak||0} day streak</span></div></div>
-<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>
-<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
+${gen?weeklyCardHtml():`<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>`}
+${coachHtml()}<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
 ${tl}
 </div><div class="fab">${ICO.plus}</div>${nav('home')}`;
 };
@@ -653,6 +672,8 @@ const bindRows=()=>{
 const homeEnter=()=>{enter();$$('.trow,.fab',R).forEach(r=>r.style.cursor='pointer');bindRows();hap('light')};
 const homeClick=(e)=>{
   if(e.target.closest('[data-cb]'))return;
+  const cc=e.target.closest('[data-coach]');
+  if(cc){hap('light');const id=cc.dataset.coach;if(e.target.closest('[data-cx]')){try{recordCoach(id,'dismiss')}catch(x){}CDIS[id]=1;go('Home');return}try{recordCoach(id,'tap')}catch(x){}coachGo(cc.dataset.cgo);return}
   if(e.target.closest('.fab')){hap('light');go('Quick add');return}
   if(e.target.closest('[data-seeall]')){hap('light');go('Tasks');return}
 };
@@ -1130,9 +1151,9 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
   const row=(attr,t,m)=>`<div class="trow" ${attr} style="height:auto;min-height:62px;margin-top:8px;cursor:pointer"><div style="flex:1"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`;
-  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">Reports, exams and your study tools.</div>
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${(D.profile&&D.profile.mode==='general')?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
-${row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
+${(D.profile&&D.profile.mode==='general')?(row('data-sgo="Weekly report"','Weekly target',fmtMin2(Math.round(w.minutes||0))+' of '+fmtMin2((D.goalMin||60)*7)+' this week')+row('data-open="subjects"','Learning path',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects')+' to move forward')):row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
 ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
