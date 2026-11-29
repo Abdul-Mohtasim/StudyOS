@@ -1,5 +1,8 @@
 package com.studyos.app;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -72,27 +75,28 @@ public class StudyWidgetPlugin extends Plugin {
     }
 
     /**
-     * Ask the launcher to show the system "add to Home screen" prompt for a widget.
-     * kind: "streak" (default) or "goal". Returns { supported, requested }.
+     * Opens Android's own "Add widget to your home screen" dialog for one StudyOS widget (Android 8+ on launchers that allow it).
+     * kind: "streak" (default: mascot, streak and today's progress), "week", "tasks" or "focus".
+     * Resolves { supported, requested }: supported is false on old phones or launchers without pinning, so the app can
+     * tell the user to add the widget by long-pressing the home screen instead.
      */
     @PluginMethod
     public void requestPin(PluginCall call) {
         JSObject r = new JSObject();
         try {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
+            String kind = call.getString("kind", "streak");
+            Class<?> cls = StreakWidgetProvider.class;
+            if ("week".equals(kind)) cls = WeekWidgetProvider.class;
+            else if ("tasks".equals(kind)) cls = TasksWidgetProvider.class;
+            else if ("focus".equals(kind)) cls = FocusWidgetProvider.class;
+            AppWidgetManager mgr = AppWidgetManager.getInstance(getContext());
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || mgr == null || !mgr.isRequestPinAppWidgetSupported()) {
                 r.put("supported", false);
                 r.put("requested", false);
                 call.resolve(r);
                 return;
             }
-            String kind = call.getString("kind", "streak");
-            Class<?> provider = "goal".equals(kind)
-                    ? GoalWidgetProvider.class
-                    : StreakWidgetProvider.class;
-            android.appwidget.AppWidgetManager mgr =
-                    android.appwidget.AppWidgetManager.getInstance(getContext());
-            boolean ok = mgr.requestPinAppWidget(
-                    new android.content.ComponentName(getContext(), provider), null, null);
+            boolean ok = mgr.requestPinAppWidget(new ComponentName(getContext(), cls), null, null);
             r.put("supported", true);
             r.put("requested", ok);
             call.resolve(r);

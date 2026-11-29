@@ -10,7 +10,7 @@ import lessonUrl from "./assets/lesson.mp3";
 import "./flow.css";
 import { FLM, flameInner, palOf } from "../design/flameicon.js";
 import { znHtml, znInit, znStopAll, znSet, znTalk, znFace } from "./zuno";
-import { requestWidgetPin } from "../widgets/widgetSync";
+import * as PE from "../personalization/profileEngine.js";
 
 export function mountNewUserFlow(host, opts = {}) {
 host.classList.add('nuf');host.setAttribute('data-own-haptics','');
@@ -97,50 +97,13 @@ function fit(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;if(
  K=Math.min(w/380,FULLH/700);const sh=h/K;stage.style.height=sh+'px';stage.style.transform='scale('+K+')'}
 const ro=new ResizeObserver(fit);ro.observe(host);fit();
 host.addEventListener('pointerdown',()=>{ctx(true)},{passive:true});
-function finish(){opts.onFinish&&opts.onFinish({x:X,score:X.score,gems:X.gems,friends:(X.addedFriends||[]).map(f=>f.id),intro:{name:U.name,answers:U.sel,examDate:(U.examDate||(()=>{const j=(U.sel[IPG.findIndex(x=>x.id==='exam')]||[])[0];return j!==undefined&&j<4?isoOf(EXD[j]):''})()),ipg:IPG,onboarding:onboardingPayload()}})}
-
-// The single source of truth for everything the user answered. Saved to localStorage on every tap
-// (before sign-in) and handed to the app on finish, so the app can be built from real answers.
-function onboardingPayload(){
-  const whyIdx=(U.sel[IPG.findIndex(x=>x.id==='why')]||[])[0];
-  const whyName=whyIdx!==undefined?IPG[IPG.findIndex(x=>x.id==='why')].opts[whyIdx][0]:'';
-  // School / Exams / Entrance exams -> exam-prep track. College / Self learning -> normal track (no Exams).
-  const examTrack=['School','Exams','Entrance exams'].includes(whyName);
-  const goalIdx=(U.sel[IPG.findIndex(x=>x.id==='goal')]||[1])[0];
-  const goalMin=[30,60,90,120][goalIdx]||60;
-  const timeIdx=(U.sel[IPG.findIndex(x=>x.id==='time')]||[])[0];
-  const timeName=timeIdx!==undefined?IPG[IPG.findIndex(x=>x.id==='time')].opts[timeIdx]:'';
-  const heardIdx=(U.sel[IPG.findIndex(x=>x.id==='heard')]||[])[0];
-  const heardName=heardIdx!==undefined?IPG[IPG.findIndex(x=>x.id==='heard')].opts[heardIdx][0]:'';
-  const wantIdx=U.sel[IPG.findIndex(x=>x.id==='want')]||[];
-  const wantNames=wantIdx.map(j=>IPG[IPG.findIndex(x=>x.id==='want')].opts[j][0]);
-  return {
-    name:U.name.trim(),
-    why:whyName,
-    examTrack,
-    heard:heardName,
-    subjects:iSubjects(),
-    wants:wantNames,
-    goalMinutes:goalMin,
-    weeklyHours:Math.round(iWeeklyHours()*10)/10,
-    studyTime:timeName,
-    examDate:U.examDate||'',
-    at:Date.now(),
-  };
-}
-// Persist answers as they are entered, so nothing is lost if the app closes before sign-in.
-function saveProgress(){
-  try{
-    const prev=(()=>{try{return JSON.parse(localStorage.getItem('studyos_newuser_pending')||'{}')}catch(e){return {}}})();
-    localStorage.setItem('studyos_newuser_pending',JSON.stringify({...prev,...onboardingPayload()}));
-  }catch(e){}
-}
+function finish(){try{PE.clearDraft()}catch(e){}opts.onFinish&&opts.onFinish({x:X,score:X.score,gems:X.gems,friends:(X.addedFriends||[]).map(f=>f.id),intro:{profile:commitProfile(),name:U.name,answers:U.sel,examDate:(U.examDate||(()=>{const j=(U.sel[IPG.findIndex(x=>x.id==='exam')]||[])[0];return j!==undefined&&j<4?isoOf(EXD[j]):''})()),ipg:IPG}})}
 
 
 let LCB=null;
 async function playLC(){const my=RUN;const c=ctx(true);if(!c)return;try{if(!LCB)LCB=await loadBuf(lessonUrl);if(my!==RUN)return;CS=c.createBufferSource();CS.buffer=LCB;CS.connect(master);CS.start(0)}catch(e){}}
 
-const U={i:0,sel:{},name:'',streak:6,done:false,tok:0,dlg:0,customSubj:[]};
+const U={i:0,sel:{},name:'',streak:6,done:false,tok:0,dlg:0};
 const HOMEI=()=>SCREENS.findIndex(s=>s.t==='Home'),STRKI=()=>SCREENS.findIndex(s=>s.t==='Streak extended');
 const MON=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const EXD=[14,30,60,90].map(n=>{const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()+n);return t});
@@ -151,37 +114,54 @@ const IPG=[
 {k:'say',m:0,at:0,say:"Hi there! I'm Flame!"},
 {k:'say',m:1,at:4,say:'Just 8 quick questions before we plan your first day!'},
 {k:'name',m:3,at:8.5,say:'First, what should I call you?',id:'name'},
-{k:'list',m:4,at:12.5,say:'What are you studying for?',id:'why',opts:[['School','Class 9 to 12'],['Exams','Board and school tests'],['College','Degree courses'],['Entrance exams','Competitive tests'],['Self learning','At my own pace']]},
+{k:'list',m:4,at:12.5,say:'What are you studying for?',id:'why',opts:[['School exams','Class 9 to 12'],['College','Degree courses'],['Entrance exams','Competitive tests'],['Self learning','At my own pace']]},
 {k:'list',m:5,at:21.5,say:'How did you hear about StudyOS?',id:'heard',opts:[['Friends or family'],['Instagram or TikTok'],['YouTube'],['Google search'],['App store'],['School or teacher'],['Other']]},
-{k:'multi',m:1,at:31,say:'Which subjects do you study?',id:'subj',custom:1,opts:[['Mathematics'],['Physics'],['Chemistry'],['Biology'],['English'],['Computer Science'],['History'],['Geography'],['Economics'],['Business Studies'],['Accountancy'],['Psychology'],['Sociology'],['Political Science'],['Other']]},
+{k:'multi',m:1,at:31,say:'Which subjects do you study?',id:'subj',custom:1,opts:[['Mathematics'],['Physics'],['Chemistry'],['Biology'],['English'],['Computer Science'],['History']]},
 {k:'say',m:0,at:38.5,say:"Great, we'll plan every one of them!"},
-{k:'multi',m:4,at:46,say:'What do you want from StudyOS?',id:'want',opts:[['Better grades'],['A daily study habit'],['Exam preparation'],['Stay organised'],['Focus without distractions'],['Track my progress']]},
-{k:'chips',m:2,at:56,say:'When is your next exam?',id:'exam',opts:EXOPTS,date:1,examOnly:1},
+{k:'multi',m:4,at:46,say:'What do you want from StudyOS?',id:'want',hide:o=>o[0]==='Exam preparation'&&!examToolsNow(),opts:[['Better grades'],['A daily study habit'],['Exam preparation'],['Stay organised'],['Focus without distractions'],['Track my progress']]},
+{k:'say',m:5,at:51.5,say:"Let's set up your study routine!"},
+{k:'chips',m:2,at:56,say:'When is your next exam?',id:'exam',skip:()=>!examToolsNow(),opts:EXOPTS,date:1},
 {k:'list',m:3,at:61,say:"What's your daily study goal?",id:'goal',right:1,cta:"I'M COMMITTED",opts:[['30 min / day','Casual'],['60 min / day','Regular'],['90 min / day','Serious'],['2 hours / day','Intense']]},
 {k:'say',m:1,at:66,id:'week',say:"That's 7 hours in your first week!",hl:'7 hours'},
-{k:'chips',m:5,at:68,say:'When do you study best?',id:'time',opts:['Morning','Afternoon','Evening','Night']},
+{k:'chips',m:5,at:68,say:'When do you study best?',id:'time',preview:1,opts:['Morning','Afternoon','Evening','Night']},
 {k:'remind',m:2,at:72,say:"I'll remind you to study from your home screen!",cta:"I'M IN"},
 {k:'gain',m:0,at:82,say:"Here's what you can achieve in 3 months!"},
 {k:'ready',m:1,at:94,say:'Okay! Your study plan is ready.',cta:"LET'S TEST YOU"}
 ];
 const iq=s=>$(s,R);
-// All subjects the user picked, including any they typed themselves.
-function iSubjects(){
-  const k=IPG.findIndex(p=>p.id==='subj'),p=IPG[k];
-  const picked=(U.sel[k]||[]).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).filter(n=>n!=='Other');
-  return picked.concat(U.customSubj||[]);
+function iData(id){const k=IPG.findIndex(p=>p.id===id),p=IPG[k];if(id==='name')return U.name.trim();const base=(U.sel[k]||[]).filter(j=>j!==99&&!(p.hide&&p.hide(Array.isArray(p.opts[j])?p.opts[j]:[p.opts[j]]))).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]);return base.concat(p.custom?U.custom:[]).join(', ')}
+// ---- personalization helpers -------------------------------------------------------------------
+U.custom=[];
+const pgIdx=id=>IPG.findIndex(x=>x.id===id);
+const pick1=id=>{const k=pgIdx(id),p=IPG[k],j=(U.sel[k]||[])[0];return j===undefined?'':(Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j])};
+const pickN=id=>{const k=pgIdx(id),p=IPG[k];return (U.sel[k]||[]).filter(j=>j!==99).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j])};
+function examToolsNow(){return PE.modeHasExamTools(PE.modeFromLabel(pick1('why')))}
+// Raw answers -> profile. Called when answers change (draft), when the study space is built and at the end.
+function profileNow(){
+  const k=pgIdx('exam'),j=(U.sel[k]||[])[0];
+  const examDate=U.examDate||(j!==undefined&&j<4?isoOf(EXD[j]):'');
+  let weak=[];try{weak=Q.filter(q=>X.res[q.s]!==1&&X.res[q.s]!==undefined).map(q=>q.s)}catch(e){}
+  return PE.buildProfile({name:U.name,why:pick1('why'),heard:pick1('heard'),subjects:pickN('subj'),custom:U.custom,wants:pickN('want'),goal:pick1('goal'),time:pick1('time'),examDate,weak});
 }
-function iData(id){const k=IPG.findIndex(p=>p.id===id),p=IPG[k];if(id==='name')return U.name.trim();if(id==='subj')return iSubjects().join(', ');return (U.sel[k]||[]).map(j=>Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).join(', ')}
-function iOK(){const p=IPG[U.i],s=U.sel[U.i]||[];if(p.k==='name')return U.name.trim().length>0;if(p.id==='subj')return iSubjects().length>0;if(p.k==='list'||p.k==='multi'||p.k==='chips')return s.length>0;return p.k!=='load'}
-// Real weekly study hours from the chosen daily goal (minutes x 7), never hardcoded.
-function iWeeklyHours(){
-  const gk=IPG.findIndex(x=>x.id==='goal'),j=(U.sel[gk]||[1])[0],mins=[30,60,90,120][j]||60;
-  return mins*7/60;
+function saveDraftNow(){try{PE.saveDraft({i:U.i,sel:U.sel,name:U.name,custom:U.custom,examDate:U.examDate||''})}catch(e){}}
+// Saves the profile on this phone so the app already knows everything before Google or email sign-in.
+function commitProfile(){try{const pr=profileNow();PE.saveProfile(pr);return pr}catch(e){return null}}
+const skipPage=n=>{const p=IPG[n];return !!(p&&p.skip&&p.skip())};
+function stepIdx(from,dir){let n=from+dir;while(n>=0&&n<IPG.length&&skipPage(n))n+=dir;return n}
+function addCustom(){
+  const inp=iq('.ipcin');if(!inp)return;
+  const v=inp.value.replace(/\s+/g,' ').trim().slice(0,30);
+  if(!v){inp.focus();return}
+  const p=IPG[U.i],all=p.opts.map(o=>o[0].toLowerCase()).concat(U.custom.map(c=>c.toLowerCase()));
+  if(all.includes(v.toLowerCase())){
+    const j=p.opts.findIndex(o=>o[0].toLowerCase()===v.toLowerCase());
+    if(j>=0){const s=U.sel[U.i]||[];if(!s.includes(j))U.sel[U.i]=s.concat(j)}
+  }else if(U.custom.length<8)U.custom.push(v);
+  iq('.ipbody').innerHTML=iBody(p);saveDraftNow();iCTA();hap('success');
+  const ni=iq('.ipcin');if(ni){ni.focus();try{ni.scrollIntoView({block:'nearest'})}catch(e){}}
 }
-function iWeeklyLabel(){
-  const h=iWeeklyHours(),t=(Math.round(h*10)/10).toString().replace(/\.0$/,'');
-  return t+(h===1?' hour':' hours');
-}
+const hideOpt=(p,o)=>!!(p.hide&&p.hide(o));
+function iOK(){const p=IPG[U.i],s=U.sel[U.i]||[];if(p.k==='name')return U.name.trim().length>0;if(p.k==='multi'&&p.custom)return s.length>0||U.custom.length>0;if(p.k==='list'||p.k==='multi'||p.k==='chips')return s.length>0;return p.k!=='load'}
 function iCTA(){const b=iq('[data-a=cta]'),p=IPG[U.i];b.disabled=!iOK();b.textContent=p.cta||'CONTINUE';iq('.bar').style.display=p.k==='load'?'none':'flex'}
 const GI=(c,svg)=>`<i style="background:${c}"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff">${svg}</svg></i>`;
 function iBody(p){
@@ -189,73 +169,59 @@ function iBody(p){
   if(p.k==='list'||p.k==='multi'){
     // "What are you studying for?" quietly sets which daily-goal pace fits best; it only highlights a suggestion, you can still pick any option.
     const rec=p.id==='goal'&&!s.length?[1,2,3,0][(U.sel[IPG.findIndex(x=>x.id==='why')]||[3])[0]]:-1;
-    const list='<div class="ipl">'+p.opts.map((o,j)=>{const d=o[1]||'';return `<button class="ipo${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}"><span class="ipx">${o[0]}${d&&!p.right?`<small>${d}</small>`:''}</span>${j===rec?'<i class="iprec">Recommended for you</i>':''}${p.right&&d?`<em>${d}</em>`:''}${p.k==='multi'?'<i class="ipc"></i>':''}</button>`}).join('')+'</div>';
-    if(!p.custom)return list;
-    const chips=(U.customSubj||[]).map((n,i)=>`<button class="ipo chip on" type="button" data-a="csub-rm" data-i="${i}">${n}<i class="ipc"></i></button>`).join('');
-    return list
-      +'<div class="ipadd"><input class="ipi ipaddin" type="text" maxlength="40" placeholder="Add your own subject" autocomplete="off" value=""><button class="ipaddbtn" type="button" data-a="csub-add">Add</button></div>'
-      +(chips?`<div class="ipch ipcustom">${chips}</div>`:'');
+    const listHtml=p.opts.map((o,j)=>{if(hideOpt(p,o))return '';const d=o[1]||'';return `<button class="ipo${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}"><span class="ipx">${o[0]}${d&&!p.right?`<small>${d}</small>`:''}</span>${j===rec?'<i class="iprec">Recommended for you</i>':''}${p.right&&d?`<em>${d}</em>`:''}${p.k==='multi'?'<i class="ipc"></i>':''}</button>`}).join('');
+    const cust=p.custom?U.custom.map((c,j)=>`<button class="ipo on" type="button" data-a="ccust" data-c="${j}"><span class="ipx">${esc0(c)}<small>Your subject. Tap to remove</small></span><i class="ipc"></i></button>`).join('')+'<div class="ipadd"><input class="ipi ipcin" placeholder="Add your own subject" maxlength="30" autocomplete="off"><button class="ipaddb" type="button" data-a="cadd">ADD</button></div>':'';
+    return '<div class="ipl">'+listHtml+cust+'</div>';
   }
-  if(p.k==='chips')return '<div class="ipch">'+p.opts.map((o,j)=>`<button class="ipo chip${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}">${o}</button>`).join('')+(p.date?`<button class="ipo chip cal${s.includes(99)?' on':''}" type="button" data-a="cal" data-j="99" style="display:inline-flex;align-items:center">${CALIC}${U.examDate?MON(new Date(U.examDate+'T12:00:00')):'Pick a date'}</button><input class="ipdate" type="date" min="${isoOf(new Date())}" value="${U.examDate||''}" tabindex="-1" aria-hidden="true">`:'')+'</div>';
+  if(p.k==='chips')return '<div class="ipch">'+p.opts.map((o,j)=>`<button class="ipo chip${s.includes(j)?' on':''}" type="button" data-a="opt" data-j="${j}">${o}</button>`).join('')+(p.date?`<button class="ipo chip cal${s.includes(99)?' on':''}" type="button" data-a="cal" data-j="99" style="display:inline-flex;align-items:center">${CALIC}${U.examDate?MON(new Date(U.examDate+'T12:00:00')):'Pick a date'}</button><input class="ipdate" type="date" min="${isoOf(new Date())}" value="${U.examDate||''}" tabindex="-1" aria-hidden="true">`:'')+'</div>'+(p.preview?'<div class="iptp" id="iptp">'+timePreview(s)+'</div>':'');
   if(p.k==='name')return `<input class="ipi" placeholder="Your first name" maxlength="20" autocomplete="off" value="${U.name.replace(/"/g,'')}">`;
   if(p.k==='load')return '<div class="ipld ipld2"><div class="ipor" aria-hidden="true"><span></span><span></span><span></span><b></b></div>'
     +'<ul class="ipsteps">'+[['Saving your answers',0],['Picking your subjects',1],['Planning your first day',2],['Setting up reminders',3]].map(([t,k])=>`<li style="--k:${k}"><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i><span>${t}</span></li>`).join('')+'</ul>'
     +'<div class="ipbar"><i><em>0%</em></i></div><div class="ipcap">BUILDING YOUR STUDY SPACE<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div></div>';
-  if(p.k==='remind')return `<div class="ipph2"><div class="ipwg2"><div class="ipwg2t">Day Streak</div><div class="ipwg2b">${FLM('#c9b8c3','#1b1e25',30,36)}<b>${U.streak}</b><small>day streak</small></div></div><div class="ipwg2"><div class="ipwg2t">Daily Goal</div><div class="ipwg2b">${ring(66,7,.6,'#1b1e25','#c8c6c8')}<small>${iData('goal')||'Daily goal'}</small></div></div></div>`;
+  if(p.k==='remind')return `<div class="ipph"><div class="ipwg">${FLM('#c9b8c3','#1b1e25',30,36)}<b>${U.streak}</b><small>day streak</small></div><div class="ipwg g">${ring(66,7,.6,'#1b1e25','#c8c6c8')}<small>Daily goal</small></div></div>`;
+  if(p.id==='week')return weekBody();
   if(p.k==='gain')return gainBody();
-  if(p.k==='score')return `<div class="ipsc"><svg viewBox="0 0 300 270" width="100%"><path d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#37434c" stroke-width="26" stroke-linecap="round"/><path class="scarc" pathLength="100" d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#c9b8c3" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 100"/><path d="M42 130l23-10 23 10-23 10z" transform="translate(0 0)" fill="none"/><g transform="translate(95 124)"><path d="M20 2L2 10l18 8 18-8z" fill="#c9b8c3"/><path d="M9 15v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#9d8c98"/><path d="M37 11v11" stroke="#c9b8c3" stroke-width="2.400" stroke-linecap="round"/></g><text class="scn" x="188" y="160" text-anchor="middle" font-size="58" font-weight="700" fill="#f4f2f3" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="79" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="221" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">160</text></svg></div>`;
   if(p.k==='ready')return readyBody();
+  if(p.k==='gain-old')return '<div class="ipg">'+[['<svg viewBox="0 0 48 48" width="52" height="52"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>','Study with confidence','A plan for every subject and exam.'],['<svg viewBox="0 0 48 48" width="52" height="52"><defs><clipPath id="fcc"><rect x="5" y="7" width="26" height="32" rx="5.5"/></clipPath></defs><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.800a3.500 3.500 0 01-2.600 4.200L31 37.500z" fill="#1fa4f5" transform="translate(-2 3)"/><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6"/><g clip-path="url(#fcc)"><path d="M3 27L21 5h6L3 34z" fill="#fff" opacity=".38"/><path d="M12 42L34 15v8L18 42z" fill="#fff" opacity=".26"/></g><rect x="5" y="7" width="26" height="32" rx="5.5" fill="none" stroke="#173f66" stroke-width="2.4"/><text x="18" y="30.500" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Space Grotesk,Inter,Arial,sans-serif">A</text></svg>','Remember more','Notes, flashcards and spaced repetition.'],['<svg viewBox="0 0 48 48" width="52" height="52"><rect x="15" y="2.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="15" y="35.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="38" y="20" width="4.500" height="8" rx="2.200" fill="#ffa000"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.500" y="12.500" width="24" height="23" rx="6.500" fill="#fff0cc"/><path d="M22 17.500v7.500h5.500" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>','Build a daily habit','Streaks, reminders and focus sessions.']].map(([ico,t,d])=>`<div class="igr"><div class="igi">${ico}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')+'</div>';
+  if(p.k==='score')return `<div class="ipsc"><svg viewBox="0 0 300 270" width="100%"><path d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#37434c" stroke-width="26" stroke-linecap="round"/><path class="scarc" pathLength="100" d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#c9b8c3" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 100"/><path d="M42 130l23-10 23 10-23 10z" transform="translate(0 0)" fill="none"/><g transform="translate(95 124)"><path d="M20 2L2 10l18 8 18-8z" fill="#c9b8c3"/><path d="M9 15v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#9d8c98"/><path d="M37 11v11" stroke="#c9b8c3" stroke-width="2.400" stroke-linecap="round"/></g><text class="scn" x="188" y="160" text-anchor="middle" font-size="58" font-weight="700" fill="#f4f2f3" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="79" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="221" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">160</text></svg></div>`;
+  if(p.k==='ready-old')return '<div class="ipsum">'+[['Name',iData('name')||'Aisha'],['Studying for',iData('why')],['Subjects',iData('subj')],['Next exam',iData('exam')],['Daily goal',iData('goal')],['Best time',iData('time')]].map(([a,b])=>`<div><span>${a}</span><b>${b||'Not set'}</b></div>`).join('')+'</div>';
   return '';
 }
 const POSE=[{r:0,f:0,a:'bob'},{r:-6,f:0,a:'sway'},{r:6,f:1,a:'bob'},{r:-4,f:0,a:'sway'},{r:0,f:0,a:'load'},{r:5,f:1,a:'sway'},{r:-6,f:0,a:'bob'},{r:0,f:1,a:'sway'},{r:6,f:0,a:'bob'},{r:-5,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:-6,f:1,a:'sway'},{r:5,f:0,a:'bob'},{r:0,f:0,a:'bob'},{r:-4,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:6,f:0,a:'sway'},{r:0,f:1,a:'bob'}];
-
-/* ---- "Here's what you can achieve" — built from the user's real answers, not a fixed 3 months ---- */
-// The timeframe adapts to the daily goal: a light goal shows a longer horizon, an intense one a shorter
-// one, so the promise stays honest. All numbers are derived from goalMinutes, subjects and wants.
-function gainPlan(){
-  const goalMin=(()=>{const gk=IPG.findIndex(x=>x.id==='goal'),j=(U.sel[gk]||[1])[0];return [30,60,90,120][j]||60})();
-  const subs=iSubjects();
-  const nSub=Math.max(1,subs.length);
-  const wants=(U.sel[IPG.findIndex(x=>x.id==='want')]||[]).map(j=>IPG[IPG.findIndex(x=>x.id==='want')].opts[j][0]);
-  // Horizon: 30/60 min -> 3 months, 90 min -> 2 months, 120 min -> 6 weeks. (More daily time = faster.)
-  const weeks=goalMin>=120?6:goalMin>=90?8:12;
-  const label=weeks===6?'6 weeks':weeks===8?'2 months':'3 months';
-  const totalHours=Math.round(goalMin*7*weeks/60);
-  const perSub=Math.round(totalHours/nSub);
-  const cards=[
-    ['Study with confidence',`${totalHours} focused hours across ${nSub} ${nSub===1?'subject':'subjects'} — about ${perSub} hours each.`],
-    ['Remember more',`Roughly ${Math.round(totalHours*1.5)} flashcards reviewed with spaced repetition, so what you learn sticks.`],
-    ['Build a daily habit',`${weeks*7} days of showing up at ${goalMin} min a day — a streak you can keep.`],
-  ];
-  return {weeks,label,totalHours,perSub,nSub,cards,wants,goalMin};
+function timePreview(s){
+  const key=PE.timeKey((s&&s.length)?IPG[pgIdx('time')].opts[s[0]]:'');
+  if(!key)return '<span class="iptp-h">Pick a time and I will remind you.</span>';
+  const T=PE.TIMES[key];
+  return `We'll remind you at <b>${T.clock}</b>. ${T.benefit}`;
 }
+function weekBody(){
+  const pr=profileNow(),w=PE.weeklyPlan(pr);
+  const rows=w.subjects.length?w.subjects.map(r=>`<div class="wkr"><span>${esc0(r.name)}</span><b>${PE.fmtMin(r.minutes)}</b></div>`).join(''):'<div class="wkr"><span>Add subjects to split your week between them</span></div>';
+  return `<div class="wkc"><div><small>Every day</small><b>${PE.fmtMin(w.goalMin)}</b></div><em>x 7</em><div class="r"><small>First week</small><b>${PE.fmtHours(w.totalMin)}</b></div></div><div class="wkl">${rows}</div><p class="wkn">${w.goalMin} min x 7 days = ${w.totalMin} min.${pr.weak.length?' Subjects your starter exam will find harder get a little extra time.':''} Skip a day and the total drops, so the plan shows what a full week looks like.</p>`;
+}
+const GAIN_ICO=['<svg viewBox="0 0 48 48" width="52" height="52"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>','<svg viewBox="0 0 48 48" width="52" height="52"><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6" stroke="#173f66" stroke-width="2.4"/><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.8a3.5 3.5 0 01-2.6 4.2L31 37.5z" fill="#1fa4f5" transform="translate(-2 3)"/><text x="18" y="30.5" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Inter,Arial,sans-serif">A</text></svg>','<svg viewBox="0 0 48 48" width="52" height="52"><rect x="15" y="2.5" width="18" height="10" rx="3.5" fill="#ffb300"/><rect x="15" y="35.5" width="18" height="10" rx="3.5" fill="#ffb300"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.5" y="12.5" width="24" height="23" rx="6.5" fill="#fff0cc"/><path d="M22 17.5v7.5h5.5" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'];
 function gainBody(){
-  const g=gainPlan();
-  return '<div class="ipg2">'
-    +`<div class="ipg2head"><b>${g.label}</b><span>${g.totalHours} study hours · ${g.goalMin} min a day</span></div>`
-    +g.cards.map(([t,d],i)=>`<div class="igr2" style="--k:${i}"><div class="igi2">${['🎯','🧠','🔥'][i]}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('')
-    +'</div>';
+  const a=PE.achievements(profileNow());
+  return '<div class="ipg">'+a.items.map((it,i)=>`<div class="igr"><div class="igi">${GAIN_ICO[i]}</div><div><b>${esc0(it.title)}</b><i class="igp">${esc0(it.pill)}</i><span>${esc0(it.text)}</span></div></div>`).join('')+'</div>';
 }
-/* ---- Final summary: every answer, laid out so it is easy to read on any screen ---- */
 function readyBody(){
-  const g=gainPlan();
-  const rows=[
-    ['Name',iData('name')||'—'],
-    ['Studying for',iData('why')||'—'],
-    ['Subjects',iData('subj')||'—'],
-    ['Wants',iData('want')||'—'],
-    ['Daily goal',iData('goal')||'—'],
-    ['First week',iWeeklyLabel()],
-    ['Best time',iData('time')||'—'],
-    ['Heard from',iData('heard')||'—'],
-  ];
-  return '<div class="ipsum2">'+rows.map(([a,b])=>`<div class="ipsum2r"><span>${a}</span><b>${b}</b></div>`).join('')
-    +`<div class="ipsum2note">Your plan: ${g.label} · ${g.totalHours} hours · ${g.nSub} ${g.nSub===1?'subject':'subjects'}</div></div>`;
+  const pr=profileNow(),w=PE.weeklyPlan(pr),bp=PE.dailyBlueprint(pr),T=PE.TIMES[pr.time];
+  const chips=l=>l.length?l.map(x=>`<span class="rdc">${esc0(x)}</span>`).join(''):'<span class="rdm">Not chosen</span>';
+  const wants=pr.wants.map(k=>PE.WANTS[k].label);
+  const day=[[bp.task.label,bp.task.minutes],[bp.cards.count+' flashcards',bp.cards.minutes],['Quick recap',bp.recap.minutes]].map(([a,b])=>`<div class="rdr"><span>${a}</span><b>${b} min</b></div>`).join('');
+  return `<div class="rdw"><div class="rdh"><small>LEARNING PLAN</small><b>${esc0(pr.name||nm())}</b><span>${esc0(pr.modeLabel)}</span></div>
+  <div class="rds"><div><b>${pr.goalMin} min</b><small>every day</small></div><div><b>${PE.fmtHours(w.totalMin).replace(' hours',' h').replace(' hour',' h')}</b><small>first week</small></div><div><b>${T.clock}</b><small>reminder</small></div></div>
+  <div class="rdk"><small>MAIN FOCUS</small><p>${esc0(pr.mainFocusLabel)}</p></div>
+  <div class="rdk"><small>SUBJECTS</small><div class="rdcs">${chips(pr.subjects)}</div></div>
+  <div class="rdk"><small>YOU WANT</small><div class="rdcs">${chips(wants)}</div></div>
+  <div class="rdk"><small>A STUDY DAY</small>${day}</div>
+  <div class="rdk"><small>BEST TIME TO STUDY</small><p>${T.label} · ${T.clock}. ${esc0(T.benefit)}</p></div>
+  ${pr.examTools?(pr.examDate?`<div class="rdk"><small>NEXT EXAM</small><p>${esc0(new Date(pr.examDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))} · ${PE.daysUntil(pr.examDate)} days to go</p></div>`:''):'<p class="rdn">Exam tools are off. You get weekly targets and a learning path instead. You can change any of this later in Settings.</p>'}</div>`;
 }
-const BIG=p=>p.k==='load'||p.k==='say'||p.k==='remind'||p.k==='ready';
+const BIG=p=>p.k==='load'||p.k==='say'||p.k==='remind';
 function sayOf(p){
- if(p.id==='week'){const t=iWeeklyLabel();return {say:"That's "+t+" in your first week!",hl:t}}
- if(p.k==='gain'){const g=gainPlan();return {say:"Here's what you can achieve in "+g.label+"!",hl:g.label}}
+ if(p.k==='gain'){const a=PE.achievements(profileNow());const nmx=U.name.trim()?', '+U.name.trim():'';return {say:"Here's what you can achieve in "+a.horizon.label+nmx+"!",hl:a.horizon.label}}
+ if(p.id==='week'){let t='';const pr=profileNow(),tot=PE.weeklyPlan(pr).totalMin;t=PE.fmtHours(tot);return {say:"That's "+t+" in your first week"+(U.name.trim()?", "+U.name.trim():"")+"!",hl:t}}
  return {say:p.say,hl:p.hl}}
 // type the text in letter by letter (the space is reserved so nothing jumps)
 function typeIn(el,html,tok,z){
@@ -266,11 +232,11 @@ function typeIn(el,html,tok,z){
  (function step(){if(U.tok!==tok||!el.isConnected){znTalk(z,false);return}const k=Math.floor((performance.now()-t0)/per);while(n<=k&&n<chars.length){chars[n].style.opacity='1';n++}if(n<chars.length)requestAnimationFrame(step);else{setTimeout(()=>znTalk(z,false),180)}})();
 }
 function iRender(){
-  const p=IPG[U.i];U.dlg=0;const tok=++U.tok,big=BIG(p),first=!U.shown;U.shown=1;
+  saveDraftNow();const p=IPG[U.i];U.dlg=0;const tok=++U.tok,big=BIG(p),first=!U.shown;U.shown=1;
   [iq('.ibub'),iq('.ipbody'),iq('.ipz')].forEach(e=>e&&e.getAnimations().forEach(x=>x.cancel()));
   const m=iq('.ipz'),z=iq('.ipm .zn'),r0=m.getBoundingClientRect();znInit(R);
   iq('.ipp i').style.width=(U.i/(IPG.length-1)*100)+'%';iq('.ipp').style.opacity=big&&U.i<2?0:1;iq('.ipb').style.visibility='visible';
-  const wasBig=R.classList.contains('big');R.classList.toggle('big',big);R.classList.toggle('ld',p.k==='load');
+  const wasBig=R.classList.contains('big');R.classList.toggle('big',big);R.classList.toggle('ld',p.k==='load');R.classList.toggle('wk',p.id==='week');R.classList.toggle('rdy',p.k==='ready');
   const sy0=sayOf(p);const sy={say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
   const html=sy.hl?sy.say.replace(sy.hl,'<span style="color:#e8a83a">'+sy.hl+'</span>'):sy.say;
   iq('.ipbody').innerHTML=iBody(p);iCTA();
@@ -299,40 +265,29 @@ function iGoTo(n){
   body&&body.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(36px)'}],{duration:210,easing:'ease-in',fill:'forwards'});
   at(220,()=>{U.busy=0;U.i=n;iRender()});
 }
-function iNext(){iGoTo(iSkip(U.i+1))}
-// College / Self-learning users have no exams, so the "next exam" question is skipped for them.
-function iSkip(n){
-  const p=IPG[n];
-  if(p&&p.examOnly){
-    const whyIdx=(U.sel[IPG.findIndex(x=>x.id==='why')]||[])[0];
-    const whyName=whyIdx!==undefined?IPG[IPG.findIndex(x=>x.id==='why')].opts[whyIdx][0]:'';
-    if(['College','Self learning'].includes(whyName))return iSkip(n+1);
-  }
-  return n;
-}
+function iNext(){iGoTo(stepIdx(U.i,1))}
 function iDlg(){U.dlg=1;const d=document.createElement('div');d.className='ipdlg';d.innerHTML=`<div><b>Add to Home screen</b><p>StudyOS streak widget</p><div class="ipw2">${FLM('#c9b8c3','#1b1e25',34,40)}<b>${U.streak}</b></div><div class="ipdb"><button data-a="dno" type="button">CANCEL</button><button data-a="dyes" type="button">ADD</button></div></div>`;R.appendChild(d);d.animate([{opacity:0},{opacity:1}],{duration:200});sfx.pop();hap('light')}
 SCREENS.push({t:'Intro flow',d:'After sign in: questions, then Home',next:'Placement exam',
  spec:{m:'After onboarding and sign in, the new user meets Zip, the study guide. Each page slides in with Zip bouncing and a speech bubble popping, options stagger in, the progress bar grows and a building screen fills before the questions continue. The page after the plan summary is a score page: Zip says where the user starts while a gauge fills to 80 and the number counts up, then Continue opens Home. On the first page the top left shows a Back arrow with the word Back, so a user who tapped Get started by mistake can return to the last onboarding page.',h:'A light tick on every page and every option, a light tap on Continue, a success pattern when the building screen finishes and on the final page.',s:'Your intro track plays from the first tap and keeps going until the user reaches Home. On every page it jumps to that page\'s moment in the track (the same order as your video) and crossfades. Small tones play on top: a pop for the speech bubble, a tick for every option, a check on Continue, a whoosh and sparkle for the building screen and a chime on the last page. The music fades out as Home opens.'},
  html:()=>'<div class="scr ip"><div class="ipt"><button class="ipb" type="button" data-a="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ipbt">Back</span></button><div class="ipp"><i></i></div></div><div class="ipm"><div class="ipz">'+znHtml(92)+'</div><div class="ibub"></div></div><div class="ipbody"></div><div class="bar"><button class="btn" type="button" data-a="cta">CONTINUE</button></div></div>',
  play(){
-  S.mute=false;U.i=iSkip(0);U.sel={};U.name='';U.tok=0;U.busy=0;U.shown=0;U.customSubj=[];iRender();
+  S.mute=false;U.i=0;U.sel={};U.name='';U.custom=[];U.examDate='';U.tok=0;U.busy=0;U.shown=0;
+  {const d=PE.loadDraft();if(d&&d.sel&&typeof d.sel==='object'){U.sel=d.sel;U.name=String(d.name||'').slice(0,20);U.custom=Array.isArray(d.custom)?d.custom.slice(0,8):[];U.examDate=d.examDate||'';U.i=Math.min(Math.max(0,+d.i||0),IPG.length-2);while(U.i>0&&skipPage(U.i))U.i--}}
+  iRender();
   R.onclick=e=>{
     if(!IS&&S.sound&&S.unlocked)introPlay(0);
     const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,p=IPG[U.i];
-    if(a==='opt'){const j=+b.dataset.j;let s=U.sel[U.i]||[];s=p.k==='multi'?(s.includes(j)?s.filter(x=>x!==j):s.concat(j)):[j];U.sel[U.i]=s;if(p.date){U.examDate='';const cb=$('.chip.cal',R);if(cb)cb.innerHTML=CALIC+'Pick a date'}$$('.ipl .ipo',R).forEach((el,k)=>el.classList.toggle('on',s.includes(el.dataset.j==='99'?99:k)));b.animate([{transform:'scale(.96)'},{transform:'none'}],{duration:200});hap('light');iCTA();saveProgress();znSet(iq('.ipm .zn'),'nod')}
-    else if(a==='csub-add'){const inp=$('.ipaddin',R);const v=(inp&&inp.value||'').trim();if(!v)return;const low=v.toLowerCase();if(!(U.customSubj||[]).some(x=>x.toLowerCase()===low)&&!iSubjects().some(x=>x.toLowerCase()===low)){U.customSubj=(U.customSubj||[]).concat(v)}hap('success');sfx.check&&sfx.check();saveProgress();iRender();const ni=$('.ipaddin',R);if(ni)ni.focus&&ni.focus({preventScroll:true})}
-    else if(a==='csub-rm'){const i=+b.dataset.i;U.customSubj=(U.customSubj||[]).filter((_,k)=>k!==i);hap('light');saveProgress();iRender()}
+    if(a==='opt'){const j=+b.dataset.j;let s=U.sel[U.i]||[];s=p.k==='multi'?(s.includes(j)?s.filter(x=>x!==j):s.concat(j)):[j];U.sel[U.i]=s;if(p.date){U.examDate='';const cb=$('.chip.cal',R);if(cb)cb.innerHTML=CALIC+'Pick a date'}$$('.ipo[data-j]',R).forEach(el=>el.classList.toggle('on',s.includes(+el.dataset.j)));b.animate([{transform:'scale(.96)'},{transform:'none'}],{duration:200});hap('light');if(p.preview){const tp=iq('#iptp');if(tp){tp.innerHTML=timePreview(s);tp.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240})}}saveDraftNow();iCTA();znSet(iq('.ipm .zn'),'nod')}
+    else if(a==='cadd'){addCustom()}
+    else if(a==='ccust'){U.custom.splice(+b.dataset.c,1);iq('.ipbody').innerHTML=iBody(p);saveDraftNow();iCTA();hap('tick')}
     else if(a==='cal'){const d=$('.ipdate',R);if(d){try{d.showPicker?d.showPicker():d.click()}catch(e){d.click()}}hap('light')}
-    else if(a==='cta'){if(!iOK())return;sfx.check();hap('light');saveProgress();
-      // "I'm in" on the widgets page: ask the launcher for the real add-to-home-screen prompt.
-      if(p.k==='remind'){try{requestWidgetPin('streak').then(r=>{if(!r||!r.supported){/* web: no launcher prompt */}})}catch(e){}}
-      if(U.i===IPG.length-1){introStop(900);hap('success');at(260,()=>go(IDX('Placement exam')));return}iNext()}
-    else if(a==='back'&&U.i>0){hap('tick');iGoTo(U.i-1)}
+    else if(a==='cta'){if(!iOK())return;sfx.check();hap('light');if(p.k==='remind'){try{Promise.resolve(opts.homeSetup&&opts.homeSetup(profileNow())).catch(()=>{})}catch(e){}}if(U.i===IPG.length-1){commitProfile();introStop(900);hap('success');at(260,()=>go(IDX('Placement exam')));return}iNext()}
+    else if(a==='back'&&stepIdx(U.i,-1)>=0){hap('tick');iGoTo(stepIdx(U.i,-1))}
     else if(a==='back'){sfx.tick();hap('light');opts.onBack&&opts.onBack()}
     else if(a==='dno'||a==='dyes'){const d=iq('.ipdlg');if(d)d.remove();sfx.check();hap('light');iNext()}
   };
-  R.oninput=e=>{if(e.target.classList.contains('ipi')&&!e.target.classList.contains('ipaddin')){U.name=e.target.value;iCTA()}};
-  R.onkeydown=e=>{if(e.target.classList.contains('ipaddin')&&e.key==='Enter'){e.preventDefault();const btn=$('.ipaddbtn',R);if(btn)btn.click()}};
+  R.oninput=e=>{if(e.target.classList.contains('ipcin'))return;if(e.target.classList.contains('ipi')){U.name=e.target.value;saveDraftNow();iCTA()}};
+  R.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('ipcin')){e.preventDefault();addCustom()}};
   R.onchange=e=>{if(e.target.classList.contains('ipdate')&&e.target.value){U.examDate=e.target.value;U.sel[U.i]=[99];const b=$('.chip.cal',R);if(b){b.lastChild&&0;b.innerHTML=CALIC+MON(new Date(U.examDate+'T12:00:00'))}$$('.ipo',R).forEach(el=>el.classList.toggle('on',el.dataset.j==='99'));hap('success');iCTA();znSet(iq('.ipm .zn'),'nod')}};
  }});
 
@@ -737,48 +692,46 @@ function srSteps(){
   steps.push([`Setting up StudyOS for <b>${why}</b>`,1]);
   steps.push([subj?`Adding your subjects: <b>${subj}</b>`:'You can add subjects any time',!!subj]);
   steps.push([goal?`Planning your daily goal: <b>${goal}</b>`:'Planning a daily goal',!!goal]);
+  try{const w=PE.weeklyPlan(profileNow());steps.push([`Building your first week: <b>${PE.fmtHours(w.totalMin)}</b>`,1])}catch(e){}
   steps.push([time?`Turning on reminders for the <b>${time.toLowerCase()}</b>`:'Turning on reminders',!!time]);
   return steps;
 }
-// Fresh, lively design: a big flame in a glowing halo, a circular progress ring, and a checklist
-// that names the user's own answers. Everything is computed from the real answers, nothing is faked.
 function srHtml(){
   const steps=srSteps();
-  const name=(U.name.trim()||'there');
-  return '<div class="scr ip big ld sready2"><div class="sr2wrap">'
-    +'<div class="sr2halo" aria-hidden="true"></div>'
-    +'<div class="sr2ring"><svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="9"/><circle id="sr2arc" cx="60" cy="60" r="52" fill="none" stroke="#e8a83a" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 60 60)"/></svg>'
-    +'<div class="sr2flame">'+znHtml(64)+'</div><b class="sr2pct" id="sr2pct">0%</b></div>'
-    +'<div class="sr2hi">Getting your study space ready, <b>'+name.replace(/</g,'')+'</b></div>'
-    +'<ul class="sr2steps" id="sr2steps">'+steps.map(([t],k)=>`<li style="--k:${k}"><i><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i><span>${t}</span></li>`).join('')+'</ul>'
-    +'<div class="sr2cap" id="sr2cap">BUILDING YOUR STUDY SPACE<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div>'
-    +'</div></div>';
+  return '<div class="scr ip big ld sready"><div class="ipm"><div class="ipz">'+znHtml(92)+'</div><div class="ibub"></div></div>'
+    +'<div class="ipbody"><div class="ipld2 ipld3">'
+    +'<div class="ipor" id="sror"><span></span><span></span><span></span><b></b><em id="srpc">0%</em></div>'
+    +'<ul class="ipsteps" id="srsteps">'+steps.map(([t],k)=>`<li style="--k:${k}"><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i><span>${t}</span></li>`).join('')+'</ul>'
+    +'<div class="ipbar" id="srbar"><i><em>0%</em></i></div><div class="ipcap" id="srcap">GETTING YOUR STUDY SPACE READY<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div>'
+    +'</div></div></div>';
 }
 function srPlay(){
-  S.mute=false;znInit(R);
-  const z=$('.sr2flame .zn',R);
-  const steps=srSteps(),n=steps.length,arc=$('#sr2arc',R),pct=$('#sr2pct',R),cap=$('#sr2cap',R);
+  S.mute=false;znInit(R);commitProfile();
+  const z=$('.ipm .zn',R),bub=$('.ibub',R);
+  fx($('.ipz',R),[{opacity:0,transform:'translateY(40px) scale(.6)'},{opacity:1,transform:'translateY(-10px) scale(1.06)',offset:.6},{opacity:1,transform:'none'}],{duration:560});
+  const html="Give me a moment, I'm getting everything ready for you!";
+  bub.innerHTML=html;fx(bub,[{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'scale(1.03)',offset:.6},{opacity:1,transform:'none'}],{duration:400,delay:260});
+  at(120,()=>hap('medium'));at(140,()=>znSet(z,'think'));
+  fx($('.ipld3',R),[{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:420,delay:200});
+  const steps=srSteps(),n=steps.length,bar=$('#srbar i',R),pc=$('#srpc',R),cap=$('#srcap',R),ring=$('#sror',R);
   const tok=++U.tok;
-  // Do the real work now: persist every answer, then hand the payload to the app.
-  saveProgress();
-  const setPct=p=>{if(arc)arc.style.strokeDashoffset=(326.7*(1-p/100)).toFixed(1);if(pct)pct.textContent=p+'%'};
-  fx($('.sr2wrap',R),[{opacity:0,transform:'translateY(24px) scale(.96)'},{opacity:1,transform:'none'}],{duration:520});
-  fx($('.sr2ring',R),[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.05)',offset:.6},{opacity:1,transform:'none'}],{duration:620,delay:120});
-  at(160,()=>hap('medium'));at(200,()=>znSet(z,'think'));
+  const setPct=p=>{if(bar){bar.style.width=p+'%';bar.querySelector('em').textContent=p+'%'}if(pc)pc.textContent=p+'%'};
   const step=i=>{
     if(U.tok!==tok)return;
-    const li=$$('#sr2steps li',R)[i];
-    if(li){li.classList.add('on');hap('tick');sfx.tick&&sfx.tick(i)}
+    const li=$$('#srsteps li',R)[i];
+    if(li){li.classList.add('on');hap('tick');sfx.tick(i)}
     setPct(Math.round(((i+1)/n)*100));
-    if(i<n-1)at(620,()=>step(i+1));
+    if(i<n-1)at(650,()=>step(i+1));
     else at(520,()=>{
       if(U.tok!==tok)return;
       hap('success');sfx.chime&&sfx.chime();znSet(z,'success');
+      if(ring)ring.classList.add('done');
       if(cap)cap.innerHTML='YOUR STUDY SPACE IS READY!';
-      at(1000,()=>{if(U.tok===tok)go(IDX('Create profile'))});
+      bub.innerHTML="You're all set. Let's save your profile!";
+      at(1100,()=>{if(U.tok===tok)go(IDX('Create profile'))});
     });
   };
-  at(700,()=>step(0));
+  at(750,()=>step(0));
   R.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='back'){hap('light');go(IDX('Save progress'))}};
 }
 
@@ -810,7 +763,7 @@ function cpPlay(){
   if(a==='back'){sfx.tick();hap('light');if(X.st===0){if(opts.startAt)opts.onBack&&opts.onBack();else go(IDX('Save progress'))}else{X.st=(X.st===4&&X.google)?1:X.st-1;cpRender()}}
   else if(a==='goog'){hap('medium');if(X.busy)return;X.busy=1;b.style.opacity=.6;Promise.resolve(opts.google&&opts.google()).then(r=>{X.busy=0;b.style.opacity=1;if(r&&r.ok){X.google=1;X.email=r.email||'';if(r.name)X.first=r.name.split(' ')[0];hap('success');go(IDX('Find friends'))}else if(r&&r.error){const e=$('#cperr');if(e)e.textContent=r.error}}).catch(()=>{X.busy=0;b.style.opacity=1})}
   else if(a==='mail'){sfx.pop();hap('medium');X.google=0;X.st=2;cpRender()}
-  else if(a==='skip'){hap('light');if(opts.guest)opts.guest({x:X,score:X.score,gems:X.gems,intro:{name:U.name,answers:U.sel,examDate:''}});else{X.google=0;X.st=2;cpRender()}}
+  else if(a==='skip'){hap('light');if(opts.guest)opts.guest({x:X,score:X.score,gems:X.gems,intro:{profile:commitProfile(),name:U.name,answers:U.sel,examDate:''}});else{X.google=0;X.st=2;cpRender()}}
   else if(a==='gpick'){sfx.check();hap('heavy');$('.xscr',R).remove();$('.xdlg',R).remove();X.st=4;cpRender()}
   else if(a==='n'){if(b.disabled)return;sfx.check();hap('medium');
    if(X.st===4){const lbl=b.textContent;const ee=$('#cperr');if(ee)ee.textContent='';b.innerHTML='<span class="xdots" style="height:20px;gap:8px"><i style="background:#8d7c88"></i><i style="background:#8d7c88"></i><i style="background:#8d7c88"></i></span>';b.disabled=true;b.style.background='#c9b8c3';hap('light');const t0=performance.now();

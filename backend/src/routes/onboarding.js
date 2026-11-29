@@ -1,145 +1,83 @@
+"use strict";
+
+const crypto = require("crypto");
 const express = require("express");
-const Student = require("../models/Student");
-const StudentSettings = require("../models/StudentSettings");
+const OnboardingResponse = require("../models/OnboardingResponse");
 const requireAuth = require("../middleware/auth");
 
 const router = express.Router();
 
-// The admin account that may read the "how did you hear about StudyOS" summary.
-// Set ADMIN_EMAILS (comma separated) in the environment; defaults to the app owner.
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "abdulmohtasim034@gmail.com")
-  .split(",")
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+const str = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const list = (v, n, max) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, n) : []);
 
-const WHY_VALUES = ["School", "Exams", "College", "Entrance exams", "Self learning"];
-const TIME_VALUES = ["Morning", "Afternoon", "Evening", "Night"];
-
-function cleanString(v, max) {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
-}
-
-// Validate and normalise the onboarding payload the app sends. Returns { value } or { error }.
-function cleanOnboarding(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return { error: "onboarding must be an object." };
-  }
-  const why = cleanString(input.why, 60);
-  if (why && !WHY_VALUES.includes(why)) return { error: "Unknown 'why' value." };
-  const studyTime = cleanString(input.studyTime, 20);
-  if (studyTime && !TIME_VALUES.includes(studyTime)) return { error: "Unknown 'studyTime' value." };
-
-  const subjects = Array.isArray(input.subjects)
-    ? input.subjects
-        .map((s) => cleanString(s, 60))
-        .filter(Boolean)
-        .slice(0, 40)
-    : [];
-  const wants = Array.isArray(input.wants)
-    ? input.wants.map((s) => cleanString(s, 60)).filter(Boolean).slice(0, 12)
-    : [];
-
-  const goalMinutes = Number.isFinite(Number(input.goalMinutes))
-    ? Math.max(0, Math.min(720, Math.round(Number(input.goalMinutes))))
-    : 60;
-  const weeklyHours = Number.isFinite(Number(input.weeklyHours))
-    ? Math.max(0, Math.min(168, Number(input.weeklyHours)))
-    : Math.round((goalMinutes * 7) / 60 * 10) / 10;
-
-  // examTrack is derived from 'why' on the client; recompute here so it can never be spoofed.
-  const examTrack = ["School", "Exams", "Entrance exams"].includes(why);
-
-  return {
-    value: {
-      name: cleanString(input.name, 60),
-      why,
-      examTrack,
-      heard: cleanString(input.heard, 60),
-      subjects,
-      wants,
-      goalMinutes,
-      weeklyHours,
-      studyTime,
-      examDate: cleanString(input.examDate, 20),
-      completedAt: new Date(),
-    },
-  };
-}
-
-// POST /api/onboarding  — save the answers to the signed-in account.
-// The app also keeps a local copy before sign-in; this attaches it to the account.
+// POST /api/onboarding  (signed-in student): save the intro answers. Safe to call twice (it replaces the old row).
 router.post("/", requireAuth, async (req, res, next) => {
   try {
-    const { value, error } = cleanOnboarding(req.body);
-    if (error) return res.status(400).json({ message: error });
-
-    await Student.updateOne({ _id: req.student._id }, { $set: { onboarding: value } });
-    requireAuth.forgetStudent(req.student._id);
-
-    // Keep the daily goal in settings in sync so the rest of the app uses the real number.
-    if (value.goalMinutes > 0) {
-      await StudentSettings.updateOne(
-        { student: req.student._id },
-        { $set: { dailyGoalMinutes: value.goalMinutes } },
-        { upsert: true }
-      );
-    }
-
-    return res.status(200).json({ ok: true, onboarding: value });
-  } catch (err) {
-    return next(err);
+    const b = req.body || {};
+    const goal = Number(b.goalMin);
+    await OnboardingResponse.findOneAndUpdate(
+      { student: req.student._id },
+      {
+        student: req.student._id,
+        heard: str(b.heard, 60),
+        studyFor: str(b.studyFor, 40),
+        subjects: list(b.subjects, 14, 40),
+        wants: list(b.wants, 6, 40),
+        goalMin: [30, 60, 90, 120].includes(goal) ? goal : 0,
+        bestTime: str(b.bestTime, 20),
+        hasExamDate: Boolean(b.hasExamDate),
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return res.status(200).json({ ok: true });
+  } catch (error) {
+    next(error);
   }
 });
 
-// GET /api/onboarding  — the signed-in student's own answers (used to personalise the app).
-router.get("/", requireAuth, async (req, res, next) => {
-  try {
-    const s = await Student.findById(req.student._id).select("onboarding").lean();
-    return res.status(200).json({ onboarding: s?.onboarding || null });
-  } catch (err) {
-    return next(err);
+// Developer only: the key is ADMIN_KEY from the server's .env, sent as the "x-admin-key" header.
+function requireAdmin(req, res, next) {
+  const expected = process.env.ADMIN_KEY || "";
+  const given = String(req.get("x-admin-key") || "");
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ message: "Admin key missing or wrong." });
   }
-});
+  next();
+}
 
-// GET /api/onboarding/admin/heard  — admin only: how users found StudyOS, aggregated.
-router.get("/admin/heard", requireAuth, async (req, res, next) => {
+const tally = (rows, pick) => {
+  const m = new Map();
+  rows.forEach((r) => {
+    const v = pick(r);
+    (Array.isArray(v) ? v : [v]).forEach((x) => {
+      const k = x || "Not answered";
+      m.set(k, (m.get(k) || 0) + 1);
+    });
+  });
+  return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+};
+
+// GET /api/onboarding/admin/summary: how users heard about StudyOS and what they chose.
+router.get("/admin/summary", requireAdmin, async (req, res, next) => {
   try {
-    const email = String(req.student.email || "").toLowerCase();
-    if (!ADMIN_EMAILS.includes(email)) {
-      return res.status(403).json({ message: "Admins only." });
-    }
-
-    const rows = await Student.find({ "onboarding.heard": { $nin: ["", null] } })
-      .select("onboarding.heard onboarding.why onboarding.studyTime createdAt")
-      .lean();
-
-    const bySource = {};
-    const byWhy = {};
-    const byTime = {};
-    const recent = [];
-    for (const r of rows) {
-      const o = r.onboarding || {};
-      if (o.heard) bySource[o.heard] = (bySource[o.heard] || 0) + 1;
-      if (o.why) byWhy[o.why] = (byWhy[o.why] || 0) + 1;
-      if (o.studyTime) byTime[o.studyTime] = (byTime[o.studyTime] || 0) + 1;
-      recent.push({ heard: o.heard, why: o.why, studyTime: o.studyTime, at: r.createdAt });
-    }
-    recent.sort((a, b) => new Date(b.at) - new Date(a.at));
-
-    const toSorted = (obj) =>
-      Object.entries(obj)
-        .map(([label, count]) => ({ label, count }))
-        .sort((a, b) => b.count - a.count);
-
+    const rows = await OnboardingResponse.find({}).sort({ createdAt: -1 }).limit(20000).lean();
+    const since = Date.now() - 7 * 86400000;
     return res.status(200).json({
       total: rows.length,
-      bySource: toSorted(bySource),
-      byWhy: toSorted(byWhy),
-      byTime: toSorted(byTime),
-      recent: recent.slice(0, 100),
+      last7Days: rows.filter((r) => new Date(r.createdAt).getTime() >= since).length,
+      heard: tally(rows, (r) => r.heard),
+      studyFor: tally(rows, (r) => r.studyFor),
+      subjects: tally(rows, (r) => r.subjects).slice(0, 25),
+      wants: tally(rows, (r) => r.wants),
+      goalMin: tally(rows, (r) => (r.goalMin ? r.goalMin + " min" : "")),
+      bestTime: tally(rows, (r) => r.bestTime),
+      withExamDate: rows.filter((r) => r.hasExamDate).length,
+      recent: rows.slice(0, 30).map((r) => ({ at: r.createdAt, heard: r.heard, studyFor: r.studyFor, goalMin: r.goalMin, bestTime: r.bestTime })),
     });
-  } catch (err) {
-    return next(err);
+  } catch (error) {
+    next(error);
   }
 });
 

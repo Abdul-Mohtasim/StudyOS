@@ -87,9 +87,6 @@ final class WidgetUpdater {
         for (int id : ids) { int[] d = dims(mgr, id); mgr.updateAppWidget(id, buildFocus(app, s, d[0], d[1])); any = true; }
         ids = mgr.getAppWidgetIds(new ComponentName(app, WeekWidgetProvider.class));
         for (int id : ids) { int[] d = dims(mgr, id); mgr.updateAppWidget(id, buildWeek(app, s, d[0], d[1])); any = true; }
-        // The Daily Goal widget reuses the streak layout: it shows the goal ring and today's minutes.
-        ids = mgr.getAppWidgetIds(new ComponentName(app, GoalWidgetProvider.class));
-        for (int id : ids) { int[] d = dims(mgr, id); mgr.updateAppWidget(id, buildStreak(app, s, mood, now, d[0], d[1])); any = true; }
 
         schedule(app, any ? mood.nextAt : 0);
     }

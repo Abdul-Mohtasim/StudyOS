@@ -6,8 +6,9 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   makePicker, DAILY_POOL, STREAK_POOL, NAG_TIERS, NAG_STREAK_POOL, NAG_FINAL_POOL,
-  NAG_FINAL_NO_STREAK_POOL, TEST_POOL, customBody,
+  NAG_FINAL_NO_STREAK_POOL, TEST_POOL, customBody, TIME_POOLS,
 } from "./reminderMessages";
+import { loadProfile, bucketOfHour } from "./personalization/profileEngine";
 
 const KEY = "studyos-reminders";
 const FIRED_KEY = "studyos-reminders-fired";
@@ -15,7 +16,6 @@ const DAILY_ID = 1001; // 1001..1014 (one per upcoming day)
 const STREAK_ID = 2001;
 const CUSTOM_ID = 3000; // 3000 + slot * 20 + day
 const NAG_ID = 4000; // 4000 + day * 20 + slot
-const STUDY_ID = 5000; // 5000..5014 (the study-time nudge, one per upcoming day)
 const NAG_DAYS = 3;
 const DAYS_AHEAD = 14;
 
@@ -28,43 +28,7 @@ export const DEFAULT_REMINDERS = {
   nag: false, nagStart: "15:00", nagEnd: "21:00", nagEvery: 2,
   // Your own reminders: [{ id, time: "07:30", text: "Revise chemistry", on: true }]
   custom: [],
-  // The time of day the user said they study best (from onboarding). Drives one nudge a day.
-  studyTime: "",
 };
-
-/**
- * The four study windows from onboarding, each with the hour its nudge fires and the message that
- * fits that part of the day. Used to schedule a real reminder at the time the user chose.
- */
-export const STUDY_WINDOWS = {
-  Morning: {
-    time: "07:00",
-    title: "Your morning study time is coming",
-    body: "Start with one small task while your mind is fresh. 15 minutes now sets up the whole day.",
-  },
-  Afternoon: {
-    time: "14:00",
-    title: "Your afternoon study time is coming",
-    body: "A short focus session now keeps your streak alive. Pick one subject and begin.",
-  },
-  Evening: {
-    time: "18:00",
-    title: "Your evening study time is coming",
-    body: "This is your best window. One focus session and today counts.",
-  },
-  Night: {
-    time: "21:00",
-    title: "Your night study time is coming",
-    body: "Quiet hours are great for review. Run a quick flashcard round before bed.",
-  },
-};
-
-/** Turn the onboarding study-time answer into reminder preferences (keeps everything else). */
-export function applyStudyTime(prefs, studyTime) {
-  const w = STUDY_WINDOWS[studyTime];
-  if (!w) return { ...prefs, studyTime: "" };
-  return { ...prefs, studyTime, daily: true, time: w.time };
-}
 
 export function loadReminderPrefs() {
   try {
@@ -258,19 +222,13 @@ function buildPlan(prefs, { streak, studiedToday }) {
     for (let i = 0; i < DAYS_AHEAD; i += 1) {
       if (i === 0 && studiedToday) continue;
       const at = atTime(i, t);
-      const [title, body] = pick(DAILY_POOL, `daily|${dayKey(at)}`);
+      // People who told us when they study best get wording for that time of day, with their own goal, on alternate days.
+      const prof = loadProfile();
+      const tp = prof && i % 2 === 0 ? TIME_POOLS[bucketOfHour(t.hour)] : null;
+      const [title, body] = tp
+        ? pick(tp.map(([a, b]) => [a, b.replace(/\{n\}/g, String(prof.goalMin || 30))]), `daily|${dayKey(at)}`)
+        : pick(DAILY_POOL, `daily|${dayKey(at)}`);
       push(DAILY_ID + i, at, title, body);
-    }
-  }
-
-  // The study-time nudge from onboarding: one message a day at the hour the user said they study best.
-  const win = STUDY_WINDOWS[prefs.studyTime];
-  if (win) {
-    const t = parseTime(win.time, [18, 0]);
-    for (let i = 0; i < DAYS_AHEAD; i += 1) {
-      if (i === 0 && studiedToday) continue;
-      const at = atTime(i, t);
-      push(STUDY_ID + i, at, win.title, win.body);
     }
   }
 

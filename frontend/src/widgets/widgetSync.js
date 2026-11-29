@@ -9,6 +9,20 @@ import { appIconEvents } from "../icons/appIcon.js";
 const W = Capacitor.isNativePlatform() ? registerPlugin("StudyWidget") : null;
 const call = (name, arg) => { try { W?.[name](arg)?.catch?.(() => {}); } catch { /* old build without the plugin */ } };
 
+/**
+ * Ask Android to show its "Add widget to home screen" dialog. Resolves { supported, requested }.
+ * Never rejects: a browser, an old phone or an old build of the app just reports supported:false.
+ */
+export async function requestHomeWidget(kind = "streak") {
+  if (!W) return { supported: false, requested: false };
+  try {
+    const r = await Promise.race([W.requestPin({ kind }), new Promise((res) => setTimeout(() => res(null), 8000))]);
+    return r && typeof r === "object" ? { supported: Boolean(r.supported), requested: Boolean(r.requested) } : { supported: false, requested: false };
+  } catch {
+    return { supported: false, requested: false };
+  }
+}
+
 // The same colours the app screens use for each theme (see design.css).
 const PALETTES = {
   "": { pg: "#dfe0e3", card: "#edebec", chip: "#e1e0e2", ink: "#1b1e25", mut: "#4b5d6d", mv: "#c9b8c3", track: "#c8c6c8", onMv: "#1b1e25" },
@@ -32,20 +46,6 @@ let lastCompletionAt = 0;
 export function widgetTaskDone() {
   lastCompletionAt = Date.now();
   call("taskCompleted");
-}
-
-/**
- * Ask the launcher to show the system "add to Home screen" prompt for a widget.
- * kind: "streak" (Day Streak) or "goal" (Daily Goal). Resolves { supported, requested }.
- * On the web (no native plugin) it resolves { supported: false } so the caller can fall back.
- */
-export function requestWidgetPin(kind = "streak") {
-  if (!W || !W.requestPin) return Promise.resolve({ supported: false, requested: false });
-  try {
-    return Promise.resolve(W.requestPin({ kind })).catch(() => ({ supported: false, requested: false }));
-  } catch {
-    return Promise.resolve({ supported: false, requested: false });
-  }
 }
 
 /** Open once at app start: forwards focus-running state and widget taps to the app. */

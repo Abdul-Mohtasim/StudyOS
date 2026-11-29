@@ -130,8 +130,11 @@ import { App as CapApp } from "@capacitor/app";
 import { Contacts } from "@capacitor-community/contacts";
 import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
-import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, applyStudyTime } from "./reminders";
+import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission } from "./reminders";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { loadProfile, saveProfile, patchProfile, analyzeUsage, adaptivePlan, weeklyPlan, learningPath, dailyBlueprint, fmtMin, TIMES, WANTS, reminderClock, daysUntil } from "./personalization/profileEngine";
+import { requestHomeWidget } from "./widgets/widgetSync";
+import { isDue as cardIsDue } from "./srs";
 import { setLanguage, getLanguage } from "./i18n";
 import {
   PRIORITIES,
@@ -402,12 +405,9 @@ const getTodayPlannerDay = () => plannerDays[(new Date().getDay() + 6) % 7];
 function loadDailyGoal() {
   try {
     const value = Number(localStorage.getItem("studyos-daily-goal-minutes"));
-    if (Number.isFinite(value) && value > 0) return Math.min(720, Math.floor(value));
-    // No saved goal yet: use the answer from the intro flow, so the app starts on the real number.
-    const nu = JSON.parse(localStorage.getItem("studyos_newuser") || "null");
-    const fromIntro = Number(nu && nu.goalMinutes);
-    if (Number.isFinite(fromIntro) && fromIntro > 0) return Math.min(720, Math.floor(fromIntro));
-    return 120;
+    return Number.isFinite(value) && value > 0
+      ? Math.min(720, Math.floor(value))
+      : 120;
   } catch {
     return 120;
   }
@@ -1171,6 +1171,8 @@ useEffect(() => {
   const gradeTracker = useGrades(authToken, API_BASE_URL);
   const [flashcardNoteId, setFlashcardNoteId] = useState("");
   const [reminderPrefs, setReminderPrefs] = useState(loadReminderPrefs);
+  // What the user answered in the intro questions, plus how the plan adapts to them (see personalization/profileEngine.js).
+  const [studyProfile, setStudyProfile] = useState(loadProfile);
 
   // Offline changes finished syncing: reload everything from the server.
   useEffect(() => {
@@ -2169,6 +2171,8 @@ useEffect(() => {
   function startGuest(info) {
     try {
       localStorage.setItem("studyos_guest", "1");
+      const gp = info?.intro?.profile || loadProfile();
+      if (gp) setStudyProfile(saveProfile({ ...gp, applyTo: "guest" }));
       localStorage.setItem("studyos_newuser_pending", JSON.stringify({ at: Date.now(), score: info?.score ?? null, gems: info?.gems ?? 0, goal: info?.x?.goal || 7, placement: info?.x?.res || {}, examDate: info?.intro?.examDate || "" }));
     } catch { /* ignore */ }
     setNewUserFlowOpen(false);
@@ -2227,25 +2231,24 @@ useEffect(() => {
     if (tokenIsCurrent(token)) loadSocial(token);
     return { ok: true, status: data?.status || "sent" };
   }
+  // The "I'm in" page: ask for notifications, then Android's own "Add widget to home screen" dialog.
+  async function homeSetupForFlow() {
+    try { await requestReminderPermission(); } catch { /* the user can allow it later in Settings */ }
+    await requestHomeWidget("streak");
+  }
+
   function finishNewUserFlow(info) {
     const d = pendingAuthRef.current;
     if (!d) return;
-    const onboarding = info?.intro?.onboarding || null;
+    try {
+      const np = info?.intro?.profile || loadProfile();
+      if (np) setStudyProfile(saveProfile({ ...np, applyTo: d.student?.id || "", uploaded: false }));
+    } catch { /* ignore */ }
     try {
       let pend = {};
       try { pend = JSON.parse(localStorage.getItem("studyos_newuser_pending") || "{}"); localStorage.removeItem("studyos_newuser_pending"); } catch { /* ignore */ }
-      localStorage.setItem("studyos_newuser", JSON.stringify({ ...pend, ...(onboarding || {}), at: Date.now(), age: d.age || "", goal: info?.x?.goal || pend.goal || 7, placement: info?.x?.res || pend.placement || {}, score: info?.score ?? pend.score ?? null, gems: info?.gems ?? pend.gems ?? 0, examDate: info?.intro?.examDate || pend.examDate || "", friends: info?.friends || [] }));
+      localStorage.setItem("studyos_newuser", JSON.stringify({ ...pend, at: Date.now(), age: d.age || "", goal: info?.x?.goal || pend.goal || 7, placement: info?.x?.res || pend.placement || {}, score: info?.score ?? pend.score ?? null, gems: info?.gems ?? pend.gems ?? 0, examDate: info?.intro?.examDate || pend.examDate || "", friends: info?.friends || [] }));
     } catch { /* ignore */ }
-    // Attach the onboarding answers to the account on the server (best effort, never blocks sign-in).
-    if (onboarding) {
-      nativeApi("/api/onboarding", "POST", onboarding, d.token).catch(() => {});
-      // Turn the chosen study time into a real daily reminder at that hour.
-      try {
-        const prefs = applyStudyTime(loadReminderPrefs(), onboarding.studyTime);
-        saveReminderPrefs(prefs);
-        syncReminders(prefs, { streak: 0, studiedToday: false }).catch(() => {});
-      } catch { /* ignore */ }
-    }
     localStorage.setItem("studyos_auth_token", d.token);
     rememberAccount(d.viaGoogle
       ? { email: d.email, student: d.student, token: d.token, viaGoogle: true }
@@ -3014,6 +3017,50 @@ useEffect(() => {
     syncReminders(reminderPrefs, { streak: studyStreak, studiedToday });
   }, [authToken, reminderPrefs, studyStreak, studiedToday]);
 
+  // Apply the intro answers to the app once, right after sign-up (or guest start): daily goal, subjects, reminder time.
+  useEffect(() => {
+    const pr = studyProfile;
+    if (!pr || !pr.applyTo || !student) return;
+    const mine = pr.applyTo === "guest" ? Boolean(student.guest) : student.id === pr.applyTo && Boolean(authToken);
+    if (!mine) return;
+    if (pr.adapt?.applied) return;
+    const done = saveProfile({ ...pr, adapt: { ...pr.adapt, applied: true } });
+    setStudyProfile(done);
+    setDailyGoalMinutes(pr.goalMin);
+    setGoalDraft(String(pr.goalMin));
+    try { localStorage.setItem("studyos-daily-goal-minutes", String(pr.goalMin)); } catch { /* ignore */ }
+    setReminderPrefs((cur) => ({ ...cur, daily: true, time: reminderClock(pr.time) }));
+    if (authToken && !student.guest) {
+      const existing = Array.isArray(accountPrefs.subjects) ? accountPrefs.subjects : [];
+      const have = new Set(existing.map((x) => String(x.name || "").toLowerCase()));
+      const merged = existing.map((x) => ({ name: x.name, color: x.color || "" }))
+        .concat(pr.subjects.filter((n) => !have.has(n.toLowerCase())).map((name) => ({ name, color: "" }))).slice(0, 40);
+      const prefs = { studyMode: pr.mode, examTools: pr.examTools, bestTime: pr.time };
+      if (merged.length) prefs.subjects = merged;
+      fetch(`${API_BASE_URL}/api/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ dailyGoalMinutes: pr.goalMin, prefs }),
+      }).then((r) => (r.ok ? r.json() : null)).then((data) => {
+        if (data?.settings?.prefs) setAccountPrefs(data.settings.prefs);
+      }).catch(() => { /* kept on this phone */ });
+    }
+  }, [studyProfile, student, authToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Send the (anonymous) answers to the developer dashboard once per account: how users heard about StudyOS, what they study for...
+  useEffect(() => {
+    const pr = studyProfile;
+    if (!pr || pr.uploaded || !authToken || student?.guest) return;
+    fetch(`${API_BASE_URL}/api/onboarding`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({
+        heard: pr.heard, studyFor: pr.modeLabel, subjects: pr.subjects, wants: pr.wants.map((k) => WANTS[k].label),
+        goalMin: pr.goalMin, bestTime: pr.time, hasExamDate: Boolean(pr.examDate),
+      }),
+    }).then((r) => { if (r.ok) setStudyProfile(saveProfile({ ...pr, uploaded: true })); }).catch(() => { /* retried next launch */ });
+  }, [studyProfile, authToken, student?.guest]);
+
   // The best streak ever reached on this phone, so streak badges stay earned after a streak ends.
   useEffect(() => {
     const uid = student?.id || student?._id;
@@ -3255,20 +3302,6 @@ const visibleTasks = sortTasks(
   // Planner entries and notes never create a subject card on their own.
   const subjects = (() => {
     const byName = new Map();
-    // Subjects the user picked in the intro flow are already theirs, so they show up before any task.
-    const introSubjects = (() => {
-      try {
-        const nu = JSON.parse(localStorage.getItem("studyos_newuser") || "null");
-        return Array.isArray(nu && nu.subjects) ? nu.subjects : [];
-      } catch { return []; }
-    })();
-    introSubjects.forEach((raw) => {
-      const name = (typeof raw === "string" ? raw : "").trim();
-      if (!name || name.toLowerCase() === "other") return;
-      if (!byName.has(name.toLowerCase())) {
-        byName.set(name.toLowerCase(), { name, detail: `Your ${name} tasks`, color: "purple", fromIntro: true });
-      }
-    });
     tasks.forEach((task) => {
       const name = (typeof task.subject === "string" ? task.subject : "").trim();
       if (!name || name.toLowerCase() === "other") return;
@@ -4743,6 +4776,7 @@ async function undoDeleteTask() {
             contacts={findContactsForFlow}
             sendRequest={sendRequestForFlow}
             onFinish={finishNewUserFlow}
+            homeSetup={homeSetupForFlow}
             guest={startGuest}
           />
         ) : (
@@ -4779,15 +4813,32 @@ async function undoDeleteTask() {
   }
 
   // ---------- Native app: data + actions for the design screens ----------
-  // The name the user gave in the intro flow is used until the account has a display name,
-  // so the app greets them by their own name from the very first screen.
-  const introName = (() => {
-    try { const nu = JSON.parse(localStorage.getItem("studyos_newuser") || "null"); return (nu && typeof nu.name === "string" ? nu.name : "").trim(); } catch { return ""; }
-  })();
-  const designName = (student?.displayName || student?.name || introName || "").trim();
+  const designName = (student?.displayName || student?.name || "").trim();
   const designData = IS_NATIVE ? (() => {
     const nameParts = designName.split(/\s+/).filter(Boolean);
     const ex = upcomingExams[0] || null;
+    // The personalised plan: real usage -> status, suggestions, weekly targets and the learning path.
+    let planData = null;
+    const examToolsOn = studyProfile ? studyProfile.examTools : true;
+    if (studyProfile) {
+      try {
+        const usage = analyzeUsage(studyProfile, focusSessions, tasks);
+        const cardsDue = Array.isArray(flashcards?.cards) ? flashcards.cards.filter((c) => cardIsDue(c)).length : 0;
+        const ap = adaptivePlan(studyProfile, usage, { cardsDue, hasGrades: Array.isArray(gradeTracker?.grades) && gradeTracker.grades.length > 0, hasExamSoon: upcomingExams.length > 0, streak: studyStreak, studiedToday: sessionDateKeys.has(todayKey) });
+        const wp = weeklyPlan(studyProfile);
+        const tl = TIMES[studyProfile.time];
+        planData = {
+          mode: studyProfile.mode, modeLabel: studyProfile.modeLabel, examTools: studyProfile.examTools,
+          goalMin: studyProfile.goalMin, timeLabel: tl.label, clock: tl.clock, mainFocus: studyProfile.mainFocusLabel,
+          wants: studyProfile.wants.map((k) => WANTS[k].label),
+          status: ap.status, headline: ap.headline, nudge: ap.nudge, suggestions: ap.suggestions,
+          goalTip: ap.goalTip, timeTip: ap.timeTip,
+          day: [[ap.blueprint.task.label, ap.blueprint.task.minutes], [`${ap.blueprint.cards.count} flashcards`, ap.blueprint.cards.minutes], ["Quick recap", ap.blueprint.recap.minutes]],
+          week: { target: usage.weekTarget, minutes: Math.round(usage.last7), pct: usage.weekPct, trend: usage.trend, activeDays: usage.activeDays, hitDays: usage.hitDays, targetLabel: fmtMin(usage.weekTarget), doneLabel: fmtMin(usage.last7), subjects: wp.subjects.map((s) => ({ name: s.name, target: s.minutes, done: Math.round((usage.bySubject.find((b) => b.name === s.name) || {}).minutes || 0) })) },
+          path: studyProfile.examTools ? [] : learningPath(studyProfile, usage, tasks),
+        };
+      } catch { planData = null; }
+    }
     let ready = 0;
     if (ex) {
       const same = tasks.filter((t) => (t.subject || "").trim().toLowerCase() === ex.subject.trim().toLowerCase());
@@ -4808,7 +4859,7 @@ async function undoDeleteTask() {
       inviteUrl: INVITE_URL,
       supportEmail: (import.meta.env.VITE_SUPPORT_EMAIL || "").trim(),
       guest: Boolean(student?.guest),
-      first: nameParts[0] || "",
+      first: (student?.guest && studyProfile?.name) || nameParts[0] || studyProfile?.name || "",
       last: nameParts.slice(1).join(" "),
       fullName: designName,
       email: student?.email || "",
@@ -4830,6 +4881,8 @@ async function undoDeleteTask() {
       shopCode: shopStatus.code,
       repair: repairDate,
       goalMin: dailyGoalMinutes,
+      examTools: examToolsOn,
+      plan: planData,
       todayMin: todayFocusMinutes,
       exam: ex ? { subject: ex.subject, days: ex.countdown.days, ready, dateLabel: new Date(`${ex.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) } : null,
       // Exam Mode Pro: every upcoming exam with its daily study target.
@@ -4886,24 +4939,6 @@ async function undoDeleteTask() {
       // People you asked to follow who have not accepted yet (they count in Following, not in Followers).
       outgoing: (social?.outgoing || []).map((u) => u.id),
       prefs: accountPrefs,
-      // Everything the user answered in the intro flow. Drives the app's personalisation and the
-      // College / Self-learning branch (no Exams) vs the exam-prep branch.
-      onboarding: (() => {
-        const o = newUserInfo || {};
-        const why = typeof o.why === "string" ? o.why : "";
-        const examTrack = typeof o.examTrack === "boolean" ? o.examTrack : !["College", "Self learning"].includes(why);
-        return {
-          name: typeof o.name === "string" ? o.name : "",
-          why,
-          examTrack,
-          heard: typeof o.heard === "string" ? o.heard : "",
-          subjects: Array.isArray(o.subjects) ? o.subjects : [],
-          wants: Array.isArray(o.wants) ? o.wants : [],
-          goalMinutes: Number(o.goalMinutes) || 0,
-          weeklyHours: Number(o.weeklyHours) || 0,
-          studyTime: typeof o.studyTime === "string" ? o.studyTime : "",
-        };
-      })(),
       plans: weeklyPlan.slice(0, 100).map((x) => ({ id: x.id, title: x.title, subject: x.subject, day: x.day, done: x.completed })),
       notes: subjectNotes.slice(0, 200).map((n) => ({ id: n.id, title: n.title || "Untitled", subject: n.subject || "" })),
       notesCount: subjectNotes.length,
@@ -5035,19 +5070,6 @@ async function undoDeleteTask() {
     blockFriend,
     reportFriend,
     shopRefresh: () => { if (authToken && !student?.guest) { loadShop(); } },
-    // Admin only: how users found StudyOS (aggregated). Returns null if not allowed.
-    adminHeard: async () => {
-      if (!authToken) return null;
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/onboarding/admin/heard`, {
-          headers: { Authorization: `Bearer ${authToken}` },
-        });
-        if (!response.ok) return null;
-        return await response.json();
-      } catch {
-        return null;
-      }
-    },
     toggleTask: (id, forceDone) => {
       const t = tasks.find((x) => x.id === id);
       if (forceDone && t?.completed) return;
@@ -5222,6 +5244,26 @@ async function undoDeleteTask() {
     addFriend: (email) => addFriendByEmail(email),
     respond: (id, accept) => respondToFriend(id, accept),
     open: (key) => goTab(key),
+    // The user accepted a tip from the adaptive plan (never applied without a tap).
+    planAccept: async ({ kind, to }) => {
+      const pr = loadProfile();
+      if (!pr) return false;
+      if (kind === "goal" && [30, 60, 90, 120].includes(Number(to))) {
+        const minutes = Number(to);
+        setStudyProfile(saveProfile({ ...pr, goalMin: minutes, adapt: { ...pr.adapt, goalChangedAt: Date.now() } }));
+        setDailyGoalMinutes(minutes);
+        setGoalDraft(String(minutes));
+        try { localStorage.setItem("studyos-daily-goal-minutes", String(minutes)); } catch { /* ignore */ }
+        if (authToken) { try { await fetch(`${API_BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` }, body: JSON.stringify({ dailyGoalMinutes: minutes }) }); } catch { /* local copy kept */ } }
+        return true;
+      }
+      if (kind === "time" && TIMES[to]) {
+        setStudyProfile(saveProfile({ ...pr, time: to, reminder: reminderClock(to) }));
+        setReminderPrefs((cur) => ({ ...cur, daily: true, time: reminderClock(to) }));
+        return true;
+      }
+      return false;
+    },
     share: async (text) => {
       try { await Share.share({ title: "StudyOS", text, dialogTitle: "Share" }); } catch { /* cancelled */ }
     },
@@ -5411,6 +5453,7 @@ async function undoDeleteTask() {
           contacts={findContactsForFlow}
           sendRequest={sendRequestForFlow}
           onFinish={finishNewUserFlow}
+          homeSetup={homeSetupForFlow}
         />
       )}
       {menuOpen && (

@@ -76,22 +76,6 @@ const studentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-
-    // Everything the user answered in the quick-questions intro flow, saved before sign-in and
-    // attached to the account on first sign-in. Drives the app's personalisation and the admin view.
-    onboarding: {
-      name: { type: String, default: "", maxlength: 60 },
-      why: { type: String, default: "", maxlength: 60 }, // School / Exams / College / Entrance exams / Self learning
-      examTrack: { type: Boolean, default: true }, // true = exam-prep track, false = normal (no Exams)
-      heard: { type: String, default: "", maxlength: 60 }, // how they found StudyOS
-      subjects: { type: [String], default: [] },
-      wants: { type: [String], default: [] },
-      goalMinutes: { type: Number, default: 60, min: 0, max: 720 },
-      weeklyHours: { type: Number, default: 0 },
-      studyTime: { type: String, default: "", maxlength: 20 }, // Morning / Afternoon / Evening / Night
-      examDate: { type: String, default: "" },
-      completedAt: { type: Date, default: null },
-    },
   },
   {
     timestamps: true,

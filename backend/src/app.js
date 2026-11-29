@@ -24,8 +24,9 @@ const gemRoutes = require("./routes/gems");
 const shopRoutes = require("./routes/shop");
 const leagueRoutes = require("./routes/league");
 const notificationRoutes = require("./routes/notifications");
-const onboardingRoutes = require("./routes/onboarding");
 const supportRoutes = require("./routes/support");
+const onboardingRoutes = require("./routes/onboarding");
+const { adminPage } = require("./pages/adminPage");
 const { helpPage, feedbackPage } = require("./pages/helpPages");
 const {
   connectDatabase,
@@ -169,6 +170,11 @@ const sendPage = (build) => (req, res) => {
 };
 app.get(["/help", "/help/"], sendPage(helpPage));
 app.get(["/help/feedback", "/help/feedback/"], sendPage(feedbackPage));
+// Developer dashboard (asks for ADMIN_KEY in the page; nothing is shown without it).
+app.get(["/admin", "/admin/"], (req, res) => {
+  res.set({ "Content-Security-Policy": PAGE_CSP, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  res.send(adminPage());
+});
 
 app.get("/", (req, res) => {
   res.json({
