@@ -1,103 +1,145 @@
-"use strict";
-
-// POST /api/onboarding/answers   public: the phone reports the first-time answers (no sign-in needed yet)
-// POST /api/onboarding/claim     signed in: links this phone's answers to the new account
-// GET  /api/onboarding/stats     developer only: Authorization: Bearer <ADMIN_KEY> (set ADMIN_KEY in the server settings)
-
 const express = require("express");
-const OnboardingAnswer = require("../models/OnboardingAnswer");
+const Student = require("../models/Student");
+const StudentSettings = require("../models/StudentSettings");
 const requireAuth = require("../middleware/auth");
-const { safeEqual } = require("../utils/emailTokens");
 
 const router = express.Router();
 
-const str = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
-const list = (v, count, max) => (Array.isArray(v) ? v.map((x) => str(x, max)).filter(Boolean).slice(0, count) : []);
+// The admin account that may read the "how did you hear about StudyOS" summary.
+// Set ADMIN_EMAILS (comma separated) in the environment; defaults to the app owner.
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "abdulmohtasim034@gmail.com")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
 
-router.post("/answers", async (req, res, next) => {
-  try {
-    const b = req.body || {};
-    const deviceId = str(b.deviceId, 80);
-    if (!deviceId) return res.status(400).json({ message: "deviceId is required." });
-    const mode = b.mode === "exam" || b.mode === "general" ? b.mode : "";
-    const goalMin = Number.isFinite(Number(b.goalMin)) ? Math.max(0, Math.min(720, Math.round(Number(b.goalMin)))) : 0;
-    await OnboardingAnswer.findOneAndUpdate(
-      { deviceId },
-      {
-        $set: {
-          heard: str(b.heard, 80), why: str(b.why, 80), mode, subjects: list(b.subjects, 30, 40), wants: list(b.wants, 10, 60),
-          goalMin, bestTime: str(b.bestTime, 20), examIso: /^\d{4}-\d{2}-\d{2}$/.test(b.examIso || "") ? b.examIso : "", focus: str(b.focus, 80),
-        },
-        $setOnInsert: { deviceId },
-      },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
-    );
-    return res.status(200).json({ ok: true });
-  } catch (error) {
-    next(error);
-  }
-});
+const WHY_VALUES = ["School", "Exams", "College", "Entrance exams", "Self learning"];
+const TIME_VALUES = ["Morning", "Afternoon", "Evening", "Night"];
 
-router.post("/claim", requireAuth, async (req, res, next) => {
-  try {
-    const deviceId = str((req.body || {}).deviceId, 80);
-    if (!deviceId) return res.status(400).json({ message: "deviceId is required." });
-    await OnboardingAnswer.updateOne({ deviceId, student: null }, { $set: { student: req.student._id } });
-    return res.status(200).json({ ok: true });
-  } catch (error) {
-    next(error);
-  }
-});
-
-function isAdmin(req) {
-  const secret = process.env.ADMIN_KEY;
-  if (!secret) return { ok: false, status: 503, message: "ADMIN_KEY is not configured on the server." };
-  const header = req.headers.authorization || "";
-  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!provided || !safeEqual(provided, secret)) return { ok: false, status: 401, message: "Unauthorized." };
-  return { ok: true };
+function cleanString(v, max) {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-const top = (field, n = 20) => [
-  { $match: { [field]: { $nin: ["", null] } } },
-  { $group: { _id: `$${field}`, count: { $sum: 1 } } },
-  { $sort: { count: -1 } },
-  { $limit: n },
-];
+// Validate and normalise the onboarding payload the app sends. Returns { value } or { error }.
+function cleanOnboarding(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { error: "onboarding must be an object." };
+  }
+  const why = cleanString(input.why, 60);
+  if (why && !WHY_VALUES.includes(why)) return { error: "Unknown 'why' value." };
+  const studyTime = cleanString(input.studyTime, 20);
+  if (studyTime && !TIME_VALUES.includes(studyTime)) return { error: "Unknown 'studyTime' value." };
 
-router.get("/stats", async (req, res, next) => {
-  const auth = isAdmin(req);
-  if (!auth.ok) return res.status(auth.status).json({ error: auth.message });
+  const subjects = Array.isArray(input.subjects)
+    ? input.subjects
+        .map((s) => cleanString(s, 60))
+        .filter(Boolean)
+        .slice(0, 40)
+    : [];
+  const wants = Array.isArray(input.wants)
+    ? input.wants.map((s) => cleanString(s, 60)).filter(Boolean).slice(0, 12)
+    : [];
+
+  const goalMinutes = Number.isFinite(Number(input.goalMinutes))
+    ? Math.max(0, Math.min(720, Math.round(Number(input.goalMinutes))))
+    : 60;
+  const weeklyHours = Number.isFinite(Number(input.weeklyHours))
+    ? Math.max(0, Math.min(168, Number(input.weeklyHours)))
+    : Math.round((goalMinutes * 7) / 60 * 10) / 10;
+
+  // examTrack is derived from 'why' on the client; recompute here so it can never be spoofed.
+  const examTrack = ["School", "Exams", "Entrance exams"].includes(why);
+
+  return {
+    value: {
+      name: cleanString(input.name, 60),
+      why,
+      examTrack,
+      heard: cleanString(input.heard, 60),
+      subjects,
+      wants,
+      goalMinutes,
+      weeklyHours,
+      studyTime,
+      examDate: cleanString(input.examDate, 20),
+      completedAt: new Date(),
+    },
+  };
+}
+
+// POST /api/onboarding  — save the answers to the signed-in account.
+// The app also keeps a local copy before sign-in; this attaches it to the account.
+router.post("/", requireAuth, async (req, res, next) => {
   try {
-    const [facets] = await OnboardingAnswer.aggregate([
-      {
-        $facet: {
-          total: [{ $count: "n" }],
-          heard: top("heard"),
-          why: top("why"),
-          mode: top("mode"),
-          goalMin: top("goalMin"),
-          bestTime: top("bestTime"),
-          wants: [{ $unwind: "$wants" }, ...top("wants")],
-          subjects: [{ $unwind: "$subjects" }, ...top("subjects", 30)],
-          signedUp: [{ $match: { student: { $ne: null } } }, { $count: "n" }],
-        },
-      },
-    ]);
-    const recent = await OnboardingAnswer.find({}).sort({ updatedAt: -1 }).limit(100).populate("student", "name email").lean();
-    const rows = (k) => (facets[k] || []).map((x) => ({ value: x._id, count: x.count }));
+    const { value, error } = cleanOnboarding(req.body);
+    if (error) return res.status(400).json({ message: error });
+
+    await Student.updateOne({ _id: req.student._id }, { $set: { onboarding: value } });
+    requireAuth.forgetStudent(req.student._id);
+
+    // Keep the daily goal in settings in sync so the rest of the app uses the real number.
+    if (value.goalMinutes > 0) {
+      await StudentSettings.updateOne(
+        { student: req.student._id },
+        { $set: { dailyGoalMinutes: value.goalMinutes } },
+        { upsert: true }
+      );
+    }
+
+    return res.status(200).json({ ok: true, onboarding: value });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/onboarding  — the signed-in student's own answers (used to personalise the app).
+router.get("/", requireAuth, async (req, res, next) => {
+  try {
+    const s = await Student.findById(req.student._id).select("onboarding").lean();
+    return res.status(200).json({ onboarding: s?.onboarding || null });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/onboarding/admin/heard  — admin only: how users found StudyOS, aggregated.
+router.get("/admin/heard", requireAuth, async (req, res, next) => {
+  try {
+    const email = String(req.student.email || "").toLowerCase();
+    if (!ADMIN_EMAILS.includes(email)) {
+      return res.status(403).json({ message: "Admins only." });
+    }
+
+    const rows = await Student.find({ "onboarding.heard": { $nin: ["", null] } })
+      .select("onboarding.heard onboarding.why onboarding.studyTime createdAt")
+      .lean();
+
+    const bySource = {};
+    const byWhy = {};
+    const byTime = {};
+    const recent = [];
+    for (const r of rows) {
+      const o = r.onboarding || {};
+      if (o.heard) bySource[o.heard] = (bySource[o.heard] || 0) + 1;
+      if (o.why) byWhy[o.why] = (byWhy[o.why] || 0) + 1;
+      if (o.studyTime) byTime[o.studyTime] = (byTime[o.studyTime] || 0) + 1;
+      recent.push({ heard: o.heard, why: o.why, studyTime: o.studyTime, at: r.createdAt });
+    }
+    recent.sort((a, b) => new Date(b.at) - new Date(a.at));
+
+    const toSorted = (obj) =>
+      Object.entries(obj)
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count);
+
     return res.status(200).json({
-      total: facets.total[0]?.n || 0,
-      signedUp: facets.signedUp[0]?.n || 0,
-      heard: rows("heard"), why: rows("why"), mode: rows("mode"), goalMin: rows("goalMin"), bestTime: rows("bestTime"),
-      wants: rows("wants"), subjects: rows("subjects"),
-      recent: recent.map((r) => ({
-        at: r.updatedAt, student: r.student ? { name: r.student.name, email: r.student.email } : null,
-        heard: r.heard, why: r.why, mode: r.mode, subjects: r.subjects, wants: r.wants, goalMin: r.goalMin, bestTime: r.bestTime, examIso: r.examIso, focus: r.focus,
-      })),
+      total: rows.length,
+      bySource: toSorted(bySource),
+      byWhy: toSorted(byWhy),
+      byTime: toSorted(byTime),
+      recent: recent.slice(0, 100),
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 });
 

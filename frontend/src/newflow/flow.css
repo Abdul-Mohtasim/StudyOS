@@ -86,7 +86,7 @@
 .nuf .nx .xp{flex:1;height:14px;border-radius:7px;background:#232b33;overflow:hidden;position:relative}
 .nuf .nx .xp i{display:block;height:100%;width:0;background:#c9b8c3;border-radius:7px;transition:width .55s cubic-bezier(.3,.9,.3,1);position:relative}
 .nuf .nx .xp i:after{content:"";position:absolute;left:8px;right:8px;top:3px;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
-.nuf .nx .xcm{display:flex;align-items:center;gap:5px;font:800 14px var(--display);color:#e8a83a;min-width:52px;justify-content:flex-end}
+.nuf .nx .xcm{display:flex;align-items:center;gap:5px;font:800 14px var(--display);color:#e8a83a;min-width:42px;justify-content:flex-end}
 .nuf .nx .xb{position:absolute;top:72px;left:20px;right:20px;bottom:104px}
 .nuf .nx .xsub{font:700 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#c9b8c3;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .nuf .nx .xsub svg{width:18px;height:18px}
@@ -223,23 +223,17 @@
 @keyframes nuf-bob{0%,100%{transform:translateY(0) rotate(var(--r,0deg)) scaleX(var(--fx,1))}50%{transform:translateY(-5px) rotate(var(--r,0deg)) scaleX(var(--fx,1))}}
 @keyframes nuf-sway{0%,100%{transform:rotate(calc(var(--r,0deg) - 3deg)) scaleX(var(--fx,1))}50%{transform:rotate(calc(var(--r,0deg) + 3deg)) scaleX(var(--fx,1))}}
 .nuf .ip .ipm{transition:none}
-.nuf .ip.big .ipm{position:absolute;left:28px;right:28px;top:27%;transform:translateY(-55%);padding:0;flex-direction:column-reverse;align-items:center;gap:18px}
+.nuf .ip.big .ipm{position:absolute;left:28px;right:28px;top:38%;transform:translateY(-55%);padding:0;flex-direction:column-reverse;align-items:center;gap:18px}
 .nuf .ip.big .ipz{width:150px;height:150px}.nuf .ip.big .ipz img.zi{width:150px;height:150px}
 .nuf .ip.big .ibub{margin:0;font-size:19px;text-align:center;flex:none;max-width:100%}
 .nuf .ip.big .ibub::before{left:50%;top:auto;bottom:-9px;margin-left:-7px;transform:rotate(-45deg)}
 .nuf .ip.first .ipm{position:static;transform:none}
 .nuf .ip .ipbody{scrollbar-width:none}.nuf .ip .ipbody::-webkit-scrollbar{display:none}
 .nuf .ipg{display:grid;gap:20px;padding-top:8px}
-/* period selector: 3 days ... 3 months, replacing the old fixed 3-month-only view */
-.nuf .ipgsel{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
-.nuf .ipgp{min-height:40px;padding:0 14px;border:2px solid #2f3a44;border-radius:12px;background:transparent;color:#cfd2d6;font:700 13px var(--body);cursor:pointer}
-.nuf .ipgp.on{border-color:var(--mauve);background:rgba(201,184,195,.16);color:#ebe8ea}
 .nuf .igr{display:flex;align-items:center;gap:14px}
 .nuf .igi{flex:none;width:56px;height:56px;display:grid;place-items:center}
-.nuf .igr .igb{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.nuf .igr>div:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
 .nuf .igr b{font:700 16px/1.25 var(--body);color:#ebe8ea}
-/* title and metric badge now sit side by side, instead of the badge floating below */
-.nuf .igr .igtr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nuf .igr span{font:600 14px/1.35 var(--body);color:#aeb7bf}
 .nuf .ipsc svg{max-width:300px}
 
@@ -279,12 +273,7 @@
 .nuf .ipz{width:auto;height:auto;display:block}
 .nuf .ip.big .ipz{width:auto;height:auto}
 .nuf .ip.big .zn{--zh:170px}
-/* The body below the mascot now starts right under the speech bubble (the
-   mascot block sits around 27% down) and sizes to its own content instead of
-   always stretching from a fixed 60% down to 110px above the button, so a
-   short card (e.g. "3.5 hours in your first week") doesn't leave a big empty
-   gap on taller phones. */
-.nuf .ip.big .ipbody{position:absolute;left:16px;right:16px;top:46%;bottom:110px;height:auto;max-height:50%;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:14px}
+.nuf .ip.big .ipbody{top:60%;bottom:110px}
 .nuf .ipbar{height:24px;border-radius:12px}
 .nuf .ipbar i{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;padding-right:9px;border-radius:12px}
 .nuf .ipbar i em{font:700 12px var(--body);font-style:normal;color:#1a1418}
@@ -294,12 +283,6 @@
 .nuf .ipdate{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:40px;bottom:0}
 .nuf .ipo.chip.cal{gap:0;color:var(--fg)}
 .nuf .ipo.chip.cal svg{color:var(--mauve)}
-.nuf .iptime{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:40px;bottom:0}
-/* Custom time chip: a dashed border and the accent colour invite a tap, since
-   it is the one option that opens a picker instead of selecting instantly. */
-.nuf .ipo.chip.custom{gap:0;color:var(--e8a83a,#e8a83a);border-style:dashed;border-color:#e8a83a}
-.nuf .ipo.chip.custom svg{color:#e8a83a}
-.nuf .ipo.chip.custom.on{border-style:solid;background:rgba(232,168,58,.16);border-color:#e8a83a}
 
 /* ---- Find friends: responsive buttons + contact rows ---- */
 .nuf .nx .xbar{display:flex;flex-direction:column;gap:6px;padding:14px clamp(16px,5vw,24px) calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#0f1317 72%,rgba(15,19,23,0))}
@@ -381,8 +364,7 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .nx .xlv-e{color:#8fe3b2}.nuf .nx .xlv-m{color:#f0c06a}.nuf .nx .xlv-h{color:#ff9aa2}
 
 /* ===== Result page ===== */
-/* The pulsing background glow and the star row are removed from this screen
-   per request \u2014 the ring, heading and stat cards carry the result instead. */
+.nuf .nx .lc-glow{position:absolute;left:50%;top:40px;width:340px;height:340px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--mauve) 28%,transparent) 0%,transparent 65%);pointer-events:none;animation:lcGlow 3.2s ease-in-out infinite}
 .nuf .nx .lcb{overflow-y:auto;text-align:center}
 .nuf .nx .lc-hero{display:flex;align-items:center;justify-content:center;gap:16px}
 .nuf .nx .lc-ring{position:relative;width:116px;height:116px}
@@ -392,6 +374,10 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .nx .lc-rc{position:absolute;inset:0;display:grid;place-content:center}
 .nuf .nx .lc-rc b{font:700 28px/1 var(--display);color:#ebe8ea}
 .nuf .nx .lc-rc small{font:700 10.5px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#8f9ca8;margin-top:3px}
+.nuf .nx .lc-stars{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.nuf .nx .lc-st svg{fill:#2a323a}
+.nuf .nx .lc-st.on{opacity:0}
+.nuf .nx .lc-st.on svg{fill:#ffcc4d;filter:drop-shadow(0 0 8px rgba(255,204,77,.6))}
 .nuf .nx .lc-h{font:700 30px/1.1 var(--display);color:var(--mauve);margin-top:6px}
 .nuf .nx .lc-s{font:600 14px var(--body);color:#8f9ca8;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .nuf .nx .lc-md{font:800 10.5px var(--body);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;color:var(--mc);background:color-mix(in srgb,var(--mc) 16%,transparent);border:1px solid color-mix(in srgb,var(--mc) 45%,transparent)}
@@ -410,21 +396,15 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .nx .lc-sec{font:700 16px var(--display);margin:18px 2px 8px;text-align:left}
 .nuf .nx .lc-rows{display:grid;gap:8px;text-align:left}
 .nuf .nx .xsr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#151b20;box-shadow:inset 0 0 0 1.5px #2a333c;border-left:4px solid var(--sc)}
-/* Mistakes get the visual weight: a brighter card and a bolder border so the
-   subjects to focus on next stand out; subjects already solid are quieted
-   down instead of competing equally for attention. */
-.nuf .nx .xsr.ok{opacity:.72;background:#121619}
-.nuf .nx .xsr.bad{background:#1c1416;box-shadow:inset 0 0 0 2px rgba(255,122,133,.4);border-left-width:6px}
 .nuf .nx .xsr-i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--sc)}
 .nuf .nx .xsr-t{flex:1;min-width:0}
-.nuf .nx .xsr.bad .xsr-t b{color:#ffb3ba}
 .nuf .nx .xsr-t b{display:block;font:700 15px var(--body);color:#ebe8ea}
 .nuf .nx .xsr-t small{display:block;font:600 12px var(--body);color:#8f9ca8;margin-top:1px}
 .nuf .nx .xsr .xsl{margin-top:7px}
 .nuf .nx .xsr .xsl .t{height:6px}
-.nuf .nx .xsr-p{flex:none;font:800 15px var(--body);font-style:normal;padding:4px 10px;border-radius:999px;line-height:1}
-.nuf .nx .xsr.ok .xsr-p{color:#6f9c82;background:rgba(111,207,151,.08);font-size:13px}
-.nuf .nx .xsr.bad .xsr-p{color:#ff6673;background:rgba(255,122,133,.22)}
+.nuf .nx .xsr-p{flex:none;font:800 12px var(--body);font-style:normal;padding:6px 10px;border-radius:999px}
+.nuf .nx .xsr.ok .xsr-p{color:#8fe3b2;background:rgba(111,207,151,.14)}
+.nuf .nx .xsr.bad .xsr-p{color:#ff9aa2;background:rgba(255,122,133,.14)}
 @keyframes lcGlow{0%,100%{opacity:.6;transform:translateX(-50%) scale(.95)}50%{opacity:1;transform:translateX(-50%) scale(1.05)}}
 @keyframes lcShine{0%{left:-60%}60%,100%{left:130%}}
 @media (prefers-reduced-motion:reduce){.nuf .ipor span,.nuf .ipor b,.nuf .ipbar i,.nuf .nx .lc-glow,.nuf .nx .lc-stat>div::after{animation:none}}
@@ -449,12 +429,7 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 /* ===== v97: Starting score page ===== */
 .nuf .scx .scb2{top:150px;bottom:100px;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vh,18px);overflow-y:auto;padding:6px 4px 10px}
 .nuf .scx .scw{position:relative;width:min(78vw,290px,38vh);aspect-ratio:1;flex:none}
-.nuf .scx .sc-halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 16%,transparent),transparent 68%);animation:scHalo 4s ease-in-out infinite}
-.nuf .scx .sc-subs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;max-width:440px;margin-top:2px}
-.nuf .scx .sc-sub{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:#181d22;border:1.5px solid #2a333c;font:700 12px var(--body);color:#8f9ca8}
-.nuf .scx .sc-sub svg{width:15px;height:15px;color:var(--sc)}
-.nuf .scx .sc-sub.ok{color:#cfd2d6}
-.nuf .scx .sc-sub.bad{color:#ff9aa2;border-color:rgba(255,122,133,.4);background:rgba(255,122,133,.08)}
+.nuf .scx .sc-halo{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 30%,transparent),transparent 68%);animation:scHalo 3s ease-in-out infinite}
 .nuf .scx .sc-g{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .nuf .scx .sc-tr{stroke:#1f272e;stroke-width:4;stroke-dasharray:1 2.2;stroke-linecap:round}
 .nuf .scx .scarc{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--tc) 55%,transparent))}
@@ -467,8 +442,9 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .scx .scn{font:700 clamp(46px,8vh,64px)/1 var(--display);color:#f4f2f3;letter-spacing:-.02em;text-shadow:0 4px 24px color-mix(in srgb,var(--tc) 45%,transparent)}
 .nuf .scx .sc-c small{font:700 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#6f7b86}
 .nuf .scx .sc-tier{margin-top:6px;opacity:0;font:800 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--tc);padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--tc) 15%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}
-/* Orbiting sparkle particles removed \u2014 the arc, score and tier label carry this
-   screen now, with a calmer single-colour look instead of the multi-colour glow. */
+.nuf .scx .sc-sp{position:absolute;inset:0;pointer-events:none}
+.nuf .scx .sc-sp i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--tc);opacity:0;transform:rotate(var(--a)) translateY(-46%)}
+.nuf .scx .scw.done .sc-sp i{animation:scOrbit 6s linear infinite calc(var(--k)*-.6s),scTw 1.8s ease-in-out infinite calc(var(--k)*.18s)}
 .nuf .scx .sc-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:440px}
 .nuf .scx .sc-chips>div{padding:10px 6px;border-radius:16px;text-align:center;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,#151b20),#151b20 75%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 40%,transparent)}
 .nuf .scx .sc-chips b{display:block;font:700 18px var(--display);color:#ebe8ea}
@@ -506,60 +482,70 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .ip.sready .ipsteps li.on span b{color:#e8a83a}
 .nuf .ip.sready .ipbar i{transition:width .5s cubic-bezier(.3,.8,.3,1)}
 
+/* ===== v151: custom subject add, redesigned study-space page, achievements, summary ===== */
+.nuf .ipadd{display:flex;gap:8px;margin:14px 0 4px}
+.nuf .ipaddin{flex:1;min-width:0;height:48px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f4f2f3;font:600 15px var(--body);padding:0 14px;outline:none}
+.nuf .ipaddin::placeholder{color:#8d8c92}
+.nuf .ipaddin:focus{border-color:var(--mauve)}
+.nuf .ipaddbtn{flex:none;height:48px;padding:0 20px;border-radius:14px;border:0;background:var(--mauve);color:#1a1418;font:800 14px var(--body);letter-spacing:.02em;cursor:pointer}
+.nuf .ipaddbtn:active{transform:scale(.96)}
+.nuf .ipcustom{margin-top:10px}
 
-/* ===== v151: personalised onboarding ===== */
-/* add your own subject */
-.nuf .ipadd{display:flex;gap:8px;margin-top:10px;position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(180deg,transparent,#0f1317 28%)}
-.nuf .ipadd .ipai{flex:1;min-width:0;height:50px;font:700 15px var(--body);padding:0 14px}
-.nuf .ipab{flex:none;min-width:76px;height:50px;border-radius:16px;border:0;border-bottom:4px solid #8f7c89;background:var(--mauve);color:#1b1e25;font:800 13px var(--body);letter-spacing:.04em;cursor:pointer}
-.nuf .ipab:active{transform:translateY(2px);border-bottom-width:2px}
-/* best-time note */
-.nuf .ipnote{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(201,184,195,.1);border:2px dashed #2f3a44;color:#cfd2d6;font:600 14px/1.4 var(--body)}
-.nuf .ipnote b{color:#e8a83a}
-/* first-week hours */
-.nuf .ipwk{display:grid;gap:8px;padding-top:2px}
-.nuf .ipwk .wkt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-radius:16px;padding:10px 14px}
-.nuf .ipwk .wkt>div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.nuf .ipwk .wkt span{font:600 12px var(--body);color:#8f9ca8}
-.nuf .ipwk .wkt b{font:800 clamp(16px,4.6vw,21px) var(--body);color:#ebe8ea}
-.nuf .ipwk .wkt i{font:800 clamp(11px,3vw,13px) var(--body);color:#e8a83a;font-style:normal;flex:none;text-align:center;white-space:nowrap}
-.nuf .ipwk .wkl{display:grid;gap:4px}
-.nuf .ipwk .wkl div{display:flex;justify-content:space-between;gap:10px;font:600 13px var(--body);color:#cfd2d6;padding:2px 6px}
-.nuf .ipwk .wkl small,.nuf .ipwk .wkn{font:600 11.5px/1.4 var(--body);color:#8f9ca8}
-/* what you can achieve */
-.nuf .igm{display:inline-block;align-self:flex-start;font:800 13px var(--body);font-style:normal;color:#1b1e25;background:#e8a83a;border-radius:8px;padding:2px 9px;margin:1px 0}
-/* widgets page */
-.nuf .iplater{display:block;margin:10px auto 0;background:none;border:0;color:#8f9ca8;font:700 13px var(--body);padding:8px 14px;cursor:pointer;text-decoration:underline}
-/* final plan summary: fits every phone width */
-.nuf .rdy{display:grid;gap:10px;width:100%;min-width:0}
-.nuf .rhero{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,rgba(201,184,195,.22),rgba(232,168,58,.12));border:2px solid #2f3a44}
-.nuf .rhero small{font:800 11px var(--body);letter-spacing:.12em;color:#e8a83a}
-.nuf .rhero b{font:800 clamp(20px,6vw,26px) var(--body);color:#f4f2f3;overflow-wrap:anywhere}
-.nuf .rhero span{font:600 14px var(--body);color:#cfd2d6}
-.nuf .rstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.nuf .rstats>div{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;background:var(--card);border-radius:14px;padding:10px 4px;min-width:0}
-.nuf .rstats b{font:800 clamp(13px,4vw,17px) var(--body);color:#ebe8ea;overflow-wrap:anywhere;line-height:1.15}
-.nuf .rstats span{font:600 11px var(--body);color:#8f9ca8}
-.nuf .rcard{background:var(--card);border-radius:16px;padding:12px 14px;min-width:0}
-.nuf .rcard h4{margin:0 0 6px;font:800 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#8f9ca8}
-.nuf .rcard p{margin:0;font:600 14.5px/1.4 var(--body);color:#ebe8ea;overflow-wrap:anywhere}
-.nuf .rch-w{display:flex;flex-wrap:wrap;gap:6px}
-.nuf .rch{padding:5px 11px;border-radius:999px;background:rgba(201,184,195,.16);border:1.5px solid #3b4752;font:700 12.5px var(--body);color:#ebe8ea;overflow-wrap:anywhere}
-.nuf .rnone{font:600 13px var(--body);color:#8f9ca8}
-.nuf .rday{display:grid;gap:4px}
-.nuf .rday div{display:flex;justify-content:space-between;gap:10px;font:600 13.5px var(--body);color:#cfd2d6}
-.nuf .rday b{color:#ebe8ea}
-.nuf .rnote{font:600 12px/1.4 var(--body);color:#8f9ca8;text-align:center;padding:2px 6px 8px}
-@media (max-width:350px){.nuf .rstats{grid-template-columns:1fr 1fr}.nuf .rhero{padding:12px}}
-@media (min-width:600px){.nuf .rdy{max-width:520px;margin:0 auto}}
-/* Redesigned plan summary: the goal/exam row is the one fact that matters most,
-   so it gets its own highlighted strip; everything else is one compact card
-   instead of four separate ones, so the page reads in one glance. */
-.nuf .rkey{background:linear-gradient(135deg,rgba(232,168,58,.18),rgba(232,168,58,.05));border:2px solid rgba(232,168,58,.4);border-radius:16px;padding:12px 14px}
-.nuf .rkey h4{margin:0 0 4px;font:800 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#e8a83a}
-.nuf .rkey p{margin:0;font:800 16px/1.3 var(--body);color:#ebe8ea;overflow-wrap:anywhere}
-.nuf .rcard2{display:grid;gap:12px}
-.nuf .rcard2 .rrow+.rrow{padding-top:10px;border-top:1.5px solid rgba(255,255,255,.06)}
-.nuf .rday2{display:flex;flex-wrap:wrap;gap:6px}
-.nuf .rday2 span{padding:5px 10px;border-radius:999px;background:rgba(201,184,195,.12);font:600 12.5px var(--body);color:#cfd2d6}
-.nuf .rday2 span b{color:#ebe8ea;font-weight:800}
+/* Study space ready (v2) */
+.nuf .ip.sready2{display:flex;align-items:center;justify-content:center;padding:0 22px}
+.nuf .sr2wrap{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.nuf .sr2halo{position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(232,168,58,.28),transparent 68%);filter:blur(6px);pointer-events:none}
+.nuf .sr2ring{position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.nuf .sr2ring svg{position:absolute;inset:0}
+.nuf .sr2ring #sr2arc{transition:stroke-dashoffset .5s cubic-bezier(.3,.8,.3,1)}
+.nuf .sr2flame{width:64px;height:64px;display:flex;align-items:center;justify-content:center}
+.nuf .sr2pct{position:absolute;bottom:-6px;right:-6px;background:#1b1e25;color:#e8a83a;font:800 13px var(--body);padding:3px 9px;border-radius:20px;border:1.5px solid rgba(232,168,58,.5)}
+.nuf .sr2hi{font:700 20px/1.35 var(--display);color:#f4f2f3;margin-bottom:20px}
+.nuf .sr2hi b{color:#e8a83a}
+.nuf .sr2steps{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:11px;text-align:left}
+.nuf .sr2steps li{display:flex;align-items:center;gap:11px;opacity:.4;transform:translateX(-6px);transition:opacity .4s,transform .4s}
+.nuf .sr2steps li.on{opacity:1;transform:none}
+.nuf .sr2steps li i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;color:transparent;transition:all .35s}
+.nuf .sr2steps li.on i{background:var(--mauve);border-color:var(--mauve);color:#1a1418}
+.nuf .sr2steps li span{font:600 14.5px/1.4 var(--body);color:#cfd2d6}
+.nuf .sr2steps li span b{color:#e8a83a;font-weight:800}
+.nuf .sr2cap{margin-top:22px;font:800 11px var(--body);letter-spacing:.14em;color:#8d8c92}
+
+/* Achievements (gain) */
+.nuf .ipg2{width:100%;display:flex;flex-direction:column;gap:12px}
+.nuf .ipg2head{display:flex;flex-direction:column;gap:3px;margin-bottom:4px}
+.nuf .ipg2head b{font:800 22px var(--display);color:#e8a83a}
+.nuf .ipg2head span{font:600 13px var(--body);color:#9aa6b0}
+.nuf .igr2{display:flex;gap:13px;align-items:flex-start;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px 15px;animation:ipg2in .5s cubic-bezier(.2,.85,.3,1) both;animation-delay:calc(var(--k)*90ms)}
+@keyframes ipg2in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.nuf .igi2{flex:none;width:44px;height:44px;border-radius:13px;background:rgba(232,168,58,.14);display:flex;align-items:center;justify-content:center;font-size:22px}
+.nuf .igr2 b{display:block;font:800 15.5px var(--body);color:#f4f2f3;margin-bottom:3px}
+.nuf .igr2 span{font:600 13px/1.45 var(--body);color:#a9b2ba}
+
+/* Final summary (ready) */
+.nuf .ipsum2{width:100%;display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:6px 16px;max-height:52vh;overflow-y:auto}
+.nuf .ipsum2r{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.nuf .ipsum2r:last-of-type{border-bottom:0}
+.nuf .ipsum2r span{flex:none;font:600 13px var(--body);color:#8d8c92}
+.nuf .ipsum2r b{font:700 13.5px/1.4 var(--body);color:#f4f2f3;text-align:right;word-break:break-word}
+.nuf .ipsum2note{margin:10px 0 6px;font:700 12.5px/1.5 var(--body);color:#e8a83a;text-align:center}
+
+/* Widgets page (2 widgets) */
+.nuf .ipph2{display:flex;gap:12px;justify-content:center;width:100%}
+.nuf .ipwg2{flex:1;max-width:170px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.nuf .ipwg2t{font:800 11px var(--body);letter-spacing:.08em;color:#9aa6b0;text-transform:uppercase}
+.nuf .ipwg2b{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nuf .ipwg2b b{font:800 30px var(--display);color:#f4f2f3}
+.nuf .ipwg2b small{font:600 11px var(--body);color:#9aa6b0;text-align:center}
+
+/* Responsive: keep the flow comfortable on small and large phones */
+@media (max-width:360px){
+  .nuf .sr2hi{font-size:18px}
+  .nuf .sr2steps li span{font-size:13.5px}
+  .nuf .ipg2head b{font-size:19px}
+  .nuf .ipsum2r b{font-size:12.5px}
+}
+@media (min-width:520px){
+  .nuf .sr2wrap{max-width:460px}
+  .nuf .ipsum2{max-height:56vh}
+}

@@ -178,6 +178,10 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week_info" />
         </receiver>
+        <receiver android:name=".GoalWidgetProvider" android:exported="true" android:label="StudyOS Daily Goal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_goal_info" />
+        </receiver>
         <!-- Mood alarm, mascot tap, and every clock change that can move the local day or the night hours -->
         <receiver android:name=".WidgetRefreshReceiver" android:exported="true">
             <intent-filter>

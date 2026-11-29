@@ -34,6 +34,20 @@ export function widgetTaskDone() {
   call("taskCompleted");
 }
 
+/**
+ * Ask the launcher to show the system "add to Home screen" prompt for a widget.
+ * kind: "streak" (Day Streak) or "goal" (Daily Goal). Resolves { supported, requested }.
+ * On the web (no native plugin) it resolves { supported: false } so the caller can fall back.
+ */
+export function requestWidgetPin(kind = "streak") {
+  if (!W || !W.requestPin) return Promise.resolve({ supported: false, requested: false });
+  try {
+    return Promise.resolve(W.requestPin({ kind })).catch(() => ({ supported: false, requested: false }));
+  } catch {
+    return Promise.resolve({ supported: false, requested: false });
+  }
+}
+
 /** Open once at app start: forwards focus-running state and widget taps to the app. */
 export function startWidgetBridge(onOpen) {
   if (!W) return () => {};

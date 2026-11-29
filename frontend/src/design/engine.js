@@ -7,7 +7,6 @@ import qrcode from "qrcode-generator";
 import { SCENES, createSoundscape } from "./soundscapes";
 import { createPolish } from './polish.js';
 import { createFlame } from './flame.js';
-import { coach as coachFor, recordCoach, generalTools, fmtMin as fmtMin2 } from '../profile.js';
 import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon.js';
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
@@ -384,7 +383,7 @@ const COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const SAVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const qrHtml=()=>profHtml().replace(/<\/div><\/div>$/,'')+`<div class="ov" style="z-index:5"></div><div class="qsh" style="z-index:6"><div class="qhd"></div><h2>Share your profile</h2><p>Friends scan this to add you on StudyOS.</p><div class="qcard"><div class="qimg">${qrSvg()}<div class="qlogo">${LOGO}</div></div><div class="qn">Aisha Rahman</div><div class="qhh">@aisha_rahman</div></div><div class="qsb"><button class="prm" type="button" data-sh>${SHARE}Share link</button><button type="button" data-sh>${COPY}Copy</button><button type="button" data-sh>${SAVE}Save</button></div><button class="cl" type="button" data-close2>Close</button></div></div></div>`;
 
-const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications','Sounds and haptics']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback']]];
+const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications','Sounds and haptics']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback','How users found us']]];
 const setHtml=()=>`<div class="scr n nd" style="--pg:#181b22"><div class="ss"><div class="shd"><b>Settings</b><button type="button" data-done>DONE</button></div><div class="ssc">${SET.map(([h,a])=>`<h4>${h}</h4><div class="sgrp">${a.map(x=>`<div class="sit" data-it="${x}">${x}${CHV}</div>`).join('')}</div>`).join('')}<div class="sout" data-out>SIGN OUT</div><div class="slk"><span>TERMS</span><span>PRIVACY POLICY</span><span>ACKNOWLEDGEMENTS</span></div></div></div></div>`;
 
 const IDX=t=>SCREENS.findIndex(s=>s.t===t);
@@ -618,42 +617,56 @@ function toast(t){const d=document.createElement('div');d.className='dz-toast';d
 const homeTasks=()=>(D.tasks||[]).filter(t=>!t.done).slice(0,3);
 // Exam Mode Pro on Home: every upcoming exam with its countdown and today's study target (up to 3).
 const proHome=()=>{
-  if(D.profile&&D.profile.mode==='general')return '';
   if(!hasPro('exam'))return '';
   const L=(D.exams||[]).slice(0,3);
   if(!L.length)return '';
   return `<div class="pl-hm">${L.map(x=>`<div class="pl-hr"><span>${esc(x.subject)} · ${dayWord(x.days)}</span><b>${Math.min(x.today,x.target)} / ${x.target} min today</b></div>`).join('')}</div>`;
 };
-/* ---- Personal coach (reads what the student does) and, for College / Self learning, a weekly target instead of exams ---- */
-const CSHOWN={},CDIS={};
-const weeklyCardHtml=()=>{
-  const w=D.week||{minutes:0},g=Math.max(1,D.goalMin||60)*7,m=Math.round(w.minutes||0),pct=Math.min(100,Math.round(m/g*100)),left=Math.max(0,g-m);
-  return `<div class="card" data-wk><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">WEEKLY TARGET</div><div class="rw"><b style="font:700 21px var(--display)">${esc(fmtMin2(m))} of ${esc(fmtMin2(g))}</b><b style="font:700 13px var(--body)">${pct}%</b></div><div class="bar2" style="margin-top:10px"><i style="width:${pct}%"></i></div><div class="mut" style="font:600 12.5px var(--body);margin-top:8px">${left?esc(fmtMin2(left))+' left this week':'Weekly target reached'}</div></div>`;
-};
-const coachHtml=()=>{
-  let L=[];try{L=coachFor(D.profile,D).filter(c=>!CDIS[c.id])}catch(e){}
-  if(!L.length)return '';
-  const c=L[0];if(!CSHOWN[c.id]){CSHOWN[c.id]=1;try{recordCoach(c.id,'shown')}catch(e){}}
-  return `<div class="card coach" data-coach="${esc(c.id)}" data-cgo="${esc(c.go)}" style="margin-top:12px;cursor:pointer"><div class="rw"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">FOR YOU</div><span data-cx class="mut" style="font:700 20px var(--body);padding:0 6px;line-height:1">×</span></div><b style="display:block;font:700 17px var(--display);margin-top:4px">${esc(c.title)}</b><div class="mut" style="font:600 13.5px/1.4 var(--body);margin-top:4px">${esc(c.text)}</div></div>`;
-};
-const coachGo=k=>{
-  if(k==='focus')go('Focus');else if(k==='tasks')go('Tasks');else if(k==='exam')go('Exam mode');else if(k==='report')go('Weekly report');
-  else if(CB.open)CB.open(k==='flashcards'?'flashcards':k==='grades'?'grades':'subjects');
-};
 const homeInnerReal=()=>{
   const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),pct=Math.min(1,tm/g);
   const ex=D.exam,hasEx=!!ex;
-  const gen=!!(D.profile&&D.profile.mode==='general');
+  const ob=D.onboarding||{};
+  const examTrack=ob.examTrack!==false;
   const rows=homeTasks();
   const tl=rows.length?rows.map(t=>trowR(t)).join(''):`<div class="card" style="margin-top:8px;border-radius:20px;text-align:center;color:var(--mut);font:700 14px var(--body);padding:18px">${D.guest?'Create your profile to add tasks.':'Nothing due. Tap + to add a task.'}</div>`;
+  const examCard=examTrack?`<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>`:'';
   return `<div class="pg">${tb()}
 <div class="sync"><i${D.online===false||D.pending?' style="background:#d49a3a"':''}></i>${D.syncing?'Syncing your changes...':D.online===false?(D.pending?'Offline · '+D.pending+(D.pending===1?' change':' changes')+' saved on this phone':'Offline · everything is saved on this phone'):D.pending?D.pending+(D.pending===1?' change':' changes')+' waiting to sync':'All changes synced · works offline'}</div>
 <div class="ttl">Hi, ${esc(D.first||'there')}</div><div class="sub2">Make today count.</div>
 <div class="card dkc rw" style="gap:16px;height:130px;border-radius:26px;justify-content:flex-start;margin-top:14px"><div class="ring2">${ring(94,9,pct,'#c9b8c3','#3c4450')}<div class="c">${tm}m</div></div><div><div style="font:700 17px var(--display);color:#ebe8ea">Daily goal</div><div style="font:600 13px var(--body);color:#cfd2d6;margin:4px 0 9px">${tm} of ${g} min studied</div><span class="tag" style="display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:6px 12px;font-size:13px">${FLM('#1b1e25','#c9b8c3',11,14)} ${D.streak||0} day streak</span></div></div>
-${gen?weeklyCardHtml():`<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>`}
-${coachHtml()}<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
+${nudgeCard()}
+${examCard}
+<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
 ${tl}
 </div><div class="fab">${ICO.plus}</div>${nav('home')}`;
+};
+// A nudge that adapts to what the user asked for AND how they are actually using the app.
+// It reads the onboarding "wants" plus today's minutes and streak, so the message is always relevant.
+const nudgeCard=()=>{
+  const ob=D.onboarding||{};
+  const wants=Array.isArray(ob.wants)?ob.wants:[];
+  const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),streak=D.streak||0;
+  const behind=tm<g*0.5, done=tm>=g;
+  let title='',body='',cta='',go2='';
+  if(wants.includes('Better grades')){
+    title=done?'Great grades start with days like today':'Focus more, score higher';
+    body=done?`You hit your ${g} min goal. That consistency is what lifts your grades.`:`You are ${Math.max(0,g-tm)} min from today's goal. Every focused minute moves your grades up.`;
+    cta='Start a focus session';go2='Focus';
+  } else if(wants.includes('Exam preparation')){
+    title='Exam prep, one block at a time';body=`${tm} of ${g} min done today. Keep the exam plan moving.`;cta='Open exam mode';go2='Exam mode';
+  } else if(wants.includes('A daily study habit')){
+    title=streak>0?`${streak} day streak — keep it alive`:'Start your streak today';body=done?'Goal done. Come back tomorrow to grow the streak.':`Just ${Math.max(0,g-tm)} min to keep your habit going.`;cta='Do a quick session';go2='Focus';
+  } else if(wants.includes('Stay organised')){
+    title='Stay on top of your week';body='Plan your blocks so nothing piles up.';cta='Open planner';go2='Planner';
+  } else if(wants.includes('Focus without distractions')){
+    title='One distraction-free block';body=behind?'A single focus round now resets your day.':'Nice focus today. Add one more round?';cta='Start focus';go2='Focus';
+  } else if(wants.includes('Track my progress')){
+    title='See your progress';body=`${tm} min today · ${streak} day streak. Check your weekly report.`;cta='View progress';go2='Weekly report';
+  } else {
+    if(behind){title='A little study goes a long way';body=`You are ${Math.max(0,g-tm)} min from today's goal.`;cta='Start focus';go2='Focus';}
+    else {title='Nice work today';body='You are on track. Keep it up.';cta='See progress';go2='Weekly report';}
+  }
+  return `<div class="card" data-nudge="${esc(go2)}" style="margin-top:12px;border-radius:20px;cursor:pointer"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">FOR YOU</div><b style="display:block;font:700 17px var(--display);margin-top:4px">${esc(title)}</b><div style="font:600 13px/1.45 var(--body);color:var(--mut);margin-top:4px">${esc(body)}</div><span class="tag" style="display:inline-block;margin-top:10px;border-radius:14px;padding:6px 12px;font:700 12px var(--body)">${esc(cta)} ›</span></div>`;
 };
 const trowR=(t)=>`<div class="trow" data-tid="${esc(t.id)}"><div class="cb${t.done?' ck':''}" data-cb>${t.done?CHECK:''}</div><div><div class="tt"${t.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(t.title)}</div><div class="meta"><span class="tag">${esc(t.subject)}</span><span class="mt">${esc(t.meta||'')}</span></div></div></div>`;
 const bindRows=()=>{
@@ -672,8 +685,8 @@ const bindRows=()=>{
 const homeEnter=()=>{enter();$$('.trow,.fab',R).forEach(r=>r.style.cursor='pointer');bindRows();hap('light')};
 const homeClick=(e)=>{
   if(e.target.closest('[data-cb]'))return;
-  const cc=e.target.closest('[data-coach]');
-  if(cc){hap('light');const id=cc.dataset.coach;if(e.target.closest('[data-cx]')){try{recordCoach(id,'dismiss')}catch(x){}CDIS[id]=1;go('Home');return}try{recordCoach(id,'tap')}catch(x){}coachGo(cc.dataset.cgo);return}
+  const nd=e.target.closest('[data-nudge]');
+  if(nd){hap('light');const to=nd.dataset.nudge;if(to&&IDX(to)>=0)go(to);return}
   if(e.target.closest('.fab')){hap('light');go('Quick add');return}
   if(e.target.closest('[data-seeall]')){hap('light');go('Tasks');return}
 };
@@ -805,6 +818,7 @@ SCREENS[IDX('Friends')].html=friendsHtml;SCREENS[IDX('Friends')].play=friendsPla
     if(e.target.closest('[data-out]')){hap('press');if(CB.signOut)CB.signOut();return}
     const it=e.target.closest('[data-it]');
     if(it&&(it.dataset.it==='Help Center'||it.dataset.it==='Feedback')){hap('light');if(CB.help)CB.help(it.dataset.it);return}
+    if(it&&it.dataset.it==='How users found us'){hap('light');DZ.heardData=undefined;go('How users found us');return}
     old(e)}};
 }
 
@@ -1150,10 +1164,17 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 };
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
+  const ob=D.onboarding||{};
+  // College / Self-learning users get the normal app WITHOUT the Exams feature, plus their own
+  // "At My Own" tools. School / Exams / Entrance users keep Exam mode.
+  const examTrack=ob.examTrack!==false;
   const row=(attr,t,m)=>`<div class="trow" ${attr} style="height:auto;min-height:62px;margin-top:8px;cursor:pointer"><div style="flex:1"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`;
-  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${(D.profile&&D.profile.mode==='general')?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
+  const examRow=examTrack?row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set'):'';
+  const ownRow=!examTrack?row('data-sgo="At My Own"','At My Own','Learn at your own pace · notes, projects and goals'):'';
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${examTrack?'Reports, exams and your study tools.':'Reports, notes and your own study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
-${(D.profile&&D.profile.mode==='general')?(row('data-sgo="Weekly report"','Weekly target',fmtMin2(Math.round(w.minutes||0))+' of '+fmtMin2((D.goalMin||60)*7)+' this week')+row('data-open="subjects"','Learning path',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects')+' to move forward')):row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
+${examRow}
+${ownRow}
 ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
@@ -1165,7 +1186,7 @@ SCREENS.push({t:'Study',d:'Study hub',spec:{m:'',h:'',s:NS},html:studyHtml,play:
   const g=e.target.closest('[data-sgo]');if(g){hap('light');DZ.badgesFrom=null;go(g.dataset.sgo);return}
   const o=e.target.closest('[data-open]');if(o){hap('light');if(CB.open)CB.open(o.dataset.open);return}
 }}});
-const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCREENS.push({t:name,d:name,spec:{m:'',h:'',s:NS},html,play:()=>{enter();R.onclick=e=>{
+const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCREENS.push({t:name,d:name,spec:{m:'',h:'',s:NS},html,play:()=>{enter();if(extra)try{extra()}catch(_){}R.onclick=e=>{
   if(backTo(e))return;
   const pn=e.target.closest('[data-pin]');
   if(pn&&name==='Badges'){hap('light');const k=pn.dataset.pin,a=pinList(),i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=3){toast('Showcase is full. Tap a pinned badge to remove it.');return}a.push(k)}
@@ -1175,6 +1196,54 @@ const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCR
   if(e.target.closest('[data-fstart]')){hap('press');go('Focus');return}
 }}})};
 wire('Weekly report',weekHtml);wire('Badges',badgesHtml);wire('Exam mode',examHtml);
+
+/* ---- At My Own: the College / Self-learning hub (shown instead of Exam mode) ---- */
+// Real, useful tools for people learning at their own pace: a weekly self-study goal, a reading /
+// course list, a project tracker and quick notes. Everything reads and writes the same data the rest
+// of the app uses, so it is not a mock screen.
+const ownHtml=()=>{
+  const ob=D.onboarding||{};
+  const goalMin=Number(ob.goalMinutes)||60;
+  const w=D.week||{minutes:0};
+  const pct=goalMin>0?Math.min(100,Math.round(((w.minutes||0)/(goalMin*7))*100)):0;
+  const subs=(D.subjects||[]).slice(0,8);
+  const row=(attr,t,m)=>`<div class="trow" ${attr} style="height:auto;min-height:62px;margin-top:8px;cursor:pointer"><div style="flex:1"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">\u203a</span></div>`;
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">At My Own</div><div class="sub2">Learn at your own pace. Set a goal, keep a list, track what you build.</div>
+<div class="card" style="margin-top:12px;padding:16px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font:800 15px var(--body)">This week's self-study goal</b><span style="font:800 15px var(--body);color:var(--acc)">${pct}%</span></div>
+  <div style="height:10px;border-radius:6px;background:rgba(0,0,0,.08);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--acc);border-radius:6px"></i></div>
+  <div class="meta" style="margin-top:8px"><span class="mt">${fmtM(w.minutes||0)} of ${fmtM(goalMin*7)} this week \u00b7 ${goalMin} min a day</span></div>
+</div>
+<div style="margin-top:8px">
+${row('data-open="subjects"','My subjects and notes',subs.length?subs.join(', '):'Add the subjects you are learning')}
+${row('data-open="flashcards"','Flashcards','Make cards for anything you want to remember')}
+${row('data-open="grades"','Progress and marks','Track how you are doing')}
+${row('data-sgo="Planner"','Plan my week','Block out time for each subject')}
+${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes||0)+' studied this week')}
+</div>
+<div class="sub2" style="margin-top:16px">Your own pace, your own wins. Small sessions add up.</div>
+</div>${nav('study')}`);
+};
+wire('At My Own',ownHtml);
+
+/* ---- Admin: "How did you hear about StudyOS" (developer only) ---- */
+// Reads the aggregated onboarding data from /api/onboarding/admin/heard and shows it as bars.
+// Only the admin account can load it; everyone else sees a short "admins only" note.
+const heardHtml=()=>{
+  const h=DZ.heardData;
+  const bar=(label,count,total)=>`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font:600 13px var(--body)"><span>${esc(label)}</span><b>${count}</b></div><div style="height:8px;border-radius:5px;background:rgba(0,0,0,.08);margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:${total?Math.round((count/total)*100):0}%;background:var(--acc);border-radius:5px"></i></div></div>`;
+  let body;
+  if(h===undefined) body='<div class="sub2" style="margin-top:16px">Loading\u2026</div>';
+  else if(h===null) body='<div class="sub2" style="margin-top:16px">This page is for the app admin only.</div>';
+  else if(!h.total) body='<div class="sub2" style="margin-top:16px">No answers yet. They will appear here as users finish the intro.</div>';
+  else body=`<div class="card" style="margin-top:12px;padding:16px"><b style="font:800 15px var(--body)">${h.total} ${h.total===1?'user':'users'} answered</b>
+    <div class="sub2" style="margin-top:4px">Where they found StudyOS</div>${(h.bySource||[]).map(x=>bar(x.label,x.count,h.total)).join('')}
+    <div class="sub2" style="margin-top:16px">What they are studying for</div>${(h.byWhy||[]).map(x=>bar(x.label,x.count,h.total)).join('')}
+    <div class="sub2" style="margin-top:16px">When they study best</div>${(h.byTime||[]).map(x=>bar(x.label,x.count,h.total)).join('')}
+  </div>`;
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">How users found us</div><div class="sub2">Admin view of the intro answers.</div>${body}</div>${nav('more')}`);
+};
+wire('How users found us',heardHtml,()=>{ if(DZ.heardData===undefined&&CB.adminHeard){CB.adminHeard().then(r=>{DZ.heardData=r;if(SCREENS[CUR]&&SCREENS[CUR].t==='How users found us')go('How users found us',true)})} });
 }
 
 /* ---- Real Search, Planner, Add subject, Quiz, Progress, Achievement, Reminder, Upload ---- */
@@ -1285,14 +1354,16 @@ const SICO={
  fire:flameIconHtml(18)
 };
 // App pages you can jump to by typing their name
-const SPAGES=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Exam mode','Countdown and daily target','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
+const SPAGES_ALL=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Exam mode','Countdown and daily target','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
+// College / Self-learning users do not have the Exams feature, so it is hidden from search too.
+const SPAGES=()=>{const ob=D.onboarding||{};return ob.examTrack===false?SPAGES_ALL.filter(p=>p[0]!=='Exam mode'):SPAGES_ALL};
 const sData=()=>{
   const q=sNorm(SQ.trim());
   const T=(D.tasks||[]).map(x=>({k:'task',id:x.id,t:x.title,s:x.subject,m:x.meta||'',done:x.done,sc:Math.max(sScore(x.title,q),sScore(x.subject,q)*.6)}));
   const N=(D.notes||[]).map(x=>({k:'note',id:x.id,t:x.title,s:x.subject,sc:Math.max(sScore(x.title,q),sScore(x.subject,q)*.6)}));
   const S2=(D.subjects||[]).map(n=>({k:'subject',t:n,sc:sScore(n,q)}));
   const F=(D.friends||[]).map(f=>({k:'friend',id:f.id,t:f.name,f,sc:sScore(f.name,q)}));
-  const P=SPAGES.map(([t,s,ic])=>({k:'page',t,s,ic,sc:Math.max(sScore(t,q),sScore(s,q)*.5)}));
+  const P=SPAGES().map(([t,s,ic])=>({k:'page',t,s,ic,sc:Math.max(sScore(t,q),sScore(s,q)*.5)}));
   const keep=a=>a.filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
   return {q,T:keep(T),N:keep(N),S:keep(S2),F:keep(F),P:keep(P)};
 };

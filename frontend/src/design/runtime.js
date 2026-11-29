@@ -252,7 +252,6 @@ input.sin,input.dsin{font:inherit}
       '<span class="chip on" data-chip data-due="today">Today</span><span class="chip" data-chip data-due="tomorrow">Tomorrow</span><span class="chip" data-chip data-due="none">No date</span>');
     h = h.replace(/<span class="chip on" data-chip>Nov 21<\/span><span class="chip" data-chip>Dec 5<\/span><span class="chip" data-chip>Dec 18<\/span><span class="chip" data-chip>Not sure<\/span>/,
       (() => { const ds = [14, 28, 45].map((n) => new Date(Date.now() + n * 864e5)); const lab = (x) => x.toLocaleDateString("en-US", { month: "short", day: "numeric" }); return `<span class="chip" data-chip data-exam="${ds[0].toISOString().slice(0, 10)}">${lab(ds[0])}</span><span class="chip" data-chip data-exam="${ds[1].toISOString().slice(0, 10)}">${lab(ds[1])}</span><span class="chip" data-chip data-exam="${ds[2].toISOString().slice(0, 10)}">${lab(ds[2])}</span><span class="chip on" data-chip data-exam="">Not sure</span>`; })());
-    if (d.profile && d.profile.mode === "general") h = h.replace(/<div class="lbl">Next exam<\/div><div class="chips">.*?<\/div>/s, "");
     return themed(h, d);
   }
 

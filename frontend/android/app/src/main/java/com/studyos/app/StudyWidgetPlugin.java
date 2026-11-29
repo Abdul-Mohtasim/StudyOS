@@ -63,41 +63,43 @@ public class StudyWidgetPlugin extends Plugin {
         call.resolve();
     }
 
-    /**
-     * Asks Android to show its own "Add widget to home screen" dialog for one widget.
-     * kind = "streak" (day streak widget) or "focus" (daily goal widget).
-     * Resolves { supported, requested }. Phones/launchers that cannot do this report supported=false,
-     * and the web side then shows its in-app preview instead.
-     */
-    @PluginMethod
-    public void requestPinWidget(final PluginCall call) {
-        final String kind = call.getString("kind", "streak");
-        main.post(new Runnable() {
-            @Override
-            public void run() {
-                JSObject r = new JSObject();
-                try {
-                    android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(getContext());
-                    boolean ok = android.os.Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported();
-                    r.put("supported", ok);
-                    if (ok) {
-                        android.content.ComponentName cn = new android.content.ComponentName(getContext(),
-                            "focus".equals(kind) ? FocusWidgetProvider.class : StreakWidgetProvider.class);
-                        r.put("requested", m.requestPinAppWidget(cn, null, null));
-                    }
-                } catch (Exception e) {
-                    r.put("supported", false);
-                }
-                call.resolve(r);
-            }
-        });
-    }
-
     /** Which widget opened the app (cold start). Returned once, then cleared. */
     @PluginMethod
     public void getLaunchTarget(PluginCall call) {
         JSObject r = new JSObject();
         r.put("target", MainActivity.takePendingTarget());
         call.resolve(r);
+    }
+
+    /**
+     * Ask the launcher to show the system "add to Home screen" prompt for a widget.
+     * kind: "streak" (default) or "goal". Returns { supported, requested }.
+     */
+    @PluginMethod
+    public void requestPin(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
+                r.put("supported", false);
+                r.put("requested", false);
+                call.resolve(r);
+                return;
+            }
+            String kind = call.getString("kind", "streak");
+            Class<?> provider = "goal".equals(kind)
+                    ? GoalWidgetProvider.class
+                    : StreakWidgetProvider.class;
+            android.appwidget.AppWidgetManager mgr =
+                    android.appwidget.AppWidgetManager.getInstance(getContext());
+            boolean ok = mgr.requestPinAppWidget(
+                    new android.content.ComponentName(getContext(), provider), null, null);
+            r.put("supported", true);
+            r.put("requested", ok);
+            call.resolve(r);
+        } catch (Exception e) {
+            r.put("supported", false);
+            r.put("requested", false);
+            call.resolve(r);
+        }
     }
 }
