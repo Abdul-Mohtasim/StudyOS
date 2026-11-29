@@ -13,4 +13,5 @@
     <string name="widget_goalring_info_desc">Daily goal ring</string>
     <string name="widget_goalweek_info_desc">Goal week</string>
     <string name="widget_read_info_desc">Reading widget</string>
+    <string name="widget_goal_info_desc">Your daily goal ring</string>
 </resources>

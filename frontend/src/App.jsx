@@ -132,7 +132,7 @@ import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
 import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission } from "./reminders";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import { loadProfile, saveProfile, patchProfile, analyzeUsage, adaptivePlan, weeklyPlan, learningPath, dailyBlueprint, fmtMin, TIMES, WANTS, reminderClock, daysUntil } from "./personalization/profileEngine";
+import { loadProfile, saveProfile, patchProfile, analyzeUsage, adaptivePlan, weeklyPlan, learningPath, dailyBlueprint, fmtMin, TIMES, WANTS, reminderClock } from "./personalization/profileEngine";
 import { requestHomeWidget } from "./widgets/widgetSync";
 import { isDue as cardIsDue } from "./srs";
 import { setLanguage, getLanguage } from "./i18n";
