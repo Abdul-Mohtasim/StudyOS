@@ -15,6 +15,7 @@ import { ROWS12 } from "./rows12";
 import { ROWS13 } from "./rows13";
 import { ROWS14 } from "./rows14";
 import { ROWS15 } from "./rows15";
+import { ROWS16 } from "./rows16";
 import { DENL } from "./rowsDeNl";
 
 export const LANGS = [
@@ -30,7 +31,7 @@ export const LANGS = [
 
 const COLUMN = { hi: 1, ur: 2, ar: 3, es: 4, fr: 5, de: 6, nl: 7 };
 // Older rows have 6 columns; their German and Dutch live in DENL ({ English: [German, Dutch] }).
-const ALL = [...ROWS1, ...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15];
+const ALL = [...ROWS1, ...ROWS2, ...ROWS3, ...ROWS4, ...ROWS5, ...ROWS6, ...ROWS7, ...ROWS8, ...ROWS9, ...ROWS10, ...ROWS11, ...ROWS12, ...ROWS13, ...ROWS14, ...ROWS15, ...ROWS16];
 const KEY = "studyos-lang";
 const ATTRS = ["placeholder", "aria-label", "title"];
 const SKIP = "script,style,textarea,input,select,[data-notr],.tt:not([data-tr])";

@@ -3698,3 +3698,49 @@ html.perf-lite .dz .lq-sb{animation-iteration-count:infinite!important}
 .dz .n .tkr .cb::before{content:"";position:absolute;inset:-10px}
 
 .dz.dz-kb .tp-bt{display:none}
+
+/* ===== v156: smarter Home goal card, swipeable week, theme-matched swipe rows, custom time ===== */
+.dz .n .swipe .bk{opacity:0;transition:opacity .12s}
+.dz .n .swipe.r .bk.dn,.dz .n .swipe.l .bk.dl{opacity:1}
+.dz .n .swipe .bk.dn{background:color-mix(in srgb,#2e8059 82%,var(--navbg));color:#fff;justify-content:flex-start}
+.dz .n .swipe .bk.dl{background:color-mix(in srgb,#c2402f 82%,var(--navbg));color:#fff;justify-content:flex-end}
+.dz .tp-c{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.dz .tp-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.dz .tp-chips .tp-c{min-width:0}
+.dz .tp-cu{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px}
+.dz .tp-cu input,.dz .hx-gcu input{width:96px;height:44px;box-sizing:border-box;border-radius:14px;border:2px solid var(--track);background:var(--chip);color:var(--ink);font:700 16px var(--body);padding:0 12px;outline:0}
+.dz .tp-cu span,.dz .hx-gcu span{font:700 14px var(--body);color:var(--mut)}
+.dz .tp-cu button,.dz .hx-gcu button,.dz .hx-bl button{height:40px;padding:0 16px;border:0;border-radius:14px;background:var(--mv);color:var(--mvt,#fff);font:800 13px var(--body);letter-spacing:.4px}
+.dz .hx-goal2{display:block;padding:14px 16px}
+.dz .hx-gr{display:flex;align-items:center;gap:16px}
+.dz .hx-gh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dz .hx-gp{width:30px;height:30px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);display:grid;place-items:center;flex:none}
+.dz .hx-gt{flex:1}
+.dz .hx-fl{display:inline-flex;align-items:center;margin-right:4px}
+.dz .hx-fl svg{width:12px;height:15px}
+.dz .hx-lf.ok{color:var(--mv)}
+.dz .hx-ge{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dz .hx-gc{height:38px;padding:0 14px;border-radius:12px;border:2px solid var(--track);background:var(--chip);color:var(--ink);font:700 13px var(--body)}
+.dz .hx-gc.on{border-color:var(--mv);background:color-mix(in srgb,var(--mv) 18%,var(--card))}
+.dz .hx-gcu{display:flex;align-items:center;gap:8px;width:100%}
+.dz .hx-bl{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--track);font:600 12.5px/1.35 var(--body);color:var(--mut)}
+.dz .hx-bl span{flex:1}
+.dz .hx-bl button{flex:none;height:32px;padding:0 14px}
+.dz .hx-wn{display:flex;align-items:center;gap:8px}
+.dz .hx-wn u{text-decoration:none;color:var(--ink);font:800 18px/1 var(--body);padding:2px 6px;border-radius:8px}
+.dz .hx-wn u[data-hw="0"]{font:800 11px var(--body);color:var(--mv);letter-spacing:.5px}
+.dz .hx-ds.sl{animation:hxSl .22s ease-out}.dz .hx-ds.sr{animation:hxSr .22s ease-out}
+@keyframes hxSl{from{opacity:.2;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes hxSr{from{opacity:.2;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.dz .tp-c.on{border-color:var(--mv)}
+
+/* v157: goal card layout (beats the old row rule) */
+.dz .n .card.hx-goal.hx-goal2{display:block;padding:16px}
+.dz .hx-goal2 .hx-gr{display:flex;align-items:center;gap:14px;min-width:0}
+.dz .hx-goal2 .ring2{flex:none}
+.dz .hx-goal2 .hx-gt{flex:1 1 0;min-width:0}
+.dz .hx-goal2 .hx-gt>span{white-space:normal}
+.dz .hx-goal2 .hx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dz .hx-goal2 .hx-chips .tag{white-space:nowrap}
+.dz .hx-goal2 .hx-bl{width:100%}
+.dz .hx-goal2 .hx-ge{width:100%}

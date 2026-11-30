@@ -69,3 +69,136 @@ html[data-palette="mono"] .np:not(.np-dark){--ink:#1e1e1e;--card:#f5f5f5;--mut:#
 .np .np-input{border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .np .np-input:focus{border-color:var(--mv)}
 .np .np-primary,.np .np-mini{background:var(--ink);color:var(--pg)}
+
+/* ===== v156: 3D flashcards, grade forecast, smarter notes ===== */
+.np{--on-good:#2e8059}
+.np-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc,var(--mv));margin-right:7px;flex:none}
+.np-chip{display:inline-flex;align-items:center;max-width:100%}
+.np-chip.on{background:color-mix(in srgb,var(--sc,var(--mv)) 35%,var(--mv))}
+.np-tag{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--sc,var(--mv)) 22%,var(--chip));color:var(--ink)}
+.np-bullet{flex:none;width:6px;align-self:stretch;border-radius:3px;background:var(--sc,var(--mv));margin:-2px 0}
+.np-row{position:relative;width:100%;min-width:0}
+.np-rowtxt b,.np-rowtxt small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.np-rowtxt small{-webkit-line-clamp:2}
+.np-note .np-tapfill{position:absolute;inset:0;border:0;background:none;border-radius:20px;z-index:1}
+.np-note .np-pin{position:relative;z-index:2}
+.np-pin{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center}
+.np-pin.on{color:var(--ink)}
+.np-pill{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--ink);font:700 11px 'Nunito',system-ui,sans-serif;font-style:normal}
+.np-lv{flex:none;padding:3px 9px;border-radius:999px;background:var(--chip);color:var(--mut);font:800 11px 'Nunito',system-ui,sans-serif;white-space:nowrap}
+.np-lv.m{background:var(--mv);color:var(--onmv)}
+.np-top{margin:0 0 12px}
+.np-wide{width:100%;height:46px;margin-top:10px;border-radius:23px}
+.np-find{margin-bottom:10px}
+.np-short{width:96px;flex:none;height:38px;padding:0 12px;border-radius:19px}
+.np-sec{margin:18px 4px 8px;font:800 12px 'Nunito',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.np-meta{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font:700 12.5px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.np-meta .ok{color:var(--ink)}
+.np-subjact{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.np-subjhead{align-items:center}
+.np-ring{position:relative;flex:none}
+.np-ring svg{display:block}
+.np-ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 22px 'Fredoka',system-ui,sans-serif;line-height:1.05}
+.np-ringc small{font:800 12px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.np-tip{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:20px;background:color-mix(in srgb,var(--mv) 30%,var(--card))}
+.np-tipi{flex:none;width:38px;height:38px;border-radius:13px;background:var(--mv);color:var(--onmv);display:grid;place-items:center}
+.np-tip div{flex:1;min-width:0}
+.np-tip b{display:block;font:800 14.5px 'Nunito',system-ui,sans-serif;overflow-wrap:anywhere}
+.np-tip small{display:block;margin-top:2px;font:600 12.5px/1.4 'Nunito',system-ui,sans-serif;color:var(--mut);overflow-wrap:anywhere}
+.np-tip button{flex:none;align-self:center;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--ink);color:var(--pg);font:800 12px 'Nunito',system-ui,sans-serif;letter-spacing:.06em}
+/* 3D flashcards */
+.fc3{margin-top:6px}
+.fc3-prog{display:flex;align-items:center;gap:10px;margin:2px 2px 14px}
+.fc3-prog .np-bar{flex:1;margin:0}
+.fc3-prog span{font:800 12.5px 'Nunito',system-ui,sans-serif;color:var(--mut);white-space:nowrap}
+.fc3-stage{position:relative;perspective:1200px;height:clamp(250px,42vh,340px);margin:0 4px}
+.fc3-under{position:absolute;left:0;right:0;top:0;bottom:0;border-radius:28px;background:var(--card);box-shadow:0 10px 24px -14px rgba(0,0,0,.5),inset 0 0 0 2px color-mix(in srgb,var(--ink) 8%,transparent)}
+.fc3-under.u1{transform:translateY(12px) scale(.95);opacity:.8}
+.fc3-under.u2{transform:translateY(24px) scale(.9);opacity:.55}
+.fc3-tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out;animation:fc3in .42s cubic-bezier(.2,.9,.3,1.1) both}
+.fc3-tilt.out-ok{animation:fc3ok .26s ease-in forwards}
+.fc3-tilt.out-again{animation:fc3again .26s ease-in forwards}
+@keyframes fc3in{from{opacity:0;transform:translateY(24px) scale(.92) rotateX(10deg)}to{opacity:1}}
+@keyframes fc3ok{to{opacity:0;transform:translateX(-90%) rotate(-12deg)}}
+@keyframes fc3again{to{opacity:0;transform:translateX(90%) rotate(12deg)}}
+.fc3-card{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;color:var(--ink);transform-style:preserve-3d;transition:transform .62s cubic-bezier(.2,.8,.2,1);text-align:center;font-family:inherit}
+.fc3-card.flip{transform:rotateY(180deg)}
+.fc3-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:22px 20px;border-radius:28px;background:var(--card);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 34px -16px rgba(0,0,0,.55),inset 0 0 0 2px color-mix(in srgb,var(--sc) 30%,transparent);overflow:hidden}
+.fc3-face::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--sc)}
+.fc3-back{transform:rotateY(180deg);background:color-mix(in srgb,var(--sc) 14%,var(--card))}
+.fc3-q{font:700 clamp(20px,6vw,26px)/1.3 'Fredoka',system-ui,sans-serif;overflow-wrap:anywhere;max-height:60%;overflow:hidden}
+.fc3-a{font:700 clamp(17px,5vw,21px)/1.45 'Nunito',system-ui,sans-serif;overflow-wrap:anywhere;max-height:72%;overflow:auto}
+.fc3-hint{position:absolute;bottom:14px;font:700 12px 'Nunito',system-ui,sans-serif;color:var(--mut);letter-spacing:.06em}
+.fc3-gr{margin-top:36px;opacity:.35;transform:translateY(8px);transition:opacity .3s,transform .3s}
+.fc3-gr.on{opacity:1;transform:none}
+.np-g{transition:transform .12s}
+.np-g:active:not(:disabled){transform:scale(.94)}
+.np-g0{background:color-mix(in srgb,#d4493f 30%,var(--chip))}
+.np-g3{background:color-mix(in srgb,#2e8059 30%,var(--chip))}
+.fc3-done{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:26px 18px}
+.fc3-done b{font:700 22px 'Fredoka',system-ui,sans-serif;margin-top:8px}
+.fc3-done small{font:600 14px/1.45 'Nunito',system-ui,sans-serif;color:var(--mut);max-width:320px}
+@media (prefers-reduced-motion:reduce){.fc3-card,.fc3-tilt{transition:none;animation:none}}
+/* grades */
+.gp-hero{display:flex;align-items:center;gap:16px}
+.gp-ht{min-width:0;display:flex;flex-direction:column;gap:3px}
+.gp-ht small{font:800 11px 'Nunito',system-ui,sans-serif;letter-spacing:.1em;color:var(--mut)}
+.gp-ht b{font:700 22px 'Fredoka',system-ui,sans-serif}
+.gp-ht span{font:600 13px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-c{align-self:flex-start;margin-top:4px;padding:3px 10px;border-radius:999px;background:var(--chip);font:800 11px 'Nunito',system-ui,sans-serif;font-style:normal}
+.gp-c.high{background:var(--mv);color:var(--onmv)}
+.gp-start b{font:700 18px 'Fredoka',system-ui,sans-serif}
+.gp-start ol{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;font:600 14px/1.4 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-live{margin:8px 0 0;font:800 14px 'Nunito',system-ui,sans-serif}
+.gp-cancel{margin-top:4px}
+.gp-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gp-top b{font:800 13px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-mid{display:flex;align-items:center;gap:14px;margin-top:12px}
+.gp-mid>div{min-width:0}
+.gp-mid small{display:block;font:700 11px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-mid b{font:700 22px 'Fredoka',system-ui,sans-serif}
+.gp-mid svg{margin-left:auto;flex:none}
+.gp-foot{display:block;margin-top:8px;font:600 12.5px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-goal>b{font:700 18px 'Fredoka',system-ui,sans-serif}
+.gp-need{margin-top:12px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--mv) 35%,var(--card));display:flex;flex-direction:column;gap:3px}
+.gp-need b{font:800 15px 'Nunito',system-ui,sans-serif}
+.gp-need span{font:600 13px 'Nunito',system-ui,sans-serif;color:var(--mut)}
+.gp-need.no{background:color-mix(in srgb,#d4493f 18%,var(--card))}
+.np-score em{font:800 11px 'Nunito',system-ui,sans-serif;font-style:normal;color:var(--mut);margin-left:4px}
+
+/* ===== v157: Flashcards/Notes/Grades follow the chosen colour theme ===== */
+html[data-palette="ocean"] .np:not(.np-dark){--ink:#14303f;--card:#eaf3fb;--mut:#44677c;--mv:#8fb9d3;--chip:#c4dbe8;--pg:#d6e8f1;--line:#b7cfdd}
+html[data-palette="ocean"] .np.np-dark{--mv:#8fb9d3}
+html[data-palette="forest"] .np:not(.np-dark){--ink:#16301f;--card:#eaf4ec;--mut:#46654f;--mv:#93bda1;--chip:#cbdccf;--pg:#dde8df;--line:#bcd0c1}
+html[data-palette="forest"] .np.np-dark{--mv:#93bda1}
+html[data-palette="sunset"] .np:not(.np-dark){--ink:#3b1d12;--card:#f9ece6;--mut:#7a5446;--mv:#e0a78f;--chip:#e6cbc0;--pg:#f1ddd5;--line:#dcbfb3}
+html[data-palette="sunset"] .np.np-dark{--mv:#e0a78f}
+html[data-palette="mono"] .np:not(.np-dark){--ink:#1e1e1e;--card:#f5f5f5;--mut:#5c5c5c;--mv:#a8a8a8;--chip:#d4d4d4;--pg:#e6e6e6;--line:#c4c4c4}
+html[data-palette="mono"] .np.np-dark{--mv:#d6d6d6}
+
+.np.np-dark{--mv:#c9b8c3}
+.fc3-stage{perspective:1100px}
+.fc3-shadow{position:absolute;left:8%;right:8%;bottom:-18px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);filter:blur(5px);transform:translateX(var(--sx,0));transition:transform .2s;pointer-events:none;animation:fc3sh 3.2s ease-in-out infinite}
+@keyframes fc3sh{0%,100%{opacity:.9;transform:scaleX(1)}50%{opacity:.6;transform:scaleX(.9)}}
+.fc3-tilt{animation:fc3in .5s cubic-bezier(.2,.9,.3,1.1) both,fc3float 4s ease-in-out .5s infinite}
+@keyframes fc3float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.fc3-card{transition:transform .72s cubic-bezier(.34,1.4,.4,1)}
+.fc3-card.flip{transform:rotateY(180deg) translateZ(30px) scale(1.03)}
+.fc3-face{transform:translateZ(1px);background:linear-gradient(145deg,color-mix(in srgb,var(--sc) 10%,var(--card)),var(--card) 55%)}
+.fc3-back{transform:rotateY(180deg) translateZ(1px)}
+.fc3-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,30%) var(--gy,20%),rgba(255,255,255,.38),transparent 55%);mix-blend-mode:soft-light;opacity:.9}
+.fc3-front::after{content:"";position:absolute;top:-30%;bottom:-30%;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:fc3shine 4.5s ease-in-out 1s infinite;pointer-events:none}
+@keyframes fc3shine{0%,70%{left:-60%}100%{left:130%}}
+.fc3-q,.fc3-a,.fc3-face .np-tag{transform:translateZ(22px)}
+.fc3-hint{animation:fc3pulse 1.8s ease-in-out infinite}
+@keyframes fc3pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.fc3-sparks{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5}
+.fc3-sparks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--mv);opacity:0;animation:fc3spark .7s ease-out forwards;animation-delay:var(--dl)}
+.fc3-sparks i:nth-child(3n){background:#f2b134;width:8px;height:8px}
+.fc3-sparks i:nth-child(3n+1){background:#2e8059}
+@keyframes fc3spark{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.2)}}
+.fc3-tilt.out-ok{animation:fc3ok .32s cubic-bezier(.5,0,.9,.4) forwards}
+.fc3-tilt.out-again{animation:fc3again .32s cubic-bezier(.5,0,.9,.4) forwards}
+@keyframes fc3ok{to{opacity:0;transform:translate(-80%,-30px) rotate(-16deg) scale(.85)}}
+@keyframes fc3again{15%{transform:translateX(-14px)}30%{transform:translateX(14px)}to{opacity:0;transform:translateX(90%) rotate(14deg) scale(.88)}}
+@media (prefers-reduced-motion:reduce){.fc3-tilt,.fc3-shadow,.fc3-front::after,.fc3-hint{animation:none}.fc3-card{transition:none}}

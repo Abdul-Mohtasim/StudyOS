@@ -1,6 +1,7 @@
 /* eslint-disable */
 // StudyOS main app screens (app only). Ported from the approved design file StudyOS_Final_Design_v14.html.
 import { haptic } from "../haptics";
+import { suggestGoal, usualHour, clock as brainClock } from '../brain.js';
 import "./design.css";
 import "./v122.css";
 import qrcode from "qrcode-generator";
@@ -297,11 +298,15 @@ const qaHtml=()=>(DZ.editTask=null,wrapD(homeInner()+`<div class="ov"></div><div
 <button class="qcancel" type="button" data-close>Cancel</button></div>`));
 const qaPlay=()=>{
  S.mute=false;const ov=$('.ov',R),sh=$('.qsheet',R);
+ R.onclick=e=>{
+  if(e.target.closest('[data-close],.ov')){hap('light');go(HOMEI());return}
+  const t=e.target.closest('[data-open]');if(t){hap('medium');t.animate&&t.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220});const i=SCREENS.findIndex(s=>s.t===t.dataset.open);at(160,()=>go(i))}
+ };
  ov.animate([{opacity:0},{opacity:1}],{duration:260,fill:'backwards'});
  sh.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:440,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'});
  $$('.qt',R).forEach((t,i)=>t.animate([{opacity:0,transform:'scale(.7) translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,delay:260+i*35,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'backwards'}));
  $('.qban',R).animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:360,delay:720,fill:'backwards'});
- $('.qchar',R).animate([{transform:'translateY(22px)'},{transform:'translateY(-4px)',offset:.65},{transform:'none'}],{duration:520,delay:760,easing:'ease-out',fill:'backwards'});
+ {const qc=$('.qfl',R)||$('.qchar',R);if(qc&&qc.animate)qc.animate([{transform:'translateY(22px)'},{transform:'translateY(-4px)',offset:.65},{transform:'none'}],{duration:520,delay:760,easing:'ease-out',fill:'backwards'})}
  sfx.whoosh(.4);at(320,()=>{sfx.pop();hap('light')});
  R.onclick=e=>{
   if(e.target.closest('[data-close]')){sfx.tick();hap('light');go(HOMEI());return}
@@ -472,7 +477,7 @@ const IDX=t=>SCREENS.findIndex(s=>s.t===t);
 const LANGS=[['English','English','Hi! I am Flame. Let us study!','ltr'],['Español','Spanish','¡Hola! Soy Flame. ¡A estudiar!','ltr'],['Français','French','Salut ! Je suis Flame. On révise ?','ltr'],['Deutsch','German','Hallo! Ich bin Flame. Lass uns lernen!','ltr'],['العربية','Arabic','مرحبًا! أنا فليم. هيا نذاكر!','rtl']];
 const SP=[
 page('Edit profile','Avatar, name, username, password, email',()=>`<div class="pav${hasAv()?' pav2':''}">${AVU()}</div><span class="pcl" data-av>CHANGE AVATAR</span><div class="sfl">First name</div><input class="sin" value="Aisha"><div class="sfl">Last name</div><input class="sin" value="Rahman"><div class="sfl">Username</div><input class="sin" value="aisha_rahman"><div class="sfl">Password</div><input class="sin" type="password" value="studyos8"><div class="sfl">Email</div><input class="sin" value="aisha.rahman@gmail.com"><button class="sbtn" type="button" data-go="Export my data">EXPORT MY DATA</button><button class="sbtn red" type="button" data-del>DELETE ACCOUNT</button>`,'The fields rise in one after another. Change avatar and the export and delete buttons are tappable. Export my data opens the export page.'),
-page('Preferences','Study experience toggles',()=>`<h4 style="margin-top:14px">Study experience</h4><div class="sgrp">${[['Sound effects',1],['Haptic feedback',1],['Animations',1],['Motivational messages',1],['Streak celebrations',1],['Friend streaks',1],['Weekly report',0]].map(([t,o])=>row(t,'',o)).join('')}</div>`,'The list rises in. Every row toggles on tap, with a tick sound and a light haptic.'),
+page('Preferences','Study experience toggles',()=>`<h4 style="margin-top:14px">Study experience</h4><div class="sgrp">${[['Sound effects',1],['Haptic feedback',1],['Animations',1],['Motivational messages',1],['Streak celebrations',1],['Friend streaks',1],['Weekly report',0]].map(([t,o])=>row(t,'',o)).join('')}</div><h4 style="margin-top:18px">${tr('Study mode')}</h4><div class="sgrp"><div class="sit tgl rd" data-exsw role="switch" aria-checked="${D.examsOn===false?'false':'true'}"><div>${tr('Exam mode')}<small>${tr('Show exam countdowns, plans and readiness. Turn off if you are not preparing for exams.')}</small></div><div class="ptg${D.examsOn===false?' off':''}"><i></i></div></div></div>`,'The list rises in. Every row toggles on tap, with a tick sound and a light haptic.'),
 page('Language','Five languages, device language, time and week',()=>`<div class="sill" style="margin-top:2px">${'<svg viewBox="0 0 220 120"><circle cx="110" cy="62" r="46" fill="#e3dbfa" stroke="#a99be2" stroke-width="5"/><path d="M64 62h92M110 16c-24 26-24 70 0 92M110 16c24 26 24 70 0 92M72 40c26 10 50 10 76 0M72 84c26-10 50-10 76 0" fill="none" stroke="#a99be2" stroke-width="3.600" stroke-linecap="round"/><rect x="146" y="20" width="44" height="28" rx="10" fill="#6a58d0"/><path d="M158 48l-2 10 10-10" fill="#6a58d0"/><text x="168" y="40" font-size="15" font-weight="800" text-anchor="middle" fill="#fff" font-family="Inter,Arial">Hi!</text><rect x="30" y="58" width="40" height="26" rx="9" fill="#c9b8c3"/><path d="M42 84l2 9 8-9" fill="#c9b8c3"/><text x="50" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#181b22" font-family="Inter,Arial">أ</text></svg>'}</div><div class="sh1">Choose your language</div><div class="sh2">Everything in StudyOS, including Flame, will speak it.</div>
 <div class="scd" style="margin-top:14px"><div class="tx"><b>Use device language</b><small>Follow your phone's language setting</small></div>${tgx(0)}</div>
 <div class="sgt">Languages</div><div class="sgrp" data-langs>${LANGS.map(([n,e,,d],i)=>`<div class="sit rd${i===0?' on':''}" data-lang="${i}"><div><span>${n}${d==='rtl'?'<span class="rtl">RTL</span>':''}</span><small>${e}</small></div><span class="rad"></span></div>`).join('')}</div>
@@ -621,7 +626,7 @@ function toast(t){const d=document.createElement('div');d.className='dz-toast';d
 const homeTasks=()=>(D.tasks||[]).filter(t=>!t.done).slice(0,3);
 // Exam Mode Pro on Home: every upcoming exam with its countdown and today's study target (up to 3).
 const proHome=()=>{
-  if(D.profile&&D.profile.mode==='general')return '';
+  if((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))return '';
   if(!hasPro('exam'))return '';
   const L=(D.exams||[]).slice(0,3);
   if(!L.length)return '';
@@ -646,7 +651,7 @@ const coachGo=k=>{
 const homeInnerReal=()=>{
   const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),pct=Math.min(1,tm/g);
   const ex=D.exam,hasEx=!!ex;
-  const gen=!!(D.profile&&D.profile.mode==='general');
+  const gen=!!((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')));
   const rows=homeTasks();
   const tl=rows.length?rows.map(t=>trowR(t)).join(''):`<div class="card" style="margin-top:8px;border-radius:20px;text-align:center;color:var(--mut);font:700 14px var(--body);padding:18px">${D.guest?'Create your profile to add tasks.':'Nothing due. Tap + to add a task.'}</div>`;
   return `<div class="pg">${tb()}
@@ -720,8 +725,8 @@ const tasksPlay=()=>{
     const row=$('.trow',sw),id=sw.dataset.sw;let x0=0,y0=0,dx=0,drag=false,locked=false;
     row.style.touchAction='pan-y';
     row.addEventListener('pointerdown',e=>{if(e.target.closest('[data-cb],[data-edit]'))return;x0=e.clientX;y0=e.clientY;dx=0;drag=true;locked=false;row.style.transition='none'});
-    row.addEventListener('pointermove',e=>{if(!drag)return;const K=(host.__dzK||(host.clientWidth||360)/360);const mx=(e.clientX-x0)/K,my=(e.clientY-y0)/K;if(!locked){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){drag=false;row.style.transform='';return}if(Math.abs(mx)>8){locked=true;try{row.setPointerCapture(e.pointerId)}catch(_){}}}if(locked){dx=Math.max(-130,Math.min(130,mx));row.style.transform='translateX('+dx+'px)'}});
-    const end=()=>{if(!drag&&!locked)return;drag=false;row.style.transition='transform .22s cubic-bezier(.2,.9,.3,1)';
+    row.addEventListener('pointermove',e=>{if(!drag)return;const K=(host.__dzK||(host.clientWidth||360)/360);const mx=(e.clientX-x0)/K,my=(e.clientY-y0)/K;if(!locked){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){drag=false;row.style.transform='';return}if(Math.abs(mx)>8){locked=true;try{row.setPointerCapture(e.pointerId)}catch(_){}}}if(locked){dx=Math.max(-130,Math.min(130,mx));row.style.transform='translateX('+dx+'px)';sw.classList.toggle('r',dx>6);sw.classList.toggle('l',dx<-6)}});
+    const end=()=>{if(!drag&&!locked)return;drag=false;row.style.transition='transform .22s cubic-bezier(.2,.9,.3,1)';setTimeout(()=>sw.classList.remove('r','l'),240);
       if(dx>80){hap('success');row.style.transform='';if(CB.toggleTask)CB.toggleTask(id,true);return}
       if(dx<-80){hap('press');const t=(D.tasks||[]).find(z=>String(z.id)===String(id));lastDel=t?{...t}:null;sw.animate([{opacity:1},{opacity:0,height:'0px'}],{duration:220,fill:'forwards'});const pend=CB.deleteTask?CB.deleteTask(id):null;if(DZ.undoOffer&&lastDel)DZ.undoOffer('task',lastDel,pend);else showSnack();return}
       row.style.transform=''};
@@ -741,7 +746,7 @@ SCREENS[IDX('Tasks')].html=tasksHtml;SCREENS[IDX('Tasks')].play=tasksPlay;
 
 /* ==== v154: new Home and Tasks pages (scrollable, theme colours, more tools) ==== */
 const hxTr=(s,...v)=>tr(s).replace(/\{(\d)\}/g,(_m,i)=>v[+i]===undefined?'':v[+i]);
-const hxSubCol=n=>{const P=['#e8a83a','#7fa8ff','#6fcf97','#ff9aa2','#b18cff','#4fb3e8','#e08a5a'];let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))>>>0;return P[h%P.length]};
+const hxSubCol=n=>{const P=['var(--mv)','color-mix(in srgb,var(--mv) 55%,var(--ink))','color-mix(in srgb,var(--mv) 62%,#ffffff)','color-mix(in srgb,var(--mv) 70%,#d4493f)','color-mix(in srgb,var(--mv) 70%,#3f78d4)','color-mix(in srgb,var(--mv) 55%,var(--navbg))','color-mix(in srgb,var(--mv) 75%,#c9a227)'];let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))>>>0;return P[h%P.length]};
 const hxMin=m=>{m=Math.max(0,Math.round(m));if(m<60)return hxTr('{0} min',m);const h=Math.floor(m/60),r=m%60;return r?hxTr('{0} h {1} min',h,r):hxTr('{0} h',h)};
 const hxDue=t=>{
   if(t.when==='overdue')return {txt:tr('Overdue'),cls:'od'};
@@ -767,7 +772,9 @@ const SUBIC=[
  [/art|music|draw|design/i,'<svg viewBox="0 0 32 32"><path d="M16 3C8.800 3 3 8.400 3 15c0 6 4.800 11 10.500 11 1.800 0 2.500-1.100 2.500-2.300 0-1.600-1.300-1.800-1.300-3.200 0-1.200 1-2 2.300-2H22c3.900 0 7-2.700 7-6.500C29 7.400 23.500 3 16 3z" fill="currentColor"/><circle cx="9.500" cy="14" r="2" fill="var(--card)"/><circle cx="15" cy="9.500" r="2" fill="var(--card)"/><circle cx="21.500" cy="10.500" r="2" fill="var(--card)"/></svg>'],
 ];
 const BOOKIC='<svg viewBox="0 0 32 32"><path d="M5 5h15a4 4 0 014 4v18H9a4 4 0 01-4-4z" fill="currentColor" opacity=".6"/><path d="M9 21h15v6H9a2 2 0 010-4z" fill="currentColor"/></svg>';
-const subGlyph=s=>{const f=SUBIC.find(x=>x[0].test(String(s||'')));return f?f[1]:BOOKIC};
+const FBIC=['<svg viewBox="0 0 32 32"><path d="M16 4l3.500 8 8.500 1-6.400 5.800 1.900 8.400L16 22.800 8.500 27.200l1.900-8.400L4 13l8.500-1z" fill="currentColor"/></svg>','<svg viewBox="0 0 32 32"><path d="M16 4a8 8 0 00-4 14.900V23h8v-4.100A8 8 0 0016 4zM12 26h8v3h-8z" fill="currentColor"/></svg>','<svg viewBox="0 0 32 32"><path d="M4 12l12-7 12 7-12 7zM8 17v6c2.500 2.500 13.500 2.500 16 0v-6l-8 4.600z" fill="currentColor"/></svg>','<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="currentColor"/><circle cx="16" cy="16" r="4.500" fill="var(--card)"/></svg>'];
+const SUBX=[[/comput|\bcs\b|coding|program|\bit\b|informat|software|data ?sci/i,'<svg viewBox="0 0 32 32"><path d="M11 9l-7 7 7 7 2.200-2.200L8.400 16l4.800-4.800zM21 9l-2.200 2.200 4.800 4.800-4.800 4.800L21 23l7-7zM17.700 6l-3.400.9-3 20.100 3.400-.9z" fill="currentColor"/></svg>'],[/islam|quran|religio|theolog/i,'<svg viewBox="0 0 32 32"><path d="M20 4a12 12 0 100 24 10 10 0 010-24zM24 9l1.200 2.800 3 .3-2.300 2 .7 3-2.600-1.600-2.600 1.600.7-3-2.300-2 3-.3z" fill="currentColor"/></svg>'],[/urdu|hindi|arabic|language|french|german|spanish|literat/i,'<svg viewBox="0 0 32 32"><path d="M5 6h22a2 2 0 012 2v13a2 2 0 01-2 2H15l-6 5v-5H5a2 2 0 01-2-2V8a2 2 0 012-2z" fill="currentColor"/></svg>'],[/psych|sociol|politic|civic|pak.?stud|law|business|account/i,'<svg viewBox="0 0 32 32"><path d="M16 3l11 5v3H5V8zM7 13h3v10H7zm7.500 0h3v10h-3zM22 13h3v10h-3zM4 25h24v3H4z" fill="currentColor"/></svg>'],[/sport|pe\b|physical|fitness|health|music|drama/i,'<svg viewBox="0 0 32 32"><path d="M16 28S4 20.500 4 12.500A6.500 6.500 0 0116 9a6.500 6.500 0 0112 3.500C28 20.500 16 28 16 28z" fill="currentColor"/></svg>']];
+const subGlyph=s=>{const n=String(s||'');const f=SUBX.find(x=>x[0].test(n))||SUBIC.find(x=>x[0].test(n));if(f)return f[1];let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return n?FBIC[h%FBIC.length]:BOOKIC};
 const hxDoneTxt=t=>{
   if(!t.completedAt)return tr('Done');
   const d=new Date(t.completedAt);if(isNaN(d))return tr('Done');
@@ -788,17 +795,42 @@ const QAI={
 const qaBtn=(k,l)=>`<button type="button" class="hx-qa" data-qa="${k}">${QAI[k]}<span>${tr(l)}</span></button>`;
 const hxGreet=()=>{const h=new Date().getHours();return tr(h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')};
 const hxKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const HW={off:0,dir:0},HG={open:false,cust:false};
 const hxWeek=()=>{
-  const now=new Date(),dow=(now.getDay()+6)%7,S=new Set(Array.isArray(D.streakDays)?D.streakDays:[]);
+  const now=new Date(),dow=(now.getDay()+6)%7,off=HW.off,S=new Set(Array.isArray(D.streakDays)?D.streakDays:[]);
   const L=['Mo','Tu','We','Th','Fr','Sa','Su'];
-  const cells=L.map((l,i)=>{const dt=new Date(now);dt.setDate(now.getDate()+i-dow);const done=S.has(hxKey(dt))||(i===dow&&(D.todayMin||0)>0);
-    return `<div class="hx-d${done?' on':''}${i===dow?' t':''}${i>dow?' fu':''}"><small>${l}</small><i>${done?CHECK:''}</i><b>${dt.getDate()}</b></div>`}).join('');
-  const n=L.filter((_,i)=>{const dt=new Date(now);dt.setDate(now.getDate()+i-dow);return S.has(hxKey(dt))||(i===dow&&(D.todayMin||0)>0)}).length;
-  return `<div class="card hx-wk"><div class="rw"><b>${tr('This week')}</b><span>${hxTr('{0} of 7 days',n)}</span></div><div class="hx-ds">${cells}</div></div>`;
+  const mon=new Date(now);mon.setHours(12,0,0,0);mon.setDate(now.getDate()-dow+off*7);
+  const eod=new Date(now);eod.setHours(23,59,59,999);
+  let n=0;
+  const cells=L.map((l,i)=>{const dt=new Date(mon);dt.setDate(mon.getDate()+i);const isT=off===0&&i===dow,fu=dt>eod;const done=!fu&&(S.has(hxKey(dt))||(isT&&(D.todayMin||0)>0));if(done)n++;
+    return `<div class="hx-d${done?' on':''}${isT?' t':''}${fu?' fu':''}"><small>${tr(l)}</small><i>${done?CHECK:''}</i><b>${dt.getDate()}</b></div>`}).join('');
+  const e7=new Date(mon);e7.setDate(mon.getDate()+6);
+  const fm=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  const title=off===0?tr('This week'):off===-1?tr('Last week'):off===1?tr('Next week'):fm(mon)+' – '+fm(e7);
+  const cls=HW.dir>0?' sl':HW.dir<0?' sr':'';HW.dir=0;
+  return `<div class="card hx-wk" data-noswipe><div class="rw"><b>${esc(title)}</b><span class="hx-wn">${off!==0?`<u data-hw="0" role="button">${esc(tr('TODAY'))}</u>`:''}<u data-hw="-1" role="button" aria-label="${esc(tr('Previous week'))}">‹</u>${hxTr('{0} of 7 days',n)}<u data-hw="1" role="button" aria-label="${esc(tr('Next week'))}">›</u></span></div><div class="hx-ds${cls}" data-hws>${cells}</div></div>`;
+};
+const hxBrainLine=(g,tm)=>{
+  const plan=D.planGoalMin||0;
+  if(!D.goalManual&&plan>=5&&plan!==g)return {t:hxTr('Your study plan said {0}. Use it as your goal?',hxMin(plan)),a:'USE',v:plan};
+  const sg=suggestGoal(D);if(!(sg.perDay>=10))sg.changed=false;
+  if(sg.changed&&sg.why==='grow')return {t:hxTr('You usually study {0} on active days. Try {1}?',hxMin(sg.perDay),hxMin(sg.min)),a:'TRY',v:sg.min};
+  if(sg.changed&&sg.why==='ease')return {t:hxTr('You average {0} on study days. {1} may be easier to keep.',hxMin(sg.perDay),hxMin(sg.min)),a:'USE',v:sg.min};
+  const uh=usualHour(D.sessionTimes||[]);
+  const left=Math.max(0,g-tm);
+  if(left===0)return {t:tr('Goal reached. Everything extra is a bonus.')};
+  if(uh)return {t:hxTr('You study best around {0}. {1} to go.',brainClock(uh.hour),hxMin(left))};
+  return {t:hxTr('{0} to go. One focus session gets you there.',hxMin(left))};
+};
+const hxGoalCard=(g,tm,pct)=>{
+  const left=Math.max(0,g-tm),bl=hxBrainLine(g,tm);
+  const OPT=[30,45,60,90,120,180];
+  const ed=HG.open?`<div class="hx-ge">${OPT.map(m=>`<button type="button" class="hx-gc${m===g&&!HG.cust?' on':''}" data-gset="${m}">${esc(hxMin(m))}</button>`).join('')}<button type="button" class="hx-gc${HG.cust||!OPT.includes(g)?' on':''}" data-gcu>${esc(tr('Custom'))}</button>${HG.cust?`<div class="hx-gcu"><input type="number" inputmode="numeric" min="5" max="720" data-gin value="${g}"><span>${esc(tr('min'))}</span><button type="button" data-gok>${esc(tr('SET'))}</button></div>`:''}</div>`:'';
+  return `<div class="card hx-goal hx-goal2"><div class="hx-gr"><div class="ring2">${hxRing(86,9,pct)}<div class="c">${Math.round(pct*100)}%</div></div><div class="hx-gt"><div class="hx-gh"><b>${tr('Daily goal')}</b><button type="button" class="hx-gp" data-gedit aria-label="${esc(tr('Change goal'))}"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><span>${hxTr('{0} of {1} min studied',tm,g)}</span><div class="hx-chips"><span class="tag hx-st"><span class="hx-fl">${FLM(stkOn()?'#ff4b5c':'#5a666f','var(--card)',12,15)}</span><span>${hxTr('{0} day streak',D.streak||0)}</span></span>${left?`<span class="tag hx-lf">${hxTr('{0} left',hxMin(left))}</span>`:`<span class="tag hx-lf ok">${tr('Done')}</span>`}</div></div></div>${ed}<div class="hx-bl"><span>${esc(bl.t)}</span>${bl.a?`<button type="button" data-gset="${bl.v}">${esc(tr(bl.a))}</button>`:''}</div></div>`;
 };
 const hxHome=()=>{
   const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),pct=Math.min(1,tm/g);
-  const ex=D.exam,hasEx=!!ex,gen=!!(D.profile&&D.profile.mode==='general');
+  const ex=D.exam,hasEx=!!ex,gen=!!((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')));
   const all=D.tasks||[];
   const todayAll=all.filter(t=>t.when==='today'||t.when==='overdue');
   const openT=todayAll.filter(t=>!t.done).sort(hxSmart);
@@ -817,7 +849,7 @@ const hxHome=()=>{
   return `<div class="pg hx" data-keepsc>${tb()}
 ${sync}
 <div class="ttl hx-ttl">${hxTr('Hi, {0}',esc(D.first||tr('there')))}</div><div class="sub2">${esc(hxGreet())} · ${esc(dateTxt)}</div>
-<div class="card hx-goal"><div class="ring2">${hxRing(92,9,pct)}<div class="c">${tm}m</div></div><div class="hx-gt"><b>${tr('Daily goal')}</b><span>${hxTr('{0} of {1} min studied',tm,g)}</span><div class="hx-chips"><span class="tag hx-st"><svg viewBox="0 0 24 24" width="14" height="16" aria-hidden="true"><path d="M12 2c.6 3.600 5 5.700 5 10.500a5 5 0 11-10 0c0-2.100 1.100-3.400 2.200-4.500.3 1.500 1 2.200 1.900 2.500C10.400 8 10.600 5 12 2z" fill="currentColor"/></svg><span>${hxTr('{0} day streak',D.streak||0)}</span></span></div></div></div>
+${hxGoalCard(g,tm,pct)}
 ${hxWeek()}
 <div class="hx-qas">${qaBtn('task','Add task')}${qaBtn('focus','Focus')}${qaBtn('note','Note')}${qaBtn('cards','Cards')}</div>
 ${od?`<div class="hx-od" data-seeall role="button"><b>${hxTr(od===1?'{0} task is overdue':'{0} tasks are overdue',od)}</b><span>${tr('See all')}</span></div>`:''}
@@ -829,19 +861,34 @@ ${list}${more}${doneBox}
 SCREENS[IDX('Home')].html=()=>wrapD(hxHome());
 SCREENS[IDX('Home')].play=()=>{
   homeEnter();
+  const ds=R.querySelector('[data-hws]');
+  if(ds){let x0=0,y0=0,t0=0,on=false;
+    ds.style.touchAction='pan-y';
+    ds.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;t0=Date.now();on=true});
+    const fin=e=>{if(!on)return;on=false;const dx=e.clientX-x0,dy=e.clientY-y0;if(Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy)*1.3&&Date.now()-t0<700){hwGo(dx<0?1:-1)}};
+    ds.addEventListener('pointerup',fin);ds.addEventListener('pointercancel',()=>{on=false});
+  }
   R.onclick=e=>{
     const qa=e.target.closest('[data-qa]');
     if(qa){hap('light');const k=qa.dataset.qa;
       if(k==='task'){DZ.editTask=null;go('Add task')}else if(k==='focus')go('Focus');else if(k==='note')go('Add note');else if(CB.open)CB.open('flashcards');return}
+    const hw=e.target.closest('[data-hw]');
+    if(hw){const v=+hw.dataset.hw;if(v===0){const d=HW.off<0?1:-1;HW.off=0;HW.dir=d;hap('tick');go('Home',true)}else hwGo(v);return}
+    if(e.target.closest('[data-gedit]')){hap('light');HG.open=!HG.open;HG.cust=false;go('Home',true);return}
+    if(e.target.closest('[data-gcu]')){hap('tick');HG.cust=true;go('Home',true);setTimeout(()=>{const i=R.querySelector('[data-gin]');if(i){try{i.focus();i.select()}catch(_){}}},60);return}
+    const gs=e.target.closest('[data-gset]');
+    if(gs){const v=+gs.dataset.gset;const ok=CB.setGoal?CB.setGoal(v):false;if(ok){D.goalMin=v;D.goalManual=true;hap('success');toast(hxTr('Daily goal: {0}',hxMin(v)));HG.open=false;HG.cust=false;go('Home',true)}return}
+    if(e.target.closest('[data-gok]')){const i=R.querySelector('[data-gin]');const v=Math.round(+(i&&i.value));if(!(v>=5&&v<=720)){toast(tr('Enter 5 to 720 minutes'));return}const ok=CB.setGoal?CB.setGoal(v):false;if(ok){D.goalMin=v;D.goalManual=true;hap('success');toast(hxTr('Daily goal: {0}',hxMin(v)));HG.open=false;HG.cust=false;go('Home',true)}return}
     homeClick(e);
   };
 };
+const hwGo=d=>{const n=HW.off+d;if(n<-104||n>12)return;HW.off=n;HW.dir=d;hap('tick');go('Home',true)};
 
 /* ---- Tasks ---- */
 let TSUB='',TSORT='smart',TADD={title:'',dur:25,pri:'medium',due:'today',sub:'',date:'',open:false};
 const TSORTS={smart:['Smart order',hxSmart],due:['By due date',hxDueSort],time:['Shortest first',hxTimeSort]};
 const hxGroupHdr=(n,c,cls)=>`<div class="tk-gh${cls?' '+cls:''}"><b>${tr(n)}</b><span>${c}</span></div>`;
-const swipeRow=t=>`<div class="swipe" data-sw="${esc(t.id)}"><div class="bk dn"><span style="width:20px;height:20px;display:block">${CHECK}</span>${tr('Done')}</div><div class="bk dl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M6 7h12l-1 14H7zM4 5h16v2H4zM9 2h6v2H9z"/></svg>${tr('Delete')}</div>${hxRow(t,true)}</div>`;
+const swipeRow=t=>`<div class="swipe" data-sw="${esc(t.id)}"><div class="bk dn"><span style="width:20px;height:20px;display:block">${CHECK}</span>${tr('Finish')}</div><div class="bk dl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M6 7h12l-1 14H7zM4 5h16v2H4zM9 2h6v2H9z"/></svg>${tr('Delete')}</div>${hxRow(t,true)}</div>`;
 const tasksHtml2=()=>{
   DZ.editTask=null;
   const all=D.tasks||[];
@@ -894,7 +941,7 @@ const tasksPlay2=()=>{
     const row=$('.trow',sw),id=sw.dataset.sw;let x0=0,y0=0,dx=0,drag=false,locked=false;
     row.style.touchAction='pan-y';
     row.addEventListener('pointerdown',e=>{if(e.target.closest('[data-cb],[data-edit]'))return;x0=e.clientX;y0=e.clientY;dx=0;drag=true;locked=false;row.style.transition='none'});
-    row.addEventListener('pointermove',e=>{if(!drag)return;const K=(host.__dzK||(host.clientWidth||360)/360);const mx=(e.clientX-x0)/K,my=(e.clientY-y0)/K;if(!locked){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){drag=false;row.style.transform='';return}if(Math.abs(mx)>8){locked=true;try{row.setPointerCapture(e.pointerId)}catch(_){}}}if(locked){dx=Math.max(-130,Math.min(130,mx));row.style.transform='translateX('+dx+'px)'}});
+    row.addEventListener('pointermove',e=>{if(!drag)return;const K=(host.__dzK||(host.clientWidth||360)/360);const mx=(e.clientX-x0)/K,my=(e.clientY-y0)/K;if(!locked){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){drag=false;row.style.transform='';return}if(Math.abs(mx)>8){locked=true;try{row.setPointerCapture(e.pointerId)}catch(_){}}}if(locked){dx=Math.max(-130,Math.min(130,mx));row.style.transform='translateX('+dx+'px)';sw.classList.toggle('r',dx>6);sw.classList.toggle('l',dx<-6)}});
     const end=()=>{if(!drag&&!locked)return;if(Math.abs(dx)>8)SWT=Date.now();drag=false;row.style.transition='transform .22s cubic-bezier(.2,.9,.3,1)';
       if(dx>80){hap('success');row.style.transform='';if(CB.toggleTask)CB.toggleTask(id,true);return}
       if(dx<-80){hap('press');const t=(D.tasks||[]).find(z=>String(z.id)===String(id));lastDel=t?{...t}:null;sw.animate([{opacity:1},{opacity:0,height:'0px'}],{duration:220,fill:'forwards'});const pend=CB.deleteTask?CB.deleteTask(id):null;if(DZ.undoOffer&&lastDel)DZ.undoOffer('task',lastDel,pend);else showSnack();return}
@@ -1032,7 +1079,7 @@ SCREENS[IDX('Friends')].html=friendsHtml;SCREENS[IDX('Friends')].play=friendsPla
   const k=IDX('Edit profile'),eh=SCREENS[k].html,ep=SCREENS[k].play;
   SCREENS[k].html=()=>{
     const first=esc(D.first||''),last=esc(D.last||''),user=esc(D.username||''),mail=esc(D.email||'');
-    return eh().replace('value="Aisha"','value="'+first+'" data-f="first" maxlength="30"').replace('value="Rahman"','value="'+last+'" data-f="last" maxlength="30"').replace('value="aisha_rahman"','value="'+user+'" data-f="username" maxlength="30" readonly').replace('value="studyos8"','value="••••••••" readonly').replace('value="aisha.rahman@gmail.com"','value="'+mail+'" readonly')
+    return eh().replace('value="Aisha"','value="'+first+'" data-f="first" maxlength="30"').replace('value="Rahman"','value="'+last+'" data-f="last" maxlength="30"').replace('value="aisha_rahman"','value="'+user+'" data-f="username" maxlength="30" readonly style="opacity:.6"').replace('value="studyos8"','value="••••••••" readonly style="opacity:.6"').replace('value="aisha.rahman@gmail.com"','value="'+mail+'" readonly style="opacity:.6"')
       .replace('<button class="sbtn" type="button" data-go="Export my data">','<button class="sbtn fill" type="button" data-savep style="margin-top:18px">SAVE CHANGES</button><button class="sbtn" type="button" data-go="Export my data">');
   };
   SCREENS[k].play=()=>{ep();const old=R.onclick;R.onclick=async e=>{
@@ -1370,9 +1417,9 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
   const row=(attr,t,m)=>`<div class="trow" ${attr} style="height:auto;min-height:62px;margin-top:8px;cursor:pointer"><div style="flex:1"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`;
-  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${(D.profile&&D.profile.mode==='general')?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
-${(D.profile&&D.profile.mode==='general')?(row('data-sgo="Weekly report"','Weekly target',fmtMin2(Math.round(w.minutes||0))+' of '+fmtMin2((D.goalMin||60)*7)+' this week')+row('data-open="subjects"','Learning path',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects')+' to move forward')):row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
+${((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))?(row('data-sgo="Weekly report"','Weekly target',fmtMin2(Math.round(w.minutes||0))+' of '+fmtMin2((D.goalMin||60)*7)+' this week')+row('data-open="subjects"','Learning path',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects')+' to move forward')):row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
 ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
@@ -1504,7 +1551,7 @@ const SICO={
  fire:flameIconHtml(18)
 };
 // App pages you can jump to by typing their name
-const SPAGES=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Exam mode','Countdown and daily target','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
+const SPAGES=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
 const sData=()=>{
   const q=sNorm(SQ.trim());
   const T=(D.tasks||[]).map(x=>({k:'task',id:x.id,t:x.title,s:x.subject,m:x.meta||'',done:x.done,sc:Math.max(sScore(x.title,q),sScore(x.subject,q)*.6)}));
@@ -1965,7 +2012,7 @@ const shopHtml=()=>{
   // Colour themes you already own live in Settings > Appearance. The shop only lists the ones still to unlock.
   const themeList=D.guest?SHOP_THEMES.filter(t=>t[5]):(D.shop?SHOP_THEMES.filter(t=>t[5]&&!hasItem(t[0])):[]);
   const themeSec=themeList.length?`<section class="sh2-sec"><div class="sh2-h"><b>Themes</b><span>${themeList.length} to unlock</span></div><div class="sh2-thg">${themeList.map(theme).join('')}</div><p class="sh2-sn" style="margin:10px 4px 0">Themes you buy move to Settings &gt; Appearance.</p></section>`:'';
-  const body=SHOP_SECTIONS.map(sec=>`<section class="sh2-sec"><div class="sh2-h"><b>${sec.h}</b><span>${sec.s}</span></div>${sec.items.map(row).join('')}</section>`).join('');
+  const body=SHOP_SECTIONS.map(sec=>`<section class="sh2-sec"><div class="sh2-h"><b>${sec.h}</b><span>${sec.s}</span></div>${sec.items.filter(it=>!(it.k==='exam'&&(D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))).map(row).join('')}</section>`).join('');
   return wrapD(`<div class="sh2" data-sc>
 <div class="sh2-top"><button type="button" class="sh2-back" data-shback aria-label="Back">${SI.back}</button><div class="sh2-bal" aria-label="You have ${ntxt(D.gems)} gems">${gmI}<span>${ntxt(D.gems)}</span></div></div>
 <h1 class="sh2-title">Gem Shop</h1><p class="sh2-sub">Turn the gems you earn into real study power. <span style="opacity:.45">· build 12f</span></p>
@@ -3101,7 +3148,7 @@ const TUNE={
     const inFwd=ORDER.indexOf(cur)>=0||PAIR.indexOf(cur)>=0;
     const edge=(e.clientX-host.getBoundingClientRect().left)<=TUNE.edge;
     let kind=null;
-    if(edge&&cur!=='Home'&&(ORDER.indexOf(cur)<0)&&cur!=='Streak friends'&&!blocked(e.target))kind='back';
+    if(edge&&cur!=='Home'&&cur!=='Streak friends'&&(ORDER.indexOf(cur)<0||(histPeek(cur)&&!PAIR.includes(cur)))&&!blocked(e.target))kind='back';
     else if(inFwd&&!blocked(e.target))kind='fwd';
     if(!kind)return;
     const K=host.__dzK||(host.clientWidth||360)/360;
@@ -3115,7 +3162,7 @@ const TUNE={
       if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){abandon();return}
       if(!g.prepped&&Math.abs(dx)>3&&Math.abs(dx)>Math.abs(dy)){
         g.prepped=true;
-        if(g.kind==='back'){const d=backDest(g.cur,false);g.ulEl=d?makePage(d):null}
+        if(g.kind==='back'){const hp=histPeek(g.cur),d=hp?hp.to:backDest(g.cur,false);g.ulEl=d?makePage(d):null}
         else{g.mv=movers(R);g.mv.forEach(m=>{m.style.willChange='transform'});park(g)}
       }
       if(Math.abs(dx)>9&&Math.abs(dx)>Math.abs(dy)*1.15){
@@ -3217,6 +3264,24 @@ function qhFix(h){
   return h.replace(/<div class="qh"><button class="qback"([^>]*)>([\s\S]*?)<\/button><div class="qhi">([\s\S]*?)<\/div><\/div><div class="qpt">([\s\S]*?)<\/div>/,
     (m,a,b,ic,t)=>`<div class="qh qhc"><button class="qback"${a}>${b}</button><div class="qpt">${t}</div><div class="qhi">${ic}</div></div>`);
 }
+/* ---- Where "back" goes: the pages you really came from (a history stack), in the app and for the swipe ---- */
+const HIST=DZ.hist=[];
+const NOHIST=new Set(['Streak celebration','Friend nudge','League update','League week','Quick add','Set status','Gift gems sent']);
+let HBACK=false;
+const histNote=(prevT,newT)=>{
+  if(HBACK){return}
+  if(newT==='Home'){HIST.length=0;return}
+  if(!prevT||prevT===newT||NOHIST.has(prevT))return;
+  if(HIST[HIST.length-1]===newT){HIST.pop();return}         // going to the page just behind you counts as going back
+  {const ix=HIST.lastIndexOf(prevT);if(ix>=0)HIST.splice(ix,1)}
+  HIST.push(prevT);if(HIST.length>40)HIST.shift();
+};
+// the page behind the current one: the last page in the history that still exists, else the old fixed rule
+const histPeek=(cur)=>{
+  for(let k=HIST.length-1;k>=0;k--){const n=HIST[k];if(n&&n!==cur&&IDX(n)>=0&&!NOHIST.has(n))return {to:n,at:k}}
+  return null;
+};
+DZ.canGoBack=()=>{const t=SCREENS[CUR]&&SCREENS[CUR].t;return !!t&&t!=='Home'};
 function go(i,soft){
   if(typeof i==='string')i=IDX(i);
   if(i<0)return;
@@ -3225,7 +3290,7 @@ function go(i,soft){
 function go0(i,soft){
   RUN++;timers.forEach(clearTimeout);timers.length=0;
   const keepMore=!!soft&&MOREON;MOREON=false;MOREPREV=null;MOREADDED=false;
-  const prevT=CUR>=0&&SCREENS[CUR]?SCREENS[CUR].t:'';TABSW=!soft&&prevT!==SCREENS[i].t&&TABT.has(prevT)&&TABT.has(SCREENS[i].t);
+  const prevT=CUR>=0&&SCREENS[CUR]?SCREENS[CUR].t:'';histNote(prevT,SCREENS[i].t);TABSW=!soft&&prevT!==SCREENS[i].t&&TABT.has(prevT)&&TABT.has(SCREENS[i].t);
   let ksc=0,kst='';if(soft&&R&&R.querySelector){const q0=R.querySelector('[data-keepsc]');if(q0){ksc=q0.scrollTop;kst=SCREENS[CUR]?SCREENS[CUR].t:''}}
   CUR=i;const H0=ltFix(qhFix(SCREENS[i].html()));stage.innerHTML=H0;LASTH=H0;LASTI=i;R=stage.firstElementChild;
   if(ksc&&SCREENS[i].t===kst){const q1=R.querySelector('[data-keepsc]');if(q1)q1.scrollTop=ksc}
@@ -4222,8 +4287,14 @@ function back(soft){
   if(t==='Home')return false;
   if(host.classList.contains('dz-kb')&&document.activeElement&&document.activeElement.blur){document.activeElement.blur();return true}
   if(t==='Gem Shop'&&DZ.closeSheet&&DZ.closeSheet())return true;
-  const to=backDest(t,true);
-  if(!soft)hap('light');go(to,soft===true);return true;
+  const fixed=backDest(t,true),hp=histPeek(t);
+  const to=hp?hp.to:fixed;
+  if(hp)HIST.length=hp.at;                     // forget the page we are returning to and everything after it
+  if(!soft)hap('light');
+  HBACK=true;try{go(to,soft===true)}finally{HBACK=false}
+  const tk={Home:'home',Tasks:'tasks',Focus:'focus',Study:'study',Profile:'profile'}[to];
+  if(tk&&opts.onTab)opts.onTab(tk);
+  return true;
 }
 
 /* ==== v153: profile status, the league week result (top 3 climb, everyone else stays) and the Rare / Mega chests ==== */
@@ -4565,7 +4636,8 @@ function back(soft){
     const rest=subs.filter(s=>!sug.some(x=>x.s===s));
     const tplH=TPL.slice(0,5).map(x=>`<button type="button" class="tp-tc" data-tptpl="${esc(x)}">${esc(tr(x))}</button>`).join('');
     const pri=[['low','Low'],['medium','Medium'],['high','High']].map(([v,l])=>`<button type="button" class="tp-p ${v}${TP.pri===v?' on':''}" data-tppri="${v}"><i></i>${tr(l)}</button>`).join('');
-    const dur=DURS.map(m=>`<button type="button" class="tp-c${TP.dur===m?' on':''}" data-tpdur="${m}">${esc(hxMin(m))}</button>`).join('');
+    const isCu=!DURS.includes(TP.dur)||TP.cuOpen;
+    const dur=DURS.map(m=>`<button type="button" class="tp-c${TP.dur===m&&!TP.cuOpen?' on':''}" data-tpdur="${m}">${esc(hxMin(m))}</button>`).join('')+`<button type="button" class="tp-c${isCu?' on':''}" data-tpcu>${esc(tr('Custom'))}</button>`+(isCu?`<div class="tp-cu"><input type="number" inputmode="numeric" min="1" max="720" data-tpcuin value="${TP.dur||''}" placeholder="${esc(tr('Minutes'))}"><span>${esc(tr('min'))}</span><button type="button" data-tpcuset>${esc(tr('SET'))}</button></div>`:'');
     const dueB=[['today','Today'],['tomorrow','Tomorrow'],['date',TP.date?new Date(TP.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}):'Pick date'],['none','No date']].map(([v,l])=>`<button type="button" class="tp-c${TP.due===v?' on':''}" data-tpdue="${v}">${tr(l)}</button>`).join('');
     const extra=ed?`<div class="tp-ex"><button type="button" data-tpdone><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.500 12.500l4.500 4.500L18.500 7.500"/></svg><span>${tr(ed.done?'Mark as not done':'Mark as done')}</span></button><button type="button" data-tpfocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.500M9.500 3h5"/></svg><span>${tr('Start focus')}</span></button><button type="button" class="dl" data-tpdel><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 7h12l-1 14H7zM4 5h16v2H4zM9 2h6v2H9z"/></svg><span>${tr('Delete')}</span></button></div>`:'';
     return wrapD(`<div class="pg tp" data-keepsc>
@@ -4585,6 +4657,7 @@ ${extra}<div class="tp-pad"></div></div>
     const ti=$('[data-tptitle]',R),no=$('[data-tpnotes]',R);
     const grow=el=>{if(!el)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,140)+'px'};
     grow(ti);grow(no);
+    {const ci=$('[data-tpcuin]',R);if(ci)ci.addEventListener('input',()=>{const v=Math.round(+ci.value);if(v>=1&&v<=720)TP.dur=v})}
     if(ti)ti.addEventListener('input',()=>{TP.title=ti.value;grow(ti)});
     if(no)no.addEventListener('input',()=>{TP.notes=no.value;grow(no);const c=$('[data-tpcnt]',R);if(c)c.textContent=TP.notes.length+'/500'});
     const nw=$('[data-tpnew]',R);if(nw){nw.addEventListener('input',()=>{TP.newSub=nw.value});nw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub()}})}
@@ -4609,8 +4682,10 @@ ${extra}<div class="tp-pad"></div></div>
       const sb=t.closest('[data-tpsub]');if(sb){TP.sub=sb.dataset.tpsub;if(TP.autoDur)TP.dur=0;hap('tick');redraw();return}
       if(t.closest('[data-tpadd]')){addSub();return}
       const tp=t.closest('[data-tptpl]');if(tp){TP.title=tr(tp.dataset.tptpl);hap('tick');redraw();return}
-      const du=t.closest('[data-tpdur]');if(du){TP.dur=+du.dataset.tpdur;TP.autoDur=false;hap('tick');redraw();return}
-      const st=t.closest('[data-tpstep]');if(st){TP.dur=Math.max(5,Math.min(720,(TP.dur||25)+(+st.dataset.tpstep)));TP.autoDur=false;hap('tick');redraw();return}
+      const cu0=t.closest('[data-tpcu]');if(cu0){TP.cuOpen=true;hap('tick');redraw();setTimeout(()=>{const i=R.querySelector('[data-tpcuin]');if(i){try{i.focus();i.select()}catch(_){}}},60);return}
+      const cu1=t.closest('[data-tpcuset]');if(cu1){const i=R.querySelector('[data-tpcuin]');const v=Math.round(+(i&&i.value));if(!(v>=1&&v<=720)){toast(tr('Enter 1 to 720 minutes'));return}TP.dur=v;TP.autoDur=false;TP.cuOpen=false;hap('tick');redraw();return}
+      const du=t.closest('[data-tpdur]');if(du){TP.dur=+du.dataset.tpdur;TP.autoDur=false;TP.cuOpen=false;hap('tick');redraw();return}
+      const st=t.closest('[data-tpstep]');if(st){TP.dur=Math.max(5,Math.min(720,(TP.dur||25)+(+st.dataset.tpstep)));TP.cuOpen=false;TP.autoDur=false;hap('tick');redraw();return}
       const pr=t.closest('[data-tppri]');if(pr){TP.pri=pr.dataset.tppri;hap('tick');redraw();return}
       const dd=t.closest('[data-tpdue]');
       if(dd){const v=dd.dataset.tpdue;
@@ -4627,9 +4702,21 @@ ${extra}<div class="tp-pad"></div></div>
   { const k=IDX('Add task');if(k>=0){SCREENS[k].html=tpHtml;SCREENS[k].play=tpPlay}}
 }
 
+/* v157: Settings > Preferences > Exam mode switch */
+host.addEventListener('click',e=>{
+  const sw=e.target.closest&&e.target.closest('[data-exsw]');if(!sw)return;
+  e.stopPropagation();e.preventDefault();
+  const on=D.examsOn===false;D.examsOn=on;
+  try{localStorage.setItem('studyos_exams_override',on?'1':'0')}catch(_){}
+  if(CB.savePref)CB.savePref('examsOn',on);
+  hap('light');toast(on?tr('Exam mode on'):tr('Exam mode off'));
+  const t=SCREENS[CUR]&&SCREENS[CUR].t;if(t)go(t,true);
+},true);
+
 const api={openShop(){DZ.openShop('Study')},startFocus(){go('Focus');if(!F.running&&F.mode==='focus'&&F.left>0){start();go('Focus',true)}},navOnly,refresh,go,back,screen:()=>SCREENS[CUR]&&SCREENS[CUR].t,names:()=>SCREENS.map(s=>s.t),
   update(d){const was=D.streakPop||0;Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
   destroy(){if(DZ.undoHide)DZ.undoHide();if(DZ.stopSound)DZ.stopSound();RUN++;timers.forEach(clearTimeout);ro.disconnect();host.innerHTML='';host.classList.remove('dz')}};
 go(opts.start||'Home');
 return api;
 }
+

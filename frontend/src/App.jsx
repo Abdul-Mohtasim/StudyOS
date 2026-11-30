@@ -132,6 +132,7 @@ import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
 import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission } from "./reminders";
 import { loadProfile, reminderPrefsFor, blocksFor, loadStreakGoal, saveStreakGoal } from "./profile";
+import { learnTask } from "./brain";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { setLanguage, getLanguage } from "./i18n";
 import {
@@ -406,9 +407,9 @@ function loadDailyGoal() {
     const value = Number(localStorage.getItem("studyos-daily-goal-minutes"));
     return Number.isFinite(value) && value > 0
       ? Math.min(720, Math.floor(value))
-      : 120;
+      : 60;
   } catch {
-    return 120;
+    return 60;
   }
 }
 
@@ -2415,6 +2416,27 @@ useEffect(() => {
     if (wanted && wanted !== getLanguage()) setLanguage(wanted);
   }, [accountPrefs]);
 
+  // Where "back" goes from the older full pages (Subjects, Flashcards, Grades, Notifications): the page you really came from.
+  const secHist = useRef([]);
+  const prevSec = useRef(activeSection);
+  const secBack = useRef(false);
+  useEffect(() => {
+    const p = prevSec.current;
+    if (p === activeSection) return;
+    prevSec.current = activeSection;
+    if (secBack.current) { secBack.current = false; return; }
+    if (activeSection === "dashboard") { secHist.current = []; return; }
+    if (p) { secHist.current.push(p); if (secHist.current.length > 20) secHist.current.shift(); }
+  }, [activeSection]);
+  const popSection = () => {
+    const h = secHist.current;
+    while (h.length) {
+      const s = h.pop();
+      if (s && s !== prevSec.current) { secBack.current = true; return s; }
+    }
+    return "";
+  };
+
   // Android back button: close things step by step instead of leaving the app.
   const backState = useRef({});
   backState.current = { activeSection, hasStudent: Boolean(student), showAuthScreen, newUserFlowOpen };
@@ -2429,11 +2451,31 @@ useEffect(() => {
         else if (!st.newUserFlowOpen) { if (!(window.__introBack && window.__introBack())) CapApp.minimizeApp(); }
         return;
       }
-      if (["subjects", "flashcards", "grades"].includes(st.activeSection)) { goTab("study"); return; }
+      if (["subjects", "flashcards", "grades", "notifications"].includes(st.activeSection)) { const to = popSection(); goTab(to || (st.activeSection === "notifications" ? "dashboard" : "study")); return; }
       if (window.__studyosDesignBack?.()) return;
       CapApp.minimizeApp();
     }).then((h) => { if (cancelled) h.remove(); else handle = h; }).catch(() => {});
     return () => { cancelled = true; handle?.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!IS_NATIVE) return undefined;
+    let s = null;
+    const OLD = ["subjects", "flashcards", "grades", "notifications"];
+    const down = (e) => {
+      const t = e.touches && e.touches[0];
+      s = t && t.clientX <= 26 && OLD.includes(backState.current.activeSection) ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const up = (e) => {
+      if (!s) return;
+      const t = e.changedTouches && e.changedTouches[0];
+      const ok = t && t.clientX - s.x > 80 && Math.abs(t.clientY - s.y) < 70;
+      s = null;
+      if (ok) { haptic.tap && haptic.tap(); goBackSection(); }
+    };
+    document.addEventListener("touchstart", down, { passive: true });
+    document.addEventListener("touchend", up, { passive: true });
+    return () => { document.removeEventListener("touchstart", down); document.removeEventListener("touchend", up); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [gemsServer, setGemsServer] = useState(null);
@@ -4906,6 +4948,12 @@ async function undoDeleteTask() {
       shopCode: shopStatus.code,
       repair: repairDate,
       goalMin: dailyGoalMinutes,
+      planGoalMin: (userProfile && userProfile.goalMin) || 0,
+      goalManual: (() => { try { return localStorage.getItem("studyos_goal_manual") === "1"; } catch { return false; } })(),
+      last14Min: focusSessions.reduce((n, s) => { const at = new Date(s.completedAt).getTime(); return Number.isFinite(at) && Date.now() - at < 14 * 86400000 ? n + (Number(s.durationMinutes) || 0) : n; }, 0),
+      sessionTimes: focusSessions.map((s) => s.completedAt).filter(Boolean).sort().reverse().slice(0, 40),
+      examsOn: (() => { try { const o = localStorage.getItem("studyos_exams_override"); if (o === "1") return true; if (o === "0") return false; } catch { /* ignore */ } if (accountPrefs.examsOn === true) return true; if (accountPrefs.examsOn === false) return false; return userProfile ? userProfile.examsOn !== false : (accountPrefs.profMode ? accountPrefs.profMode === "exam" : true); })(),
+      grades: (gradeTracker?.grades || []).slice(0, 200).map((g) => ({ subject: g.subject, percent: g.percent, date: g.date })),
       todayMin: todayFocusMinutes,
       profile: userProfile || (accountPrefs.profMode ? { mode: accountPrefs.profMode, examsOn: accountPrefs.profMode === "exam", why: accountPrefs.profWhy || "", goalMin: dailyGoalMinutes, subjects: [], wants: String(accountPrefs.profWant || "").split(", ").filter(Boolean), bestTime: accountPrefs.profBest || "", customTime: accountPrefs.profCustom || "", horizonDays: Number(accountPrefs.profHorizon) || 0, name: "" } : null),
       exam: ex ? { subject: ex.subject, days: ex.countdown.days, ready, dateLabel: new Date(`${ex.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) } : null,
@@ -5103,7 +5151,34 @@ async function undoDeleteTask() {
     toggleTask: (id, forceDone) => {
       const t = tasks.find((x) => x.id === id);
       if (forceDone && t?.completed) return;
+      // The brain learns how long this kind of task really takes this student (real focus minutes on the subject today vs the estimate).
+      if (t && !t.completed) {
+        try {
+          const key = String(t.subject || "").trim().toLowerCase();
+          const spent = focusSessions.reduce((n, s) => {
+            const at = new Date(s.completedAt);
+            if (Number.isNaN(at.getTime()) || getLocalDateKey(at) !== todayKey) return n;
+            return String(s.subject || "").trim().toLowerCase() === key ? n + (Number(s.durationMinutes) || 0) : n;
+          }, 0);
+          learnTask(t.subject, Number.parseInt(String(t.time || ""), 10) || 25, spent);
+        } catch { /* learning is a bonus */ }
+      }
       toggleTask(id);
+    },
+    // Daily goal chosen on the Home page (30, 45, 60 ... or any number of minutes).
+    setGoal: async (minutes) => {
+      const m = Math.round(Number(minutes));
+      if (!(m >= 5 && m <= 720)) return false;
+      setDailyGoalMinutes(m);
+      setGoalDraft(String(m));
+      try { localStorage.setItem("studyos-daily-goal-minutes", String(m)); localStorage.setItem("studyos_goal_manual", "1"); } catch { /* ignore */ }
+      if (!authToken) return true;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` }, body: JSON.stringify({ dailyGoalMinutes: m }) });
+        if (!response.ok) throw new Error("save failed");
+        haptic.confirm();
+        return true;
+      } catch { setNotice("Saved on this phone. It will sync when you are online."); return true; }
     },
     deleteTask: (id) => deleteTask(id),
     // Edit a task that already exists (title, subject, priority, due date).
@@ -5241,6 +5316,17 @@ async function undoDeleteTask() {
         setNotice(error.message || "Could not save your note.");
         return false;
       }
+    },
+    setGoal: (minutes) => {
+      const m = Math.round(Number(minutes));
+      if (!(m >= 5 && m <= 720)) return false;
+      try { localStorage.setItem("studyos-daily-goal-minutes", String(m)); localStorage.setItem("studyos_goal_manual", "1"); } catch { /* ignore */ }
+      setDailyGoalMinutes(m);
+      setGoalDraft(String(m));
+      if (authToken && !student?.guest) {
+        fetch(`${API_BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` }, body: JSON.stringify({ dailyGoalMinutes: m }) }).catch(() => {});
+      }
+      return true;
     },
     saveProfile: (name) => {
       setDisplayNameDraft(name);
@@ -5437,6 +5523,12 @@ async function undoDeleteTask() {
       }
     },
   } : null;
+
+  // The X / back arrow of the older full pages: return to the page you came from (Home, Tasks ...), not always Study.
+  function goBackSection() {
+    const to = popSection();
+    goTab(to || "study");
+  }
 
   function designTab(key) {
     goTab({ home: "dashboard", tasks: "tasks", focus: "focus", study: "study", profile: "profile" }[key] || "dashboard");
@@ -8155,13 +8247,13 @@ async function undoDeleteTask() {
         </footer>
       </main>
       {IS_NATIVE && activeSection === "flashcards" && (
-        <NativeFlashcards dark={settingsTheme === "dark"} fc={flashcards} notes={subjectNotes} subjects={subjects.map((x) => x.name)} onBack={() => goTab("study")} setNotice={setNotice} />
+        <NativeFlashcards dark={settingsTheme === "dark"} fc={flashcards} notes={subjectNotes} subjects={subjects.map((x) => x.name)} onBack={goBackSection} setNotice={setNotice} />
       )}
       {IS_NATIVE && activeSection === "grades" && (
-        <NativeGrades dark={settingsTheme === "dark"} gr={gradeTracker} subjects={subjects.map((x) => x.name)} onBack={() => goTab("study")} setNotice={setNotice} />
+        <NativeGrades dark={settingsTheme === "dark"} gr={gradeTracker} subjects={subjects.map((x) => x.name)} tasks={designData ? designData.tasks.map((t) => ({ ...t, completed: t.done })) : []} onBack={goBackSection} setNotice={setNotice} />
       )}
       {IS_NATIVE && activeSection === "subjects" && (
-        <NativeNotes dark={settingsTheme === "dark"} loading={notesLoading} notes={subjectNotes} setNotes={setSubjectNotes} subjects={subjects.map((x) => x.name)} tasks={tasks} exams={exams} setExams={setExams} api={nativeApi} normalizeNote={normalizeNote} normalizeExam={normalizeExam} onBack={() => goTab("study")} setNotice={setNotice} />
+        <NativeNotes dark={settingsTheme === "dark"} loading={notesLoading} notes={subjectNotes} setNotes={setSubjectNotes} subjects={subjects.map((x) => x.name)} tasks={tasks} exams={exams} setExams={setExams} api={nativeApi} normalizeNote={normalizeNote} normalizeExam={normalizeExam} onBack={goBackSection} setNotice={setNotice} examsOn={designData ? designData.examsOn : true} fc={flashcards} grades={designData ? designData.grades : []} onAddSubject={designActions ? designActions.addSubject : null} />
       )}
       {IS_NATIVE && !guestFlowOpen && (
         <DesignShell data={designData} actions={designActions} onTab={designTab} section={activeSection} />
