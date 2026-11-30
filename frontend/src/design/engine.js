@@ -12,6 +12,8 @@ import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
 import { createChestFx } from './chestfx.js';
+import { STATUS, statusSvg, cleanStatus } from './status.js';
+import chestBaseMega from './assets/chest_base_mega.png';
 import { playSfx, preloadSfx } from './sfx.js';
 import chestGreyUrl from './assets/chest_grey.png';
 import potionUrl from './assets/potion.png';
@@ -1690,7 +1692,8 @@ const chCard=k=>{
   else if(st.s==='locked')act=`<span class="ch-lk">${st.done?'OPENED':'LOCKED'}</span>`;
   return `<div class="ch-card ${st.s}"><span class="ch-ic"><img src="${CHI[k]}" alt="" draggable="false" decoding="async"></span><div class="ch-tx"><b class="ch-n">${d.t}</b><p>${txt}</p>${act}</div></div>`;
 };
-const chSection=()=>D.guest?'':`<section class="sh2-sec ch-sec"><div class="sh2-h"><b>Special Offers</b><span>Chests for study time</span></div>${chCard('early')}${chCard('night')}</section>`;
+const lgChestCard=()=>{const n=(D.shop&&D.shop.leagueChests)||0;return n>0?`<div class="ch-card open"><span class="ch-ic"><img src="${chestBaseMega}" alt="" draggable="false" decoding="async"></span><div class="ch-tx"><b class="ch-n">${tr('Mega chest')}${n>1?' x'+n:''}</b><p>${tr('You finished in the top 3 of your league. Open it to see your prize!')}</p><button type="button" class="ch-go" data-chest="league" aria-label="${tr('Open the Mega chest')}">${tr('OPEN CHEST')}</button></div></div>`:''};
+const chSection=()=>D.guest?'':`<section class="sh2-sec ch-sec"><div class="sh2-h"><b>Special Offers</b><span>Chests for study time</span></div>${lgChestCard()}${chCard('early')}${chCard('night')}</section>`;
 let CHT=0,CHBUSY=false;
 const chTick=()=>{
   if(!R||!SCREENS[CUR]||SCREENS[CUR].t!=='Gem Shop'){clearInterval(CHT);return}
@@ -1703,10 +1706,9 @@ const CHX=createChestFx({host,hap:t=>hap(t),esc,
   call:k=>CB.chestOpen?CB.chestOpen(k):Promise.resolve({ok:false,message:'Chests are not available right now.'}),
   icons:()=>({gem:SHI.gem,freeze:SI.freeze}),
   toast:t=>toast(t),
-  streakName:k=>{const r=STREAK_REWARDS[+k.slice(6)];return r?r.chest.toUpperCase():'STREAK'},
   setBack:fn=>{DZ.chestBack=fn},
-  opened:k=>{if(/^streak\d+$/.test(k)){markStreakClaimed(+k.slice(6));return}chSetLocal(k)},
-  failed:(k,r)=>{if(r&&/already|just opened/i.test(r.message||'')){if(/^streak\d+$/.test(k))markStreakClaimed(+k.slice(6));else chSetLocal(k)}},
+  opened:k=>{if(/^streak\d+$/.test(k)){markStreakClaimed(+k.slice(6));return}if(k==='league'){if(D.shop)D.shop.leagueChests=Math.max(0,(D.shop.leagueChests||1)-1);return}chSetLocal(k)},
+  failed:(k,r)=>{if(r&&/already|just opened/i.test(r.message||'')){if(/^streak\d+$/.test(k))markStreakClaimed(+k.slice(6));else if(k==='league'){if(D.shop)D.shop.leagueChests=0}else chSetLocal(k)}},
   done:()=>{CHBUSY=false;if(CB.shopRefresh)CB.shopRefresh();if(SCREENS[CUR]&&SCREENS[CUR].t==='Gem Shop')go('Gem Shop',true);else if(SCREENS[CUR]&&SCREENS[CUR].t==='Streak')go('Streak',true)}});
 const chOpenFx=k=>{if(D.guest||CHBUSY||CHX.busy())return;CHBUSY=true;CHX.open(k)};
 DZ.openChest=chOpenFx;
@@ -1870,6 +1872,7 @@ host.addEventListener('click',e=>{
 {
   const DEM=200;
   const LG={data:null,loading:false,err:'',at:0,user:'',note:null,noteAt:0,sheet:false,sheetNew:false,nf:false};
+  Object.defineProperty(DZ,'lgData',{get:()=>LG.data,configurable:true});
   const lgKey=()=>'studyos.league.v1:'+(D.email||'me');
   const seenKey=()=>'studyos.league.seen:'+(D.email||'me');
   const lgCache=()=>{const u=D.email||'me';if(LG.user===u)return;LG.user=u;LG.data=null;LG.at=0;try{const j=JSON.parse(localStorage.getItem(lgKey())||'null');if(j&&Array.isArray(j.rows))LG.data=j}catch(_){}};
@@ -1967,7 +1970,8 @@ host.addEventListener('click',e=>{
       LG.data=r.data;LG.at=Date.now();DZ.preGen=(DZ.preGen||0)+1;try{localStorage.setItem(lgKey(),JSON.stringify(r.data))}catch(_){}
       const L=r.data.last;let seen='';try{seen=localStorage.getItem(seenKey())||''}catch(_){}
       if(L&&String(L.at)!==seen){try{localStorage.setItem(seenKey(),String(L.at))}catch(_){}LG.note=L;LG.noteAt=Date.now();
-        if(SCREENS[CUR]&&SCREENS[CUR].t==='League')hap(L.up?'success':'light')}
+        if(SCREENS[CUR]&&SCREENS[CUR].t==='League')hap(L.up?'success':'light');
+        if(DZ.leagueWeek&&SCREENS[CUR]&&SCREENS[CUR].t==='League'){LG.note=null;const Lw=L;setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='League')DZ.leagueWeek(Lw)},300)}}
     }else LG.err=(r&&r.message)||'Could not load the league. Try again.';
     lgRedraw();
     if(LG.note&&LG.note.up&&SCREENS[CUR]&&SCREENS[CUR].t==='League'&&Date.now()-LG.noteAt<2e3)setTimeout(lgConfetti,450);
@@ -3175,9 +3179,9 @@ const svPersonal=()=>{
 <h3 class="svt">Streak Perks</h3>
 <div class="svcard svperk"><span class="svfz" aria-hidden="true">${DZ.frzIc||''}</span>
 <div><b>${fz} Streak Freeze${fz===1?'':'s'}</b><p>Protects your streak on a day you miss. You can hold up to 2.</p><button type="button" class="svlink" data-svshop>${fz>=2?'FULL':'GET MORE'}</button></div></div>
-${rwD?`<div class="svcard svperk svclaim"><img class="svchi" src="${chestGreyUrl}" alt="" draggable="false"><div><b>${rwD.chest} chest is ready!</b><p>${esc(rwD.text)}</p><button type="button" class="svlink" data-svchest="${ag.due}">OPEN CHEST</button></div></div>`:''}
+${rwD?`<div class="svcard svperk svclaim"><img class="svchi" src="${chestGreyUrl}" alt="" draggable="false"><div><b>${esc(tr('{0} chest is ready!').replace('{0}',tr(rwD.chest)))}</b><p>${esc(tr(rwD.text))}</p><button type="button" class="svlink" data-svchest="${ag.due}">${tr('OPEN CHEST')}</button></div></div>`:''}
 <div class="svcard svperk lock"><svg viewBox="0 0 64 72" width="72" height="80" aria-hidden="true"><path d="M20 30v-8a12 12 0 0124 0v8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="10" y="30" width="44" height="34" rx="9" fill="currentColor"/><circle cx="32" cy="45" r="5" fill="var(--card)"/><rect x="29.500" y="46" width="5" height="10" rx="2.500" fill="var(--card)"/></svg>
-<div><b>${lock} days</b><p>Reach a streak of ${lock} days to open the ${rwN?rwN.chest+' chest':'reward chest'}${rwN?': '+esc(rwN.text):''}.</p><span class="svlk">${Math.max(0,lock-n)} day${lock-n===1?'':'s'} to go</span></div></div>
+<div><b>${lock} days</b><p><span>${esc(tr('Reach a streak of {0} days to open the {1}.').replace('{0}',lock).replace('{1}',rwN?tr(rwN.chest+' chest'):tr('reward chest')))}</span>${rwN?' <span>'+esc(tr(rwN.text))+'</span>':''}</p><span class="svlk">${Math.max(0,lock-n)} day${lock-n===1?'':'s'} to go</span></div></div>
 <div class="svpad"></div></div></div>`);
 };
 const svFriends=()=>{
@@ -3983,6 +3987,8 @@ function backDest(t,commit){
   else if(t==='Gift gems')to='Gem Shop';
   else if(t==='Streak'||t==='Streak friends')to=DZ.streakFrom||'Home';
   else if(t==='Streak celebration'||t==='Friend nudge'||t==='League update')to=DZ.celFrom||'Home';
+  else if(t==='Set status')to=DZ.stFrom||'Profile';
+  else if(t==='League week')to='League';
   return to;
 }
 DZ.backDest=backDest;
@@ -3997,6 +4003,136 @@ function back(soft){
   const to=backDest(t,true);
   if(!soft)hap('light');go(to,soft===true);return true;
 }
+
+/* ==== v153: profile status, the league week result (top 3 climb, everyone else stays) and the Rare / Mega chests ==== */
+{
+  const A2=(el,k,o)=>el&&el.animate(k,Object.assign({fill:'both',easing:'cubic-bezier(.2,.9,.3,1)'},o));
+  const nfm=n=>Number(n||0).toLocaleString();
+  const alive=name=>R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t===name;
+  const XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const SMILE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.500q3.500 3 7 0"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/></svg>';
+  const confetti=(box,n,cols)=>{if(SOFT||!box)return;const c=cols||['#ffd23f','#ff7a45','#4fb3e8','#ff4a6d','#6bdc9a','#ffffff','#b18cff'];
+    for(let i=0;i<n;i++){const p=document.createElement('i');p.className='lw-cf';p.style.background=c[i%c.length];p.style.left='50%';p.style.top='38%';box.appendChild(p);
+      const a=Math.random()*Math.PI*2,r=90+Math.random()*190;
+      p.animate([{transform:'translate(-50%,-50%) scale(.4) rotate(0)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*r}px),calc(-50% + ${Math.sin(a)*r-60}px)) scale(1) rotate(${Math.random()*540}deg)`,opacity:1,offset:.6},{transform:`translate(calc(-50% + ${Math.cos(a)*r*1.1}px),calc(-50% + ${Math.sin(a)*r+80}px)) scale(.8) rotate(${Math.random()*900}deg)`,opacity:0}],{duration:1500+Math.random()*900,easing:'cubic-bezier(.15,.7,.3,1)',fill:'forwards'}).onfinish=()=>p.remove()}};
+
+  /* ---------------- profile status ---------------- */
+  const stOf=id=>{
+    if(id==='me')return cleanStatus(D.status);
+    const f=(D.friends||[]).find(x=>String(x.id)===String(id));if(f&&f.status)return cleanStatus(f.status);
+    const rows=DZ.lgData&&DZ.lgData.rows;const r=rows&&rows.find(x=>String(x.id)===String(id));return r?cleanStatus(r.status):'';
+  };
+  DZ.statusOf=stOf;
+  const pf0=DZ.pfFace;DZ.pfRaw=pf0;
+  if(pf0)DZ.pfFace=(id,code,pic)=>{const f=pf0(id,code,pic),k=stOf(id);return k?f+`<i class="stb" role="img" aria-label="${esc(tr(STATUS.find(s=>s.k===k).n))}">${statusSvg(k)}</i>`:f};
+  const ST={sel:''};
+  DZ.openStatus=from=>{if(D.guest){toast(tr('Create your profile to set a status.'));return}ST.sel=cleanStatus(D.status);DZ.stFrom=from||(SCREENS[CUR]&&SCREENS[CUR].t)||'Profile';go('Set status')};
+  const stHtml=()=>{
+    const sel=ST.sel,face=DZ.pfRaw?DZ.pfRaw('me',D.avatar,D.picture):'';
+    const grid=STATUS.map(s=>`<button type="button" class="ss-i${s.k===sel?' on':''}" data-ssk="${s.k}" aria-label="${esc(tr(s.n))}" aria-pressed="${s.k===sel}">${s.svg}</button>`).join('');
+    return `<div class="scr n nd ss" style="--pg:#0d1c1f"><button type="button" class="ss-x" data-ssback aria-label="${esc(tr('Close'))}">${XI}</button><div class="ss-in">
+<h2>${tr('Set your status')}</h2>
+<div class="ss-av"><span class="ss-face">${face}</span><i class="ss-b${sel?' has':''}" data-ssb>${sel?statusSvg(sel):''}</i></div>
+<div class="ss-g">${grid}</div>
+<button type="button" class="ss-done" data-ssdone>${tr('DONE')}</button>
+<button type="button" class="ss-clear" data-ssclr${sel?'':' disabled'}>${tr('CLEAR STATUS')}</button></div></div>`;
+  };
+  const stPlay=()=>{
+    A2($('.ss-in',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:420});
+    $$('.ss-i',R).forEach((el,i)=>A2(el,[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1)'}],{duration:320,delay:140+i*30,fill:'backwards'}));
+    hap('light');
+    const paint=()=>{const b=$('.ss-b',R);if(!b)return;b.innerHTML=ST.sel?statusSvg(ST.sel):'';b.classList.toggle('has',!!ST.sel);
+      $$('.ss-i',R).forEach(el=>{const on=el.dataset.ssk===ST.sel;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)});
+      const c=$('.ss-clear',R);if(c)c.disabled=!ST.sel;
+      if(ST.sel&&!SOFT)A2(b,[{transform:'scale(.2) rotate(-25deg)'},{transform:'scale(1.25) rotate(8deg)',offset:.6},{transform:'scale(1)'}],{duration:380,fill:'none'})};
+    R.onclick=e=>{
+      if(e.target.closest('[data-ssback]')){hap('light');go(DZ.stFrom||'Profile');return}
+      const k=e.target.closest('[data-ssk]');
+      if(k){ST.sel=k.dataset.ssk;hap('tick');paint();return}
+      if(e.target.closest('[data-ssclr]')){if(!ST.sel)return;ST.sel='';hap('light');paint();return}
+      if(e.target.closest('[data-ssdone]')){
+        const was=cleanStatus(D.status);D.status=ST.sel;
+        if(ST.sel!==was&&CB.savePref)CB.savePref('status',ST.sel);
+        hap('success');DZ.preGen=(DZ.preGen||0)+1;go(DZ.stFrom||'Profile');return}
+    };
+  };
+  SCREENS.push({t:'Set status',d:'Pick one sticker to show next to your picture',spec:{m:'Pick a sticker; it shows next to your picture for your friends in the league and the friends list.',h:'A light tick for every sticker, success on Done.',s:'No sound.'},html:stHtml,play:stPlay});
+  { // the Profile page: a round button at the top right of your picture
+    const k=IDX('Profile'),ph=SCREENS[k].html;
+    SCREENS[k].html=()=>{let h=ph();const s=cleanStatus(D.status);
+      return h.replace('<div class="edit" data-edit>',`<button type="button" class="stbtn${s?' has':''}" data-setstatus aria-label="${esc(tr('Set your status'))}">${s?statusSvg(s):SMILE}</button><div class="edit" data-edit>`)};
+  }
+  host.addEventListener('click',e=>{
+    const t=SCREENS[CUR]&&SCREENS[CUR].t;
+    if(e.target.closest('[data-setstatus]')){e.stopPropagation();hap('light');DZ.openStatus('Profile');return}
+    if(t==='League'&&!D.guest){const me=e.target.closest('.lq-r.me');if(me&&R&&R.contains(me)){hap('light');DZ.openStatus('League')}}
+  },true);
+
+  /* ---------------- the league week result ---------------- */
+  const LW={d:null};
+  const MEDC={1:['#ffc533','#d99a00'],2:['#c3ccd6','#8f9daa'],3:['#e0a266','#b4743a']};
+  const medal=n=>{const c=MEDC[n];return `<svg viewBox="0 0 32 40" class="lw-md" role="img" aria-label="${n}"><path d="M9 22 5 38l7-3 4 5 4-5 7 3-4-16z" fill="${c[1]}"/><circle cx="16" cy="14" r="12" fill="${c[0]}"/><circle cx="16" cy="14" r="8.600" fill="none" stroke="${c[1]}" stroke-width="1.600" opacity=".6"/><text x="16" y="19" text-anchor="middle" font-family="Fredoka,Nunito,Arial" font-weight="800" font-size="13" fill="${c[1]}">${n}</text></svg>`};
+  DZ.leagueWeek=L=>{if(D.guest||!L||!(L.rank>0))return;LW.d=L;go('League week')};
+  const lwHtml=()=>{
+    const d=LW.d;if(!d)return `<div class="scr n nd lw" style="--pg:#0d1c1f"></div>`;
+    const from=Math.max(0,Math.min(9,d.from|0)),to=Math.max(0,Math.min(9,d.to|0)),T0=TROPHIES[from],T1=TROPHIES[to];
+    const rank=d.rank|0,first=String(D.first||'').split(' ')[0]||tr('You'),top=rank>=1&&rank<=3;
+    const face=DZ.pfRaw?DZ.pfRaw('me',D.avatar,D.picture):'';
+    const note=d.up?tr('Top 3! You move up to the {0} League.').replace('{0}',tr(T1.n)):top?tr('You needed {0} XP to move up. A little study every day gets you there!').replace('{0}',String((DZ.lgData&&DZ.lgData.minXp)||50)):tr('Finish in the top 3 this week to move up.');
+    const ttl=tr(top?'You finished #{0} last week!':'You finished #{0} last week').replace('{0}',rank);
+    const tr2=d.up?tr('You advanced to the {0} League!').replace('{0}',tr(T1.n)):tr('Compete in the {0} League again this week!').replace('{0}',tr(T0.n));
+    return `<div class="scr n nd lw${d.up?' up':''}" style="--pg:#0d1c1f"><div class="lw-fx"></div>
+<div class="lw-a"><div class="lw-tr"><img src="${T0.src}" alt="" draggable="false"></div><h1 class="lw-t">${esc(ttl)}</h1>
+<div class="lw-card"><div class="lw-r${top?' top':''}"><span class="lw-rk">${top?medal(rank):rank}</span><span class="lw-av">${face}</span><b>${esc(first)}<em>${tr('You')}</em></b><span class="lw-xp"><u>${nfm(d.xp)}</u> XP</span></div></div>
+<p class="lw-n">${esc(note)}</p><button type="button" class="lw-go" data-lwgo>${tr('CONTINUE')}</button></div>
+<div class="lw-b" style="display:none"><div class="lw-big"><img class="lw-old" src="${T0.src}" alt="" draggable="false"><img class="lw-new" src="${T1.src}" alt="" draggable="false"><i class="lw-sh"></i></div>
+<h1 class="lw-t2">${esc(tr2)}</h1><button type="button" class="lw-go" data-lwgo2>${tr('CONTINUE')}</button></div>
+<div class="lw-ld" style="display:none"><i></i><i></i><i></i></div></div>`;
+  };
+  const lwPlay=()=>{
+    const d=LW.d;if(!d)return;preloadSfx('league');
+    const rank=d.rank|0,top=rank>=1&&rank<=3,fx=$('.lw-fx',R),a=$('.lw-a',R),b=$('.lw-b',R),ld=$('.lw-ld',R);
+    A2($('.lw-tr',R),[{transform:'translateY(-70px) scale(.7)',opacity:0},{transform:'translateY(8px) scale(1.04)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:620});
+    A2($('.lw-t',R),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:420,delay:260});
+    A2($('.lw-card',R),[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:480,delay:420});
+    A2($('.lw-n',R),[{opacity:0},{opacity:1}],{duration:420,delay:760});
+    A2($('.lw-a .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:900});
+    hap('medium');
+    if(top){
+      // top 1, 2 and 3: the medal drops in with a bounce, the row lights up and confetti flies
+      const m=$('.lw-md',R),row=$('.lw-r',R);
+      setTimeout(()=>{if(!alive('League week'))return;A2(m,[{transform:'translateY(-60px) scale(.2) rotate(-40deg)',opacity:0},{transform:'translateY(6px) scale(1.4) rotate(10deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:640});
+        A2(row,[{filter:'brightness(1)'},{filter:'brightness(1.5)',offset:.4},{filter:'brightness(1)'}],{duration:700,fill:'none'});
+        confetti(fx,rank===1?46:rank===2?34:26,rank===1?['#ffd23f','#fff2a8','#ffb020','#ffffff']:null);hap('success');playSfx('league')},760);
+    }else setTimeout(()=>{if(alive('League week'))playSfx('league',.6)},500);
+    R.onclick=e=>{
+      if(e.target.closest('[data-lwgo]')){
+        hap('light');
+        A2(a,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-24px)'}],{duration:260});
+        setTimeout(()=>{if(!alive('League week'))return;a.style.display='none';b.style.display='';
+          const big=$('.lw-big',R),oldI=$('.lw-old',R),newI=$('.lw-new',R);
+          if(d.up&&!SOFT){
+            // the old trophy shrinks away and the new one grows in with a flash
+            A2(oldI,[{transform:'scale(1)',opacity:1},{transform:'scale(.5) translateY(-30px)',opacity:0}],{duration:520});
+            A2(newI,[{transform:'scale(.3) rotate(-14deg)',opacity:0,filter:'brightness(3)'},{transform:'scale(1.18) rotate(5deg)',opacity:1,filter:'brightness(1.4)',offset:.6},{transform:'none',opacity:1,filter:'brightness(1)'}],{duration:900,delay:420});
+            setTimeout(()=>{if(alive('League week')){confetti(fx,60);hap('celebrate');playSfx('league')}},700);
+          }else{newI.style.display='none';A2(oldI,[{transform:'scale(.6)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:560})}
+          A2($('.lw-t2',R),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?900:300});
+          A2($('.lw-b .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?1200:500});
+          R.onclick=e2=>{
+            if(!e2.target.closest('[data-lwgo2]'))return;hap('medium');
+            const chest=d.up&&!D.guest;
+            b.style.display='none';ld.style.display='flex';
+            if(chest){go('League');setTimeout(()=>{if(DZ.openChest)DZ.openChest('league')},420);return}
+            setTimeout(()=>{if(alive('League week'))go('League')},650);
+          };
+        },270);
+      }
+    };
+  };
+  SCREENS.push({t:'League week',d:'The result of last week in your league',spec:{m:'You finished #N last week. The top 3 move up and open a Mega chest; everyone else stays in their league.',h:'Success when a medal drops in.',s:'A short climb sound.'},html:lwHtml,play:lwPlay});
+}
+
 const api={openShop(){DZ.openShop('Study')},startFocus(){go('Focus');if(!F.running&&F.mode==='focus'&&F.left>0){start();go('Focus',true)}},navOnly,refresh,go,back,screen:()=>SCREENS[CUR]&&SCREENS[CUR].t,names:()=>SCREENS.map(s=>s.t),
   update(d){const was=D.streakPop||0;Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
   destroy(){if(DZ.undoHide)DZ.undoHide();if(DZ.stopSound)DZ.stopSound();RUN++;timers.forEach(clearTimeout);ro.disconnect();host.innerHTML='';host.classList.remove('dz')}};

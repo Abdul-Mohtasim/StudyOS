@@ -161,19 +161,20 @@ async function sync(me) {
     const ids = await groupOf(me);
     let rounds = 0;
     let cur = start;
+    let chests = 0;
     while (now >= cur + ROUND_MS && rounds < 12) {
       const sc = await scoresFor(ids, new Date(cur), new Date(cur + ROUND_MS));
       const mine = sc.get(String(me));
       const rank = rankOf(me, ids, sc);
       const up = rank <= TOP && mine.xp >= MIN_XP && tier < MAX_TIER;
       last = { from: tier, to: up ? tier + 1 : tier, rank, xp: mine.xp, up, at: cur + ROUND_MS };
-      if (up) tier += 1;
+      if (up) { tier += 1; chests += 1; }
       cur += ROUND_MS;
       rounds += 1;
     }
     if (now >= cur + ROUND_MS) cur = now; // away for months: start fresh
     // only the first request that gets here saves it, so a double tap cannot promote twice
-    const won = await Student.updateOne({ _id: me, "league.start": new Date(start) }, { $set: { "league.start": new Date(cur), "league.tier": tier, "league.last": last } });
+    const won = await Student.updateOne({ _id: me, "league.start": new Date(start) }, { $set: { "league.start": new Date(cur), "league.tier": tier, "league.last": last }, ...(chests ? { $inc: { leagueChests: chests } } : {}) });
     if (!won.modifiedCount && !won.nModified) {
       doc = await Student.findById(me).select("league").lean();
       tier = Math.min(MAX_TIER, Math.max(0, Number(doc.league && doc.league.tier) || 0));
@@ -194,15 +195,16 @@ async function view(me) {
   const sc = await scoresFor(ids, new Date(st.start), new Date(Math.min(now, end) + 1000));
   const [people, settings] = await Promise.all([
     Student.find({ _id: { $in: ids } }).select("name displayName picture gems").lean(),
-    StudentSettings.find({ student: { $in: ids } }).select("student prefs.avatar").lean(),
+    StudentSettings.find({ student: { $in: ids } }).select("student prefs.avatar prefs.status").lean(),
   ]);
   const av = new Map(settings.map((s) => [String(s.student), s.prefs && typeof s.prefs.avatar === "string" ? s.prefs.avatar.slice(0, 200) : ""]));
+  const stat = new Map(settings.map((s) => [String(s.student), s.prefs && typeof s.prefs.status === "string" && /^[a-z]{1,12}$/.test(s.prefs.status) ? s.prefs.status : ""]));
   const by = new Map(people.map((p) => [String(p._id), p]));
   const rows = ids
     .filter((i) => by.has(i))
     .map((i) => {
       const p = by.get(i), s = sc.get(i);
-      return { id: i, name: p.displayName || p.name || "Student", picture: p.picture || "", avatar: av.get(i) || "", xp: s.xp, tasks: s.tasks, subjects: s.subjects, gems: p.gems || 0, me: i === String(me), ...(i === String(me) ? { b: s.b } : {}) };
+      return { id: i, name: p.displayName || p.name || "Student", picture: p.picture || "", avatar: av.get(i) || "", status: stat.get(i) || "", xp: s.xp, tasks: s.tasks, subjects: s.subjects, gems: p.gems || 0, me: i === String(me), ...(i === String(me) ? { b: s.b } : {}) };
     })
     .sort((a, b) => b.xp - a.xp || b.tasks - a.tasks || (a.id < b.id ? -1 : 1));
   return {
@@ -216,6 +218,7 @@ async function view(me) {
     demotionXp: DEMOTION_XP,
     rules: RULES,
     last: st.last && now - st.last.at < 3 * DAY ? st.last : null,
+    size: ids.length,
     rows,
   };
 }

@@ -181,6 +181,48 @@ export function gainsOf(p) {
   ];
 }
 
+
+// The three "what you can achieve" cards, translated. `tr` is the app's translate function; every sentence is a template with {0}, {1}, {2}
+// so each language can order the words its own way. Numbers and subject names are filled in afterwards.
+export function gainTexts(p, tr = (x) => x) {
+  const fill = (tpl, ...v) => tr(tpl).replace(/\{(\d)\}/g, (_m, i) => (v[+i] === undefined ? "" : v[+i]));
+  const h = p.horizon || { days: 90, label: "3 months" };
+  const goal = p.goalMin || 60;
+  const totalMin = goal * h.days;
+  const nSub = Math.max(1, p.subjects?.length || 0);
+  const cardMin = Math.round(goal * 0.2);
+  const cards = Math.max(10, Math.round((cardMin * 4 * h.days) / 10) * 10);
+  const revisions = Math.round((totalMin * 0.8) / nSub / 120);
+  const badge = h.days >= 90 ? 90 : h.days >= 60 ? 60 : h.days >= 30 ? 30 : h.days >= 14 ? 14 : h.days >= 7 ? 7 : 3;
+  const n = p.subjects?.length || 0;
+  const names = (p.subjects || []).slice(0, 3).map((s) => tr(s)).join(", ") + (n > 3 ? "..." : "");
+  const subjLine = n ? fill(n === 1 ? "{0} subject ({1})" : "{0} subjects ({1})", n, names) : tr("every subject you add");
+  const goalWord = p.mode === "exam" ? tr(h.toExam ? "reach exam day ready" : "stay exam ready") : p.focus ? fill('move forward on "{0}"', tr(p.focus).toLowerCase()) : tr("keep learning every day");
+  const revText = revisions >= 1 ? fill(revisions === 1 ? "about {0} full revision of each" : "about {0} full revisions of each", revisions) : tr("a solid first pass through each");
+  const hrs = Math.round((totalMin / 60) * 10) / 10;
+  const hrsTxt = String(hrs).replace(/\.0$/, "");
+  const rem = p.reminder ? fill(", with a reminder at {0}", p.reminder.say) : "";
+  const dayMetric = fill(h.days === 1 ? "{0} day" : "{0} days", h.days);
+  const goalTxt = fmtMinT(goal, tr);
+  return [
+    { id: "confidence", title: tr("Study for better grades"), metric: fill(hrs === 1 ? "{0} hour" : "{0} hours", hrsTxt), detail: fill("of focused study across {0}, {1}, so you {2}.", subjLine, revText, goalWord) },
+    { id: "remember", title: tr("Remember more"), metric: fill("{0} cards", cards.toLocaleString("en-US")), detail: fill("reviewed with spaced repetition ({0} of each day). Facts you review on time are the ones you keep.", fmtMinT(cardMin, tr)) },
+    { id: "habit", title: tr("Build a daily habit"), metric: dayMetric, detail: h.days >= 3 ? fill("of {0} a day builds a streak that reaches the {1}-day badge{2}.", goalTxt, badge, rem) : fill("of {0} is the first step of your streak{1}.", goalTxt, rem) },
+  ];
+}
+// "1 h 30 min" in the chosen language
+export function fmtMinT(m, tr = (x) => x) {
+  m = Math.max(0, Math.round(m));
+  const f = (tpl, ...v) => tr(tpl).replace(/\{(\d)\}/g, (_x, i) => v[+i]);
+  if (m < 60) return f("{0} min", m);
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? f("{0} h {1} min", h, r) : f("{0} h", h);
+}
+export function fmtHoursT(minutes, tr = (x) => x) {
+  const h = Math.round((minutes / 60) * 10) / 10;
+  return tr(h === 1 ? "{0} hour" : "{0} hours").replace("{0}", String(h).replace(/\.0$/, ""));
+}
+
 // ---- what the app should switch on for this person ----
 const WANT_FEATURES = {
   "better grades": { id: "grades", text: "Log your marks in Grades, so StudyOS can point you at your weakest subject.", go: "grades" },
@@ -307,10 +349,14 @@ export const STREAK_GOALS = [
 ];
 // What the streak chest pays when the goal is completed. The bigger the goal, the better the chest.
 export const STREAK_REWARDS = {
-  3: { chest: "Bronze", gems: 30, freeze: 0, doubleMin: 0, xp: null, text: "30 gems" },
-  7: { chest: "Silver", gems: 60, freeze: 1, doubleMin: 0, xp: { mult: 2, minutes: 15 }, text: "60 gems, 1 Streak Freeze, double XP for 15 min" },
-  14: { chest: "Gold", gems: 120, freeze: 1, doubleMin: 60, xp: { mult: 2, minutes: 30 }, text: "120 gems, 1 Streak Freeze, Double Gems 1 h, double XP 30 min" },
-  30: { chest: "Royal", gems: 300, freeze: 2, doubleMin: 180, xp: { mult: 3, minutes: 45 }, text: "300 gems, 2 Streak Freezes, Double Gems 3 h, triple XP 45 min" },
+  3: { chest: "Rare", tier: "rare", text: "A Rare chest with a surprise prize" },
+  7: { chest: "Rare", tier: "rare", text: "A bigger Rare chest with a surprise prize" },
+  14: { chest: "Mega", tier: "mega", text: "A Mega chest: gems, XP boosts, themes or widgets" },
+  30: { chest: "Mega", tier: "mega", text: "A big Mega chest: gems, XP boosts, themes or widgets" },
+  60: { chest: "Mega", tier: "mega", text: "A big Mega chest: gems, XP boosts, themes or widgets" },
+  100: { chest: "Mega", tier: "mega", text: "A huge Mega chest: gems, XP boosts, themes or widgets" },
+  180: { chest: "Mega", tier: "mega", text: "A huge Mega chest: gems, XP boosts, themes or widgets" },
+  365: { chest: "Mega", tier: "mega", text: "The biggest Mega chest: gems, XP boosts, themes or widgets" },
 };
 export const STREAK_LADDER = [3, 7, 14, 30, 60, 100, 180, 365];
 const sigmoid = (x) => 1 / (1 + Math.exp(-x));
@@ -339,14 +385,15 @@ export function recommendStreak(p = {}, perf = {}, now = new Date()) {
   let best = 7;
   Object.keys(scores).forEach((d) => { if (scores[d] > scores[best]) best = +d; });
   const top = parts.slice().sort((a, b) => b[1] - a[1])[0];
-  const why = {
-    "daily goal": `${fmtMin(goal)} a day is easy to keep up, so ${best} days is realistic.`,
-    "exam score": `Your exam score shows a strong start, so ${best} days is a good stretch.`,
-    "upcoming exam": `Your exam is close, so a steady ${best}-day run pays off most.`,
-    "wanting a study habit": `You want a daily habit, so ${best} days builds it without burning out.`,
-    "number of subjects": `${best} days fits your workload.`,
-  }[top[0]];
-  return { days: best, scores, chance: Math.round(daily * 100), reason: why };
+  const WHY = {
+    "daily goal": "{0} a day is easy to keep up, so {1} days is realistic.",
+    "exam score": "Your exam score shows a strong start, so {1} days is a good stretch.",
+    "upcoming exam": "Your exam is close, so a steady {1}-day run pays off most.",
+    "wanting a study habit": "You want a daily habit, so {1} days builds it without burning out.",
+    "number of subjects": "{1} days fits your workload.",
+  };
+  const why = WHY[top[0]].replace("{0}", fmtMin(goal)).replace("{1}", best);
+  return { days: best, scores, chance: Math.round(daily * 100), reason: why, reasonTpl: WHY[top[0]], goal };
 }
 const SG_KEY = "studyos_streak_goal";
 export function loadStreakGoal() { const g = read(SG_KEY); return g && STREAK_LADDER.includes(g.days) ? g : null; }

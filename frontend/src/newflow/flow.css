@@ -958,3 +958,7 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .sdp .sc-lick{position:absolute;top:-13px;height:25px;pointer-events:none;z-index:2;will-change:transform,opacity}
 
 .nuf .sdp .sc-lick svg{width:60%;height:100%;display:block}
+/* v153 */
+.nuf .v2tn{font:800 14px/1.4 var(--body);color:#ebe8ea}
+.nuf .v2tp{margin-top:4px;font:600 13.5px/1.4 var(--body);color:#cfd2d6}
+.nuf .v2sl2 li em{font-weight:700}

@@ -26,7 +26,10 @@ function cleanPrefs(input) {
   for (const key of keys) {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(key)) return { error: `Invalid preference name: ${key}.` };
     const v = input[key];
-    if (key === "subjects") {
+    if (key === "status") {
+      if (typeof v !== "string" || !/^[a-z]{0,12}$/.test(v)) return { error: "Invalid status." };
+      out.status = v;
+    } else if (key === "subjects") {
       if (!Array.isArray(v) || v.length > 40) return { error: "subjects must be a list of up to 40." };
       const list = [];
       for (const item of v) {

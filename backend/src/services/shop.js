@@ -72,6 +72,7 @@ function view(doc) {
   const owned = Array.isArray(doc.shopOwned) ? doc.shopOwned.filter((key) => isItem(key) && ITEMS[key].kind === "unlock") : [];
   return {
     gems: doc.gems || 0,
+    leagueChests: doc.leagueChests || 0,
     freezes: doc.shopFreezes || 0,
     doubleUntil: until > Date.now() ? until : 0,
     protectedDays: Array.isArray(doc.protectedDays) ? doc.protectedDays : [],
@@ -89,7 +90,7 @@ function view(doc) {
   };
 }
 
-const FIELDS = "gems shopFreezes doubleGemsUntil protectedDays shopOwned chestAt xpBoosts streakChestAt createdAt";
+const FIELDS = "gems shopFreezes doubleGemsUntil protectedDays shopOwned chestAt xpBoosts streakChestAt createdAt leagueChests";
 
 async function state(studentId) {
   const doc = await Student.findById(studentId).select(FIELDS).lean();
@@ -236,22 +237,57 @@ const CHEST_COOLDOWN_MS = 10 * 3600 * 1000;
 const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 
-// ---- Streak chests: paid when a streak goal (3, 7, 14, 30 ... days) is completed ----
-// The reward grows with the goal. A chest of each size can be opened once per streak run: after an opening the same
-// chest is locked for `days` days, and a new account cannot open a chest for a streak longer than the account is old.
-const STREAK_CHEST = {
-  3: { name: "Bronze", gems: 30, freeze: 0, doubleMin: 0, xp: null },
-  7: { name: "Silver", gems: 60, freeze: 1, doubleMin: 0, xp: { mult: 2, minutes: 15 } },
-  14: { name: "Gold", gems: 120, freeze: 1, doubleMin: 60, xp: { mult: 2, minutes: 30 } },
-  30: { name: "Royal", gems: 300, freeze: 2, doubleMin: 180, xp: { mult: 3, minutes: 45 } },
-  60: { name: "Royal", gems: 500, freeze: 2, doubleMin: 240, xp: { mult: 3, minutes: 60 } },
-  100: { name: "Legend", gems: 900, freeze: 2, doubleMin: 360, xp: { mult: 3, minutes: 90 } },
-  180: { name: "Legend", gems: 1500, freeze: 2, doubleMin: 480, xp: { mult: 3, minutes: 120 } },
-  365: { name: "Legend", gems: 3000, freeze: 2, doubleMin: 720, xp: { mult: 3, minutes: 180 } },
+// ---- Rare and Mega chests ----
+// A Rare chest (blue) or a Mega chest (orange) holds ONE prize that the server draws at random, so two chests are never alike.
+//   Rare: gems, an XP boost (x1.5), a Streak Freeze or Double Gems.
+//   Mega: a lot of gems, a bigger XP boost (x2 or x3), a premium unlock (a theme, the Widget Pack, Focus Plus ...), a Streak Freeze or Double Gems.
+// A prize that would be useless right now (a freeze when you hold two, a premium item you already own) is swapped for gems.
+const POOLS = {
+  rare: { w: { gems: 40, xp: 30, freeze: 12, double: 18 }, gems: [30, 80], xp: [[1.5, 10, 20]], dbl: [1, 2] },
+  mega: { w: { gems: 24, xp: 22, unlock: 30, freeze: 8, double: 16 }, gems: [150, 400], xp: [[2, 20, 40], [3, 20, 45]], dbl: [3, 6] },
 };
+// Streak goal chests: a bigger goal gives a better chest and a bigger prize.
+const STREAK_TIER = { 3: ["rare", 1], 7: ["rare", 1.6], 14: ["mega", 1], 30: ["mega", 1.6], 60: ["mega", 2.2], 100: ["mega", 3], 180: ["mega", 4], 365: ["mega", 6] };
+const ucount = (doc) => (Array.isArray(doc.shopOwned) ? doc.shopOwned : []);
+
+function drawPrize(tier, doc, scale, now) {
+  const P = POOLS[tier] || POOLS.rare;
+  const w = { ...P.w };
+  const canFreeze = (doc.shopFreezes || 0) < 2;
+  const boosting = doc.doubleGemsUntil && new Date(doc.doubleGemsUntil).getTime() > now;
+  const own = new Set(ucount(doc));
+  const pool = Object.keys(ITEMS).filter((k) => ITEMS[k].kind === "unlock" && ITEMS[k].live && !own.has(k));
+  if (!canFreeze) { w.gems += w.freeze; w.freeze = 0; }
+  if (boosting) { w.gems += w.double; w.double = 0; }
+  if (w.unlock !== undefined && !pool.length) { w.gems += w.unlock; w.unlock = 0; }
+  const keys = Object.keys(w);
+  let roll = Math.random() * keys.reduce((a, k) => a + w[k], 0), prize = "gems";
+  for (const k of keys) { if (roll < w[k]) { prize = k; break; } roll -= w[k]; }
+  const r = { kind: prize, tier, gems: 0, freeze: 0, doubleMin: 0, mult: 0, minutes: 0, item: "" };
+  const upd = {};
+  if (prize === "gems") { r.gems = Math.round(rand(P.gems[0], P.gems[1]) * scale / 5) * 5; upd.$inc = { gems: r.gems }; }
+  else if (prize === "freeze") { r.freeze = 1; upd.$inc = { shopFreezes: 1 }; }
+  else if (prize === "double") { const h = rand(P.dbl[0], P.dbl[1]); r.doubleMin = h * 60; const cur = doc.doubleGemsUntil ? new Date(doc.doubleGemsUntil).getTime() : 0; upd.$set = { doubleGemsUntil: new Date(Math.max(now, cur) + h * 3600000) }; }
+  else if (prize === "unlock") { r.item = pickOf(pool); upd.$addToSet = { shopOwned: r.item }; }
+  else {
+    const [mult, lo, hi] = pickOf(P.xp);
+    r.mult = mult; r.minutes = Math.round(rand(lo, hi) / 5) * 5 || lo;
+    const keep = (Array.isArray(doc.xpBoosts) ? doc.xpBoosts : []).filter((b) => b && b.until && new Date(b.until).getTime() > now - 8 * 86400000);
+    keep.push({ from: new Date(now), until: new Date(now + r.minutes * 60000), mult });
+    upd.$set = { xpBoosts: keep.slice(-12) };
+  }
+  return { reward: r, update: upd };
+}
+
+async function payChest(studentId, doc, tier, scale) {
+  const { reward, update } = drawPrize(tier, doc, scale, Date.now());
+  const done = await Student.findOneAndUpdate({ _id: studentId }, update, { new: true }).select(FIELDS).lean();
+  forgetStudent(studentId);
+  return { ok: true, reward, state: view(done) };
+}
 
 async function openStreakChest(studentId, days) {
-  const def = STREAK_CHEST[days];
+  const def = STREAK_TIER[days];
   if (!def) return { ok: false, status: 400, message: "Unknown chest." };
   const now = Date.now(), DAY = 24 * 3600 * 1000;
   const doc = await Student.findById(studentId).select(FIELDS).lean();
@@ -266,33 +302,23 @@ async function openStreakChest(studentId, days) {
     { new: true }
   ).select("_id").lean();
   if (!claimed) return { ok: false, status: 409, message: "You already opened this streak chest.", state: await state(studentId) };
-  const reward = { kind: "bundle", chest: def.name, gems: def.gems, freeze: 0, doubleMin: 0, mult: 0, minutes: 0 };
-  const update = { $inc: { gems: def.gems } };
-  const room = Math.max(0, 2 - (doc.shopFreezes || 0));
-  reward.freeze = Math.min(def.freeze, room);
-  if (reward.freeze) update.$inc.shopFreezes = reward.freeze;
-  const set = {};
-  if (def.doubleMin) {
-    const cur = doc.doubleGemsUntil ? new Date(doc.doubleGemsUntil).getTime() : 0;
-    set.doubleGemsUntil = new Date(Math.max(now, cur) + def.doubleMin * 60000);
-    reward.doubleMin = def.doubleMin;
-  }
-  if (def.xp) {
-    const keep = (Array.isArray(doc.xpBoosts) ? doc.xpBoosts : []).filter((b) => b && b.until && new Date(b.until).getTime() > now - 8 * DAY);
-    keep.push({ from: new Date(now), until: new Date(now + def.xp.minutes * 60000), mult: def.xp.mult });
-    set.xpBoosts = keep.slice(-12);
-    reward.mult = def.xp.mult;
-    reward.minutes = def.xp.minutes;
-  }
-  if (Object.keys(set).length) update.$set = set;
-  const done = await Student.findOneAndUpdate({ _id: studentId }, update, { new: true }).select(FIELDS).lean();
-  forgetStudent(studentId);
-  return { ok: true, reward, state: view(done) };
+  return payChest(studentId, doc, def[0], def[1]);
+}
+
+// A Mega chest for finishing a weekly league round in the top 3. The league service adds one to `leagueChests`; opening takes one away.
+async function openLeagueChest(studentId) {
+  const doc = await Student.findById(studentId).select(FIELDS).lean();
+  if (!doc) return { ok: false, status: 404, message: "Account not found." };
+  if (!(doc.leagueChests > 0)) return { ok: false, status: 409, message: "You have no league chest to open.", state: view(doc) };
+  const took = await Student.findOneAndUpdate({ _id: studentId, leagueChests: { $gt: 0 } }, { $inc: { leagueChests: -1 } }, { new: true }).select("_id").lean();
+  if (!took) return { ok: false, status: 409, message: "This chest was just opened.", state: await state(studentId) };
+  return payChest(studentId, doc, "mega", 1);
 }
 
 async function openChest(studentId, kind) {
   const sm = /^streak(\d{1,3})$/.exec(String(kind || ""));
   if (sm) return openStreakChest(studentId, Number(sm[1]));
+  if (kind === "league") return openLeagueChest(studentId);
   if (kind !== "early" && kind !== "night") return { ok: false, status: 400, message: "Unknown chest." };
   const def = CHEST[kind];
   const now = Date.now();

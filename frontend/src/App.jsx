@@ -2474,6 +2474,8 @@ useEffect(() => {
   function shopFrom(data, prev) {
     return {
       freezes: Math.max(0, Number(data.freezes) || 0),
+      // Mega chests won in the weekly league and not opened yet.
+      leagueChests: data.leagueChests !== undefined ? Math.max(0, Number(data.leagueChests) || 0) : prev?.leagueChests || 0,
       doubleUntil: Number(data.doubleUntil) || 0,
       protectedDays: Array.isArray(data.protectedDays) ? data.protectedDays : [],
       // Premium items this account has bought (for example "sound"). An older server sends none.
@@ -4861,6 +4863,8 @@ async function undoDeleteTask() {
       palette: activePalette,
       showcase: typeof accountPrefs.showcase === "string" ? accountPrefs.showcase : "",
       avatar: typeof accountPrefs.avatar === "string" ? accountPrefs.avatar : useCache ? PCACHE.avatar || "" : "",
+      // The small sticker next to your picture (see design/status.js).
+      status: typeof accountPrefs.status === "string" ? accountPrefs.status : "",
       picture: typeof student?.picture === "string" && student.picture ? student.picture : useCache ? PCACHE.picture || "" : "",
       inviteUrl: INVITE_URL,
       supportEmail: (import.meta.env.VITE_SUPPORT_EMAIL || "").trim(),
@@ -4939,7 +4943,7 @@ async function undoDeleteTask() {
           dueDate: t.dueDate ? String(t.dueDate).slice(0, 10) : "",
         };
       }),
-      friends: (social?.friends || []).map((u) => ({ id: u.id, name: u.name, gems: u.gems || 0, picture: u.picture || "", streak: u.streak || 0, today: typeof u.today === "boolean" ? u.today : undefined, avatar: typeof u.avatar === "string" ? u.avatar : "" })),
+      friends: (social?.friends || []).map((u) => ({ id: u.id, name: u.name, gems: u.gems || 0, picture: u.picture || "", streak: u.streak || 0, today: typeof u.today === "boolean" ? u.today : undefined, avatar: typeof u.avatar === "string" ? u.avatar : "", status: typeof u.status === "string" ? u.status : "" })),
       incoming: (social?.incoming || []).map((u) => ({ id: u.id, name: u.name, picture: u.picture || "", avatar: typeof u.avatar === "string" ? u.avatar : "" })),
       // People you asked to follow who have not accepted yet (they count in Following, not in Followers).
       outgoing: (social?.outgoing || []).map((u) => u.id),

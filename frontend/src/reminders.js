@@ -4,6 +4,7 @@
 //  * Browser: Notification API while the app/tab is open (a browser cannot wake itself up).
 //    A 1-second clock checks the real time, so background-tab timer throttling cannot delay it.
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { translate as trI } from "./i18n";
 import {
   makePicker, DAILY_POOL, STREAK_POOL, NAG_TIERS, NAG_STREAK_POOL, NAG_FINAL_POOL,
   NAG_FINAL_NO_STREAK_POOL, TEST_POOL, customBody,
@@ -241,18 +242,19 @@ function buildPlan(prefs, { streak, studiedToday }) {
     const t = parseTime(prefs.lead.time, [18, 0]);
     const mins = (Array.isArray(prefs.lead.mins) ? prefs.lead.mins : [30, 25, 20, 15, 10, 5]).map(Number).filter((m) => m > 0 && m <= 180).slice(0, 8);
     const goal = Number(prefs.lead.goalMin) || 0;
-    const goalText = goal ? ` Today's goal: ${goal >= 60 && goal % 60 === 0 ? goal / 60 + " h" : goal + " min"}.` : "";
-    const line = (m) => (m >= 30 ? `Your study time starts in ${m} minutes. Wrap up what you are doing and get your books ready.`
-      : m >= 20 ? `${m} minutes to go. Find a quiet spot and keep your phone away.`
-      : m >= 15 ? `${m} minutes to go. Open your notes and pick what to start with.`
-      : m >= 10 ? `Only ${m} minutes left. Water, notes, phone on silent.`
-      : `${m} minutes! Your study session is about to begin.`);
+    const fm = (n) => (n >= 60 && n % 60 === 0 ? trI("{0} h").replace("{0}", n / 60) : trI("{0} min").replace("{0}", n));
+    const goalText = goal ? " " + trI("Today's goal: {0}.").replace("{0}", fm(goal)) : "";
+    const line = (m) => trI(m >= 30 ? "Your study time starts in {0} minutes. Wrap up what you are doing and get your books ready."
+      : m >= 20 ? "{0} minutes to go. Find a quiet spot and keep your phone away."
+      : m >= 15 ? "{0} minutes to go. Open your notes and pick what to start with."
+      : m >= 10 ? "Only {0} minutes left. Water, notes, phone on silent."
+      : "{0} minutes! Your study session is about to begin.").replace("{0}", m);
     mins.forEach((m, k) => {
       for (let i = 0; i < DAYS_AHEAD; i += 1) {
         if (i === 0 && studiedToday) continue;
         const base = atTime(i, t);
         const at = new Date(base.getTime() - m * 60000);
-        push(LEAD_ID + k * 20 + i, at, `Study time in ${m} minutes`, line(m) + (m === mins[mins.length - 1] || m <= 10 ? goalText : ""));
+        push(LEAD_ID + k * 20 + i, at, trI("Study time in {0} minutes").replace("{0}", m), line(m) + (m === mins[mins.length - 1] || m <= 10 ? goalText : ""));
       }
     });
   }

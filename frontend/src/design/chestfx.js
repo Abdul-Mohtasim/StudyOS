@@ -1,24 +1,56 @@
-/* The chest opening, copied from the reference video: a purple page with the chest and "Tap to open!", the lid pops up with a
-   burst of sparkles and light, the page goes dark, the prize pops in, lavender bubbles flood the screen and the prize page
-   (with bubbles that rise, pop and come back) takes over. Every pop and every new bubble has a small haptic tap.
+/* The chest opening, copied from the reference videos.
+   Three kinds of chest page: a purple one (Early Bird / Night Owl), a blue RARE one and an orange MEGA one.
+   - The chest shakes all the time with a steady hard buzz; knock on it 3 times (tap anywhere) and it opens.
+   - Every knock is stronger than the one before. The prize is only asked from the server on the third knock, so nothing is lost
+     if the player leaves before opening.
+   - Opening: the lid pops, light and sparkles, the page goes dark, the prize pops in, bubbles flood the screen and the prize page
+     (with bubbles that rise, pop and come back) takes over. Every pop and every new bubble has a small haptic tap.
 
-   const fx = createChestFx({ host, hap, call, icons, done });
-   fx.open('early' | 'night')
+   const fx = createChestFx({ host, hap, esc, call, icons, toast, setBack, opened, failed, done });
+   fx.open('early' | 'night' | 'rare' | 'mega' | 'league' | 'streak7' ...)
 
    call(kind)  -> Promise<{ ok, reward, message }>   (the server decides the prize)
    icons()     -> { gem, freeze } svg strings
    done()      -> called when the player taps CONTINUE */
 import lidUrl from './assets/chest_lid.png';
 import baseUrl from './assets/chest_base.png';
+import lidRare from './assets/chest_lid_rare.png';
+import baseRare from './assets/chest_base_rare.png';
+import lidMega from './assets/chest_lid_mega.png';
+import baseMega from './assets/chest_base_mega.png';
 import potionUrl from './assets/potion.png';
 import { playSfx, preloadSfx } from './sfx.js';
+import { translate as tr } from '../i18n';
 
 const STAR = '<svg viewBox="-1 -1 2 2" aria-hidden="true"><path d="M0 -1Q.09 -.09 1 0Q.09 .09 0 1Q-.09 .09 -1 0Q-.09 -.09 0 -1Z" fill="currentColor"/></svg>';
 const BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.6 5.2 13.1c-.5.6-.1 1.5.7 1.5h4.2l-1.3 6.2c-.2.8.8 1.2 1.3.6l8.6-10.6c.5-.6.1-1.5-.7-1.5h-4.2l1.2-5.7c.2-.8-.8-1.2-1.4-.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const calmMode = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const LABEL = { early: 'EARLY BIRD', night: 'NIGHT OWL' };
+const LABEL = { early: 'EARLY BIRD', night: 'NIGHT OWL', rare: 'RARE', mega: 'MEGA' };
+const ART = { plain: [lidUrl, baseUrl], rare: [lidRare, baseRare], mega: [lidMega, baseMega] };
+const tierOf = (k) => {
+  if (k === 'rare' || k === 'mega') return k;
+  if (k === 'league') return 'mega';
+  const m = /^streak(\d+)$/.exec(k || '');
+  if (m) return +m[1] >= 14 ? 'mega' : 'rare';
+  return 'plain';
+};
+const ITEM_NAME = {
+  sound: 'Focus Soundscapes', focusplus: 'Focus Plus', report: 'Weekly Report Plus', exam: 'Exam Mode Pro', widgets: 'Widget Pack',
+  badges: 'Badge Showcase', frames: 'Avatar Frames', theme_ocean: 'Ocean theme', theme_forest: 'Forest theme', theme_sunset: 'Sunset theme', theme_mono: 'Mono theme',
+};
+const THEME_COL = { theme_ocean: ['#0e3a5c', '#2b8cc9', '#8fd3ff'], theme_forest: ['#10311f', '#2f9a5b', '#a6e3b8'], theme_sunset: ['#4a1c2e', '#e8643a', '#ffc27a'], theme_mono: ['#15181b', '#6b7782', '#e6e9ec'] };
+
+/* ---- prize art (vector) ---- */
+const TUBE = '<svg viewBox="0 0 120 220" aria-hidden="true"><rect x="38" y="8" width="44" height="16" rx="6" fill="#ece3f7"/><path d="M44 24h32v146a16 16 0 0 1-16 16h0a16 16 0 0 1-16-16z" fill="#d9c8ef" opacity=".55"/><path d="M44 96h32v74a16 16 0 0 1-16 16h0a16 16 0 0 1-16-16z" fill="#b480e6"/><circle cx="56" cy="130" r="6" fill="#8e55c9"/><circle cx="66" cy="156" r="4" fill="#8e55c9"/><circle cx="60" cy="52" r="5" fill="#ece3f7" opacity=".8"/><path d="M50 30v110" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>';
+const GEMPILE = '<svg viewBox="0 0 220 170" aria-hidden="true"><defs><linearGradient id="gpA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fd2ff"/><stop offset="1" stop-color="#1c7fe0"/></linearGradient></defs>' +
+  '<ellipse cx="110" cy="158" rx="96" ry="10" fill="#000" opacity=".25"/>' +
+  [[110, 38, 1], [74, 62, .9], [146, 62, .9], [44, 96, .85], [110, 84, 1.05], [176, 96, .85], [76, 116, .95], [144, 116, .95], [30, 134, .75], [110, 132, 1], [190, 134, .75], [62, 146, .7], [160, 146, .7]]
+    .map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-22 -8L-10 -22H10L22 -8L0 22Z" fill="url(#gpA)"/><path d="M-22 -8H22L0 22Z" fill="#1c7fe0" opacity=".55"/><path d="M-10 -22L-4 -8L-22 -8Z" fill="#a8e6ff"/><path d="M10 -22L4 -8L22 -8Z" fill="#46b4f4"/></g>`).join('') + '</svg>';
+const WIDGETIC = '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="22" width="100" height="76" rx="20" fill="#2a2f52"/><rect x="10" y="22" width="100" height="76" rx="20" fill="none" stroke="#c9b8ff" stroke-width="3"/><path d="M42 40c2 8 14 12 14 26a14 14 0 0 1-28 0c0-6 4-10 6-13 1 3 3 5 5 5-1-7 0-13 3-18z" fill="#ff8a1c"/><rect x="64" y="42" width="34" height="8" rx="4" fill="#c9b8ff"/><rect x="64" y="58" width="26" height="8" rx="4" fill="#8f7ae8"/><rect x="64" y="74" width="30" height="8" rx="4" fill="#c9b8ff" opacity=".6"/></svg>';
+const STARIC = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8l15 33 36 4-27 24 8 36-32-19-32 19 8-36L9 45l36-4z" fill="#ffc83a" stroke="#e5a21c" stroke-width="4" stroke-linejoin="round"/></svg>';
+const themeIc = (k) => { const c = THEME_COL[k] || ['#2a2f52', '#8f7ae8', '#fff']; return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="${c[0]}" stroke="#fff" stroke-opacity=".6" stroke-width="4"/><path d="M60 8a52 52 0 0 1 0 104z" fill="${c[1]}"/><circle cx="60" cy="60" r="22" fill="${c[2]}"/></svg>`; };
 
 export function createChestFx(env) {
   const { host, hap, esc } = env;
@@ -48,6 +80,21 @@ export function createChestFx(env) {
     });
     for (let i = 0; i < 6; i++) petal(box, rnd(-10, 108), rnd(-4, 100));
   };
+  // sparkles and little white petals that fly off the chest every time it is knocked (and all the time while it shakes)
+  const spray = (box, n) => {
+    for (let i = 0; i < n; i++) {
+      const isP = i % 3 === 0;
+      const el = isP ? document.createElement('i') : sparkle(box, 50, 52, rnd(8, 20));
+      if (isP) { el.className = 'cx-pt up'; el.style.cssText = `left:50%;top:52%;--r:${Math.round(rnd(-60, 60))}deg`; box.appendChild(el); }
+      const a = rnd(-Math.PI * .95, -Math.PI * .05), r = rnd(70, 190);
+      const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+      el.animate([
+        { transform: `translate(-50%,-50%) rotate(var(--r,0deg)) scale(.2)`, opacity: 0 },
+        { opacity: 1, offset: .2 },
+        { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(calc(var(--r,0deg) * 2)) scale(1)`, opacity: 0 },
+      ], { duration: rnd(700, 1200), easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => el.remove();
+    }
+  };
   const burst = (box, n, big) => {
     for (let i = 0; i < n; i++) {
       const sz = big && i < 2 ? rnd(34, 48) : rnd(10, 26);
@@ -74,22 +121,26 @@ export function createChestFx(env) {
   };
 
   /* ---- the prize page ---- */
-  const prizeOf = (rw, icons) => {
+  // A sentence is translated as a whole, then the number in it is highlighted in yellow.
+  const sent = (en, n) => { const out = tr(en.replace('{n}', n)); return out.replace(String(n), `<em>${n}</em>`); };
+  const prizeOf = (rw, icons, tier) => {
     const k = rw && rw.kind;
     if (k === 'xp') {
-      const word = rw.mult >= 3 ? 'triple' : 'double';
-      return { img: `<img src="${potionUrl}" alt="" draggable="false" decoding="async">`, big: 'x' + (rw.mult || 2), a: `XP Boost activated! Earn ${word} XP for the next`, b: `${rw.minutes} minutes.` };
+      const m = rw.mult || 2, min = rw.minutes || 10;
+      const art = tier === 'rare' || m === 1.5 ? TUBE : `<img src="${potionUrl}" alt="" draggable="false" decoding="async">`;
+      const en = m >= 3 ? 'XP Boost activated! Earn triple XP for the next {n} minutes.' : m >= 2 ? 'XP Boost activated! Earn double XP for the next {n} minutes.' : 'Good job! Earn extra XP for the next {n} minutes.';
+      return { img: art, big: 'x' + m, html: sent(en, min), btn: 'CONTINUE' };
     }
-    if (k === 'bundle') {
-      const bits = [];
-      if (rw.freeze) bits.push(rw.freeze + ' Streak Freeze' + (rw.freeze > 1 ? 's' : ''));
-      if (rw.doubleMin) bits.push('Double Gems ' + Math.round(rw.doubleMin / 60) + ' h');
-      if (rw.mult) bits.push('x' + rw.mult + ' XP ' + rw.minutes + ' min');
-      return { img: icons.gem, big: '+' + (rw.gems || 0), a: 'Streak goal complete! You also got', b: bits.length ? bits.join(', ') + '.' : 'Keep the streak going!' };
+    if (k === 'unlock') {
+      const it = rw.item, nm = tr(ITEM_NAME[it] || 'a new item');
+      const art = /^theme_/.test(it) ? themeIc(it) : it === 'widgets' ? WIDGETIC : STARIC;
+      const isTheme = /^theme_/.test(it);
+      return { img: art, big: tr('NEW'), html: tr(isTheme ? 'You unlocked the {n}! Find it in your theme settings.' : 'You unlocked {n}! It is yours to keep.').replace('{n}', `<em>${esc(nm)}</em>`), btn: 'CONTINUE' };
     }
-    if (k === 'freeze') return { img: icons.freeze, big: 'x1', a: 'Streak Freeze added. Your streak is safer now.', b: '' };
-    if (k === 'double') return { img: icons.gem, big: 'x2', a: 'Double Gems is on for the next', b: `${Math.round((rw.doubleMin || 60) / 60)} ${(rw.doubleMin || 60) >= 120 ? 'hours.' : 'hour.'}` };
-    return { img: icons.gem, big: '+' + (rw && rw.gems || 0), a: 'You found gems in the chest! Spend them in the Gem Shop.', b: '' };
+    if (k === 'freeze') return { img: icons.freeze, big: 'x1', html: tr('Streak Freeze added. Your streak is safer now.'), btn: 'CONTINUE' };
+    if (k === 'double') { const h = Math.round((rw.doubleMin || 60) / 60); return { img: icons.gem, big: 'x2', html: sent(h === 1 ? 'Double Gems is on for the next {n} hour.' : 'Double Gems is on for the next {n} hours.', h), btn: 'CONTINUE' }; }
+    const g = (rw && rw.gems) || 0;
+    return { img: GEMPILE, big: '', html: sent('You earned {n} gems! Great work sticking with it.', g), btn: 'I CAN DO IT', dark: true };
   };
 
   /* ---- bubbles on the prize page: they rise, pop, and new ones appear (a tiny haptic for each) ---- */
@@ -143,70 +194,107 @@ export function createChestFx(env) {
     if (busy) return;
     busy = true;
     const calm = calmMode();
+    const tier = tierOf(kind);
+    const [lidSrc, baseSrc] = ART[tier];
+    const title = LABEL[kind] || LABEL[tier] || (tier === 'plain' ? 'CHEST' : '');
     const ov = document.createElement('div');
-    ov.className = 'cx ' + kind;
+    ov.className = 'cx ' + tier + ' ' + (/^[a-z]+$/.test(kind) ? kind : '');
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-label', 'Chest');
     ov.innerHTML = `<div class="cx-bg"></div><div class="cx-dk"></div><div class="cx-fin"><div class="cx-fb"></div></div>
-<div class="cx-lab">${esc(LABEL[kind] || (/^streak\d+$/.test(kind) ? ((env.streakName && env.streakName(kind)) || 'STREAK') + ' CHEST' : 'CHEST'))}</div>
+<div class="cx-lab">${esc(tr(title))}</div>
 <div class="cx-st"><div class="cx-glow"></div><div class="cx-cone"></div><i class="cx-sh"></i>
-<div class="cx-ch"><i class="cx-in"></i><img class="cx-base" src="${baseUrl}" alt="" draggable="false" decoding="async"><img class="cx-lid" src="${lidUrl}" alt="" draggable="false" decoding="async"></div>
+<div class="cx-ch shake"><i class="cx-in"></i><img class="cx-base" src="${baseSrc}" alt="" draggable="false" decoding="async"><img class="cx-lid" src="${lidSrc}" alt="" draggable="false" decoding="async"></div>
 <div class="cx-fx"></div></div>
-<div class="cx-tap">Tap to open!</div>
+<div class="cx-tap">${esc(tr('Tap to open!'))}</div>
+<div class="cx-pips" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="cx-wipe"></div><div class="cx-pot"></div>
 <div class="cx-rw"><b class="cx-big"></b><p class="cx-cap"></p></div>
-<button class="cx-go" type="button">CONTINUE</button>`;
+<button class="cx-go" type="button">${esc(tr('CONTINUE'))}</button>`;
     host.appendChild(ov);
     const q = (s) => ov.querySelector(s);
     const st = q('.cx-st'), ch = q('.cx-ch'), lid = q('.cx-lid'), inn = q('.cx-in'), fx = q('.cx-fx'), glow = q('.cx-glow'), cone = q('.cx-cone');
-    const dk = q('.cx-dk'), fin = q('.cx-fin'), pot = q('.cx-pot'), wipe = q('.cx-wipe'), big = q('.cx-big'), cap = q('.cx-cap'), go = q('.cx-go');
+    const dk = q('.cx-dk'), fin = q('.cx-fin'), pot = q('.cx-pot'), wipe = q('.cx-wipe'), big = q('.cx-big'), cap = q('.cx-cap'), go = q('.cx-go'), tapEl = q('.cx-tap');
+    const pips = [...ov.querySelectorAll('.cx-pips i')];
     idleFx(fx);
     preloadSfx('chest');
     requestAnimationFrame(() => ov.classList.add('on'));
     hap('light');
-    // the server decides the prize while the player looks at the chest
-    const pending = Promise.resolve().then(() => env.call(kind)).catch(() => ({ ok: false, message: 'Could not open the chest. Try again.' }));
-    let result = null;
-    pending.then((r) => { result = r; if (!r || !r.ok) { /* shown when the player taps */ } });
-    const idle = ch.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-2.4%)' }, { transform: 'translateY(0)' }], { duration: 2600, iterations: Infinity, easing: 'ease-in-out' });
-    const stop = { fn: null };
+
+    // the chest never stops shaking and the phone keeps buzzing until it is open; every knock makes both stronger
+    let knocks = 0, buzz = null, spr = null;
+    const buzzFn = () => { hap(knocks >= 2 ? 'buzz' : knocks === 1 ? 'heavy' : 'medium'); };
+    const startLoops = () => {
+      buzz = setInterval(buzzFn, 170);
+      spr = setInterval(() => spray(fx, knocks + 1), 900);
+    };
+    const stopLoops = () => { clearInterval(buzz); clearInterval(spr); buzz = spr = null; };
+    if (!calm) startLoops();
+    let stop = { fn: null };
+    let finished = false;
     const close = () => {
+      stopLoops();
       if (stop.fn) { stop.fn(); stop.fn = null; }
       ov.classList.remove('on');
       setTimeout(() => { ov.remove(); busy = false; }, 280);
       env.setBack && env.setBack(null);
       env.done && env.done();
     };
-    env.setBack && env.setBack(() => { if (ov.classList.contains('fin') && go.onclick) go.onclick(); return true; });
-    // wait for a tap
-    await new Promise((res) => { const f = (e) => { e.stopPropagation(); ov.removeEventListener('click', f); res(); }; ov.addEventListener('click', f); });
+    // leaving before the third knock costs nothing: the prize has not been asked for yet
+    env.setBack && env.setBack(() => { if (ov.classList.contains('fin') && go.onclick) go.onclick(); else if (!finished && !ov.classList.contains('go')) close(); return true; });
+
+    const msgs = ['Tap to open!', 'Keep knocking!', 'One more knock!'];
+    // wait for 3 knocks anywhere on the page
+    await new Promise((res) => {
+      const f = (e) => {
+        e.stopPropagation();
+        knocks++;
+        ch.classList.remove('k1', 'k2');
+        if (knocks === 1) ch.classList.add('k1');
+        if (knocks >= 2) ch.classList.add('k2');
+        pips.forEach((p, i) => p.classList.toggle('on', i < knocks));
+        hap('buzz'); setTimeout(() => hap('heavy'), 90);
+        if (!calm) {
+          ch.animate([{ transform: 'translateY(0) scale(1,1)' }, { transform: `translateY(${3 + knocks * 2}%) scale(${1 + knocks * .03},${.93 - knocks * .02})` }, { transform: 'translateY(-2%) scale(.99,1.03)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.9,.4,1)' });
+          spray(fx, 6 + knocks * 4);
+          cone.animate([{ opacity: 0 }, { opacity: .25 * knocks }, { opacity: 0 }], { duration: 360 });
+        }
+        sfxKnock(knocks);
+        if (knocks >= 3) { ov.removeEventListener('click', f); res(); return; }
+        tapEl.textContent = tr(msgs[knocks]);
+      };
+      ov.addEventListener('click', f);
+    });
     ov.classList.add('go');
-    if (!result) { hap('light'); await Promise.race([pending, wait(7000)]); }
+    stopLoops();
+    // the server decides the prize now
+    const pending = Promise.resolve().then(() => env.call(kind)).catch(() => ({ ok: false, message: 'Could not open the chest. Try again.' }));
+    const result = await Promise.race([pending, wait(7000).then(() => null)]);
     if (!result || !result.ok) {
-      env.toast && env.toast((result && result.message) || 'Could not open the chest. Try again.');
+      env.toast && env.toast((result && result.message) || tr('Could not open the chest. Try again.'));
       env.failed && env.failed(kind, result);
-      idle.cancel(); ov.classList.remove('on'); setTimeout(() => { ov.remove(); busy = false; }, 280);
+      ov.classList.remove('on'); setTimeout(() => { ov.remove(); busy = false; }, 280);
       env.setBack && env.setBack(null);
       env.done && env.done();
       return;
     }
+    finished = true;
     env.opened && env.opened(kind, result);
-    const rewardPage = prizeOf(result.reward, env.icons());
+    const rewardPage = prizeOf(result.reward, env.icons(), tier);
     playSfx('chest');
     const A = (el, k, o) => el.animate(k, Object.assign({ fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }, o));
-    idle.cancel();
+    ch.classList.remove('shake', 'k1', 'k2');
     // 0.30  the chest squashes
-    await wait(300);
-    hap('medium');
+    hap('heavy');
     if (!calm) A(ch, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(4%) scale(1.05,.92)', offset: .5 }, { transform: 'translateY(0) scale(1)' }], { duration: 300, fill: 'none' });
-    await wait(200);
+    await wait(300);
     // 0.50  the lid pops up, the inside lights up, sparkles burst
     hap('success');
     A(lid, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-27%) rotate(-5deg)', offset: .5 }, { transform: 'translateY(-21%) rotate(-3deg)' }], { duration: 520 });
     A(inn, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 360 });
     A(glow, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 600 });
     A(cone, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
-    if (!calm) burst(fx, 18, true);
+    if (!calm) burst(fx, 22, true);
     await wait(450);
     // 0.95  the chest floats up while the light grows
     if (!calm) { A(ch, [{ transform: 'translateY(0)' }, { transform: 'translateY(-9%)' }], { duration: 800 }); burst(fx, 8, false); }
@@ -217,10 +305,13 @@ export function createChestFx(env) {
     A(st, [{ opacity: 1, transform: 'translateX(-50%) scale(1)' }, { opacity: 0, transform: 'translateX(-50%) scale(.92)' }], { duration: 750, delay: 250, easing: 'ease-in' });
     await wait(1050);
     ov.classList.add('dark');
+    if (rewardPage.dark) ov.classList.add('gemp');
     // 2.35  the prize pops in on the dark page
     pot.innerHTML = rewardPage.img;
+    pot.classList.toggle('wide', !!rewardPage.dark);
     big.textContent = rewardPage.big;
-    cap.innerHTML = `<span>${esc(rewardPage.a)}</span>${rewardPage.b ? ' <em>' + esc(rewardPage.b) + '</em>' : ''}`;
+    cap.innerHTML = `<span>${rewardPage.html}</span>`;
+    go.textContent = tr(rewardPage.btn);
     A(pot, [{ opacity: 0, transform: 'translate(-50%,0) scale(.5)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.1)', offset: .65 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520 });
     hap('medium');
     await wait(520);
@@ -254,8 +345,19 @@ export function createChestFx(env) {
     A(go, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 440 });
     go.style.pointerEvents = 'auto';
     let lastTick = 0;
-    stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
+    if (!rewardPage.dark) stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
     go.onclick = () => { go.onclick = null; hap('light'); close(); };
+  }
+  // a short wooden knock for every tap, deeper each time
+  function sfxKnock(n) {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const c = (sfxKnock.c = sfxKnock.c || new C()); if (c.state === 'suspended') c.resume();
+      const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(190 - n * 22, t); o.frequency.exponentialRampToValueAtTime(60, t + .16);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .22);
+    } catch (e) { /* no sound */ }
   }
   return { open, busy: () => busy };
 }

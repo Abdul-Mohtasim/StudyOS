@@ -11,7 +11,9 @@ import "./flow.css";
 import { FLM, flameInner, palOf } from "../design/flameicon.js";
 import { znHtml, znInit, znStopAll, znSet, znTalk, znFace } from "./zuno";
 import { Capacitor } from "@capacitor/core";
-import { saveDraft, fmtMin, TIME_WINDOWS, blocksFor, modeOf, daysUntil, setCustomTime, fmtClock, hhmmMinus, LEAD_MINUTES, HORIZONS, labelDays, recommendStreak, saveStreakGoal, STREAK_REWARDS, examXp, EXAM_XP } from "../profile.js";
+import { saveDraft, fmtMin, TIME_WINDOWS, blocksFor, modeOf, daysUntil, setCustomTime, fmtClock, hhmmMinus, LEAD_MINUTES, HORIZONS, labelDays, recommendStreak, saveStreakGoal, STREAK_REWARDS, examXp, EXAM_XP, gainTexts, fmtMinT, fmtHoursT } from "../profile.js";
+import chestBaseRare from "../design/assets/chest_base_rare.png";
+import chestBaseMega from "../design/assets/chest_base_mega.png";
 import { createStreakFire } from "../design/streakfire.js";
 import { streakSoundReady, playStreakSound, preloadStreakSound } from "../design/streakfiresound.js";
 import { fileToReal } from "../design/streakpose.js";
@@ -138,6 +140,8 @@ EXAMP,
 {k:'ready',m:1,at:94,id:'ready',say:'Okay! Your study plan is ready.',cta:"LET'S TEST YOU"}
 ];
 const iq=s=>$(s,R);
+// A translated sentence with {0}, {1} ... filled in afterwards (so every language can put the words in its own order).
+const T=(tpl,...v)=>tr(tpl).replace(/\{(\d)\}/g,(_m,i)=>v[+i]===undefined?'':v[+i]);
 let PROF=null;
 function gAns(id){const k=IPG.findIndex(x=>x.id===id),p=IPG[k];return k<0?[]:(U.sel[k]||[]).map(j=>j===99?(id==='time'?'Custom':undefined):Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).filter(v=>v!==undefined)}
 function rawNow(){
@@ -153,12 +157,12 @@ function syncMode(){const k=IPG.findIndex(x=>x.id==='exam'||x.id==='focus');if(k
 const CLKIC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function timeNote(){
   const j=(U.sel[U.i]||[])[0];
-  if(j===undefined||(j===99&&!U.customTime))return 'Pick a time, or set your own, and I will remind you.';
+  if(j===undefined||(j===99&&!U.customTime))return tr('Pick a time, or set your own, and I will remind you.');
   if(j===99)setCustomTime(U.customTime);
   const key=j===99?'custom':['morning','afternoon','evening','night'][j],w=TIME_WINDOWS[key];
-  if(!w)return 'Pick a time, or set your own, and I will remind you.';
-  const lad=LEAD_MINUTES.map(m=>`<span><b>${fmtClock(hhmmMinus(w.time,m))}</b><small>${m} min</small></span>`).join('');
-  return `We'll remind you at <b>${w.say}</b>. ${w.perk}<div class="v2lad">${lad}<span class="go"><b>${w.say}</b><small>Start</small></span></div><div class="v2lan">Reminders start 30 minutes before and come every 5 minutes, so you are ready on time.</div>`;
+  if(!w)return tr('Pick a time, or set your own, and I will remind you.');
+  const lad=LEAD_MINUTES.map(m=>`<span><b>${fmtClock(hhmmMinus(w.time,m))}</b><small>${T('{0} min',m)}</small></span>`).join('');
+  return `<div class="v2tn">${esc0(T("We'll remind you at {0}.",w.say))}</div><div class="v2tp">${esc0(tr(w.perk))}</div><div class="v2lad">${lad}<span class="go"><b>${w.say}</b><small>${tr('Start')}</small></span></div><div class="v2lan">${tr('Reminders start 30 minutes before and come every 5 minutes, so you are ready on time.')}</div>`;
 }
 function addSub(){
   const inp=iq('.ipai');if(!inp)return;const v=inp.value.replace(/\s+/g,' ').trim().slice(0,24);if(!v){inp.focus();return}
@@ -171,34 +175,34 @@ function addSub(){
 function wkHtml(){
   const pr=persist(),wk=pr.week||{},sub=wk.perSubject||[];
   if(!pr.goalMin)return '';
-  const max=Math.max(1,...sub.map(x=>x.min));
+  const max=Math.max(1,...sub.map(x=>x.min)),mt=m=>fmtMinT(m,tr);
   return `<div class="v2wk">
    <div class="v2eq">
-    <div class="v2eqi"><small>Daily goal</small><b>${fmtMin(pr.goalMin)}</b><em>every day</em></div>
-    <div class="v2eqx"><i>x</i><b>7</b><em>days</em></div>
-    <div class="v2eqi hot"><small>First week</small><b>${wk.hoursText}</b><em>${wk.totalMin} min in total</em></div>
+    <div class="v2eqi"><small>${tr('Daily goal')}</small><b>${esc0(mt(pr.goalMin))}</b><em>${tr('every day')}</em></div>
+    <div class="v2eqx"><i>x</i><b>7</b><em>${tr('days')}</em></div>
+    <div class="v2eqi hot"><small>${tr('First week')}</small><b>${esc0(fmtHoursT(wk.totalMin,tr))}</b><em>${esc0(T('{0} min in total',wk.totalMin))}</em></div>
    </div>
-   ${sub.length?`<div class="v2sub"><h4>Your week by subject</h4>${sub.slice(0,5).map((x,i)=>`<div class="v2sr" style="--i:${i}"><span>${esc0(x.name)}</span><div class="v2sbar"><i style="width:${Math.round(x.min/max*100)}%"></i></div><b>${fmtMin(x.min)}</b></div>`).join('')}${sub.length>5?`<small>+ ${sub.length-5} more subjects</small>`:''}</div>`:''}
-   <p class="v2wn">That is a full week of study. Skip a day and the total drops, so aim for all seven.</p>
+   ${sub.length?`<div class="v2sub"><h4>${tr('Your week by subject')}</h4>${sub.slice(0,5).map((x,i)=>`<div class="v2sr" style="--i:${i}"><span>${esc0(tr(x.name))}</span><div class="v2sbar"><i style="width:${Math.round(x.min/max*100)}%"></i></div><b>${esc0(mt(x.min))}</b></div>`).join('')}${sub.length>5?`<small>${esc0(T('+ {0} more subjects',sub.length-5))}</small>`:''}</div>`:''}
+   <p class="v2wn">${tr('That is a full week of study. Skip a day and the total drops, so aim for all seven.')}</p>
   </div>`;
 }
 function readyHtml(){
   const pr=persist(),wk=pr.week||{},rm=pr.reminder,e=esc0;
-  const chips=a=>a&&a.length?a.map(x=>`<span class="rch">${e(x)}</span>`).join(''):'<span class="rnone">Not set</span>';
+  const chips=a=>a&&a.length?a.map(x=>`<span class="rch">${e(tr(x))}</span>`).join(''):`<span class="rnone">${tr('Not set')}</span>`;
   let focusLine='';
-  if(pr.mode==='exam'){const d=pr.examIso?daysUntil(pr.examIso):null;focusLine=pr.examIso?`Exam on <b>${MON(new Date(pr.examIso+'T12:00:00'))}</b>${d!==null?` · ${d===0?'today':d+(d===1?' day':' days')} to go`:''}`:'Add your exam date any time in Settings'}
-  else focusLine=pr.focus?`Main focus: <b>${e(pr.focus)}</b>`:(pr.wants&&pr.wants[0]?`Main goal: <b>${e(pr.wants[0])}</b>`:'');
+  if(pr.mode==='exam'){const d=pr.examIso?daysUntil(pr.examIso):null;focusLine=pr.examIso?T('Exam on {0}',MON(new Date(pr.examIso+'T12:00:00')))+(d!==null?' \u00b7 '+(d===0?tr('today'):T(d===1?'{0} day to go':'{0} days to go',d)):''):tr('Add your exam date any time in Settings')}
+  else focusLine=pr.focus?T('Main focus: {0}',tr(pr.focus)):(pr.wants&&pr.wants[0]?T('Main goal: {0}',tr(pr.wants[0])):'');
   const blocks=blocksFor(pr.goalMin),tot=blocks.reduce((a,b)=>a+b.min,0)||1;
   const COL={task:'#c9b8c3',cards:'#7fa8ff',review:'#6fcf97'};
-  const hrs=wk.hoursText?wk.hoursText.replace(' hours',' h').replace(' hour',' h'):'-';
+  const hrs=wk.totalMin?fmtHoursT(wk.totalMin,tr).replace(/ (hours|hour)$/,' h'):'-';
   return `<div class="v2rd">
-   <div class="v2rh"><span class="v2av">${e((pr.name||'S').trim()[0]||'S').toUpperCase()}</span><div><small>${pr.mode==='exam'?'EXAM PLAN':'LEARNING PLAN'}</small><b>${e(pr.name||'Your plan')}</b><span>${e(pr.why||'Studying')}</span></div></div>
-   ${focusLine?`<div class="v2rf">${focusLine}</div>`:''}
-   <div class="v2rk"><div><b>${pr.goalMin?fmtMin(pr.goalMin):'-'}</b><small>every day</small></div><div><b>${hrs}</b><small>first week</small></div><div><b>${rm?rm.say:'-'}</b><small>reminder</small></div></div>
-   <div class="v2rs"><h4>Subjects</h4><div class="rch-w">${chips(pr.subjects)}</div></div>
-   ${blocks.length?`<div class="v2rdy"><h4>A study day<em>${fmtMin(tot)}</em></h4><div class="v2seg">${blocks.map(b=>`<i style="flex:${b.min};background:${COL[b.kind]||'#c9b8c3'}"></i>`).join('')}</div><div class="v2leg">${blocks.map(b=>`<span><u style="background:${COL[b.kind]||'#c9b8c3'}"></u>${e(b.label)}<b>${b.min}m</b></span>`).join('')}</div></div>`:''}
-   ${rm?`<div class="v2rt"><b>${e(TIME_WINDOWS[rm.window].label)} · ${rm.say}</b><span>${e(TIME_WINDOWS[rm.window].perk)}</span></div>`:''}
-   <small class="rnote">${pr.mode==='exam'?'Exam tools are on.':'Exam tools are off.'} You can change any of this later in Settings.</small>
+   <div class="v2rh"><span class="v2av">${e((pr.name||'S').trim()[0]||'S').toUpperCase()}</span><div><small>${tr(pr.mode==='exam'?'EXAM PLAN':'LEARNING PLAN')}</small><b>${e(pr.name||tr('Your plan'))}</b><span>${e(tr(pr.why||'Studying'))}</span></div></div>
+   ${focusLine?`<div class="v2rf">${e(focusLine)}</div>`:''}
+   <div class="v2rk"><div><b>${pr.goalMin?e(fmtMinT(pr.goalMin,tr)):'-'}</b><small>${tr('every day')}</small></div><div><b>${e(hrs)}</b><small>${tr('first week')}</small></div><div><b>${rm?rm.say:'-'}</b><small>${tr('reminder')}</small></div></div>
+   <div class="v2rs"><h4>${tr('Subjects')}</h4><div class="rch-w">${chips(pr.subjects)}</div></div>
+   ${blocks.length?`<div class="v2rdy"><h4>${tr('A study day')}<em>${e(fmtMinT(tot,tr))}</em></h4><div class="v2seg">${blocks.map(b=>`<i style="flex:${b.min};background:${COL[b.kind]||'#c9b8c3'}"></i>`).join('')}</div><div class="v2leg">${blocks.map(b=>`<span><u style="background:${COL[b.kind]||'#c9b8c3'}"></u>${e(tr(b.label))}<b>${b.min}m</b></span>`).join('')}</div></div>`:''}
+   ${rm?`<div class="v2rt"><b>${e(tr(TIME_WINDOWS[rm.window].label))} \u00b7 ${rm.say}</b><span>${e(tr(TIME_WINDOWS[rm.window].perk))}</span></div>`:''}
+   <small class="rnote">${tr(pr.mode==='exam'?'Exam tools are on. You can change any of this later in Settings.':'Exam tools are off. You can change any of this later in Settings.')}</small>
   </div>`;
 }
 async function pinWidget(kind){
@@ -218,11 +222,11 @@ function iCTA(){const b=iq('[data-a=cta]'),p=IPG[U.i];b.disabled=!iOK();b.textCo
 const GI=(c,svg)=>`<i style="background:${c}"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff">${svg}</svg></i>`;
 function hzBar(){
   const h=(persist().horizon)||{days:90},cur=h.days,custom=!HORIZONS.includes(cur);
-  const chips=HORIZONS.map(dd=>`<button type="button" class="v2hc${cur===dd?' on':''}" data-a="hz" data-d="${dd}">${labelDays(dd)}</button>`).join('');
-  return `<div class="v2hz"><div class="v2hzt">Pick how far ahead you want to look</div><div class="v2hzr">${chips}<button type="button" class="v2hc${custom?' on':''}" data-a="hzc">${custom?labelDays(cur):'Custom'}</button></div>${U.hzOpen?`<div class="v2cu"><input class="v2ci" type="number" inputmode="numeric" min="1" max="365" placeholder="Number of days" value="${custom?cur:''}"><button type="button" data-a="hzset">SET</button></div>`:''}</div>`;
+  const chips=HORIZONS.map(dd=>`<button type="button" class="v2hc${cur===dd?' on':''}" data-a="hz" data-d="${dd}">${esc0(tr(labelDays(dd)))}</button>`).join('');
+  return `<div class="v2hz"><div class="v2hzt">Pick how far ahead you want to look</div><div class="v2hzr">${chips}<button type="button" class="v2hc${custom?' on':''}" data-a="hzc">${custom?esc0(tr(labelDays(cur))):tr('Custom')}</button></div>${U.hzOpen?`<div class="v2cu"><input class="v2ci" type="number" inputmode="numeric" min="1" max="365" placeholder="Number of days" value="${custom?cur:''}"><button type="button" data-a="hzset">SET</button></div>`:''}</div>`;
 }
 function bubText(p){
-  const sy0=sayOf(p);const sy={say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
+  const sy0=sayOf(p);const sy=sy0.done?{say:sy0.say,hl:sy0.hl}:{say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
   if(U.name.trim()&&NAMED[p.id])sy.say=sy.say.replace(/([?!.])$/,', '+esc0(U.name.trim().split(' ')[0])+'$1');
   return sy.hl?sy.say.replace(sy.hl,'<span style="color:#e8a83a">'+sy.hl+'</span>'):sy.say;
 }
@@ -246,7 +250,7 @@ function iBody(p){
     +'<ul class="ipsteps">'+[['Saving your answers',0],['Picking your subjects',1],['Planning your first day',2],['Setting up reminders',3]].map(([t,k])=>`<li style="--k:${k}"><i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg></i><span>${t}</span></li>`).join('')+'</ul>'
     +'<div class="ipbar"><i><em>0%</em></i></div><div class="ipcap">BUILDING YOUR STUDY SPACE<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div></div>';
   if(p.k==='remind')return `<div class="ipph"><div class="ipwg">${FLM('#c9b8c3','#1b1e25',30,36)}<b>${U.streak}</b><small>day streak</small></div><div class="ipwg g">${ring(66,7,.6,'#1b1e25','#c8c6c8')}<small>${(PROF&&PROF.goalMin)?fmtMin(PROF.goalMin)+' a day':'Daily goal'}</small></div></div><button class="iplater" type="button" data-a="later">Maybe later</button>`;
-  if(p.k==='gain'){const G=persist().gains||[];return hzBar()+'<div class="ipg">'+[['<svg viewBox="0 0 48 48" width="52" height="52"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>',(G[0]||{}).title||'Study with confidence',(G[0]||{}).detail||'A plan for every subject.',(G[0]||{}).metric||''],['<svg viewBox="0 0 48 48" width="52" height="52"><defs><clipPath id="fcc"><rect x="5" y="7" width="26" height="32" rx="5.5"/></clipPath></defs><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.800a3.500 3.500 0 01-2.600 4.200L31 37.500z" fill="#1fa4f5" transform="translate(-2 3)"/><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6"/><g clip-path="url(#fcc)"><path d="M3 27L21 5h6L3 34z" fill="#fff" opacity=".38"/><path d="M12 42L34 15v8L18 42z" fill="#fff" opacity=".26"/></g><rect x="5" y="7" width="26" height="32" rx="5.5" fill="none" stroke="#173f66" stroke-width="2.4"/><text x="18" y="30.500" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Space Grotesk,Inter,Arial,sans-serif">A</text></svg>',(G[1]||{}).title||'Remember more',(G[1]||{}).detail||'Notes and flashcards.',(G[1]||{}).metric||''],['<svg viewBox="0 0 48 48" width="52" height="52"><rect x="15" y="2.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="15" y="35.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="38" y="20" width="4.500" height="8" rx="2.200" fill="#ffa000"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.500" y="12.500" width="24" height="23" rx="6.500" fill="#fff0cc"/><path d="M22 17.500v7.500h5.500" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',(G[2]||{}).title||'Build a daily habit',(G[2]||{}).detail||'Streaks and reminders.',(G[2]||{}).metric||'']].map(([ico,t,d,m])=>`<div class="igr"><div class="igi">${ico}</div><div class="v2gx"><div class="v2gh"><b>${t}</b>${m?`<em class="igm">${esc0(m)}</em>`:''}</div><span>${esc0(d)}</span></div></div>`).join('')+'</div>'}
+  if(p.k==='gain'){const G=gainTexts(persist(),tr);return hzBar()+'<div class="ipg">'+[['<svg viewBox="0 0 48 48" width="52" height="52"><path d="M5 9a5 5 0 015-5h18a5 5 0 015 5v12a5 5 0 01-5 5H17l-7 6v-6.4A5 5 0 015 21z" fill="#e2c4fb"/><path d="M17 19a5 5 0 015-5h17a5 5 0 015 5v13a5 5 0 01-5 5h-4v6l-8-6h-5a5 5 0 01-5-5z" fill="#b66dff" stroke="#2a1850" stroke-width="2.4" stroke-linejoin="round"/></svg>',(G[0]||{}).title||'Study with confidence',(G[0]||{}).detail||'A plan for every subject.',(G[0]||{}).metric||''],['<svg viewBox="0 0 48 48" width="52" height="52"><defs><clipPath id="fcc"><rect x="5" y="7" width="26" height="32" rx="5.5"/></clipPath></defs><path d="M30 12.5l9.5-2.2a3.5 3.5 0 014.2 2.6l3 13.800a3.500 3.500 0 01-2.600 4.200L31 37.500z" fill="#1fa4f5" transform="translate(-2 3)"/><rect x="5" y="7" width="26" height="32" rx="5.5" fill="#7fd0f6"/><g clip-path="url(#fcc)"><path d="M3 27L21 5h6L3 34z" fill="#fff" opacity=".38"/><path d="M12 42L34 15v8L18 42z" fill="#fff" opacity=".26"/></g><rect x="5" y="7" width="26" height="32" rx="5.5" fill="none" stroke="#173f66" stroke-width="2.4"/><text x="18" y="30.500" font-size="17" font-weight="800" text-anchor="middle" fill="#14283a" font-family="Space Grotesk,Inter,Arial,sans-serif">A</text></svg>',(G[1]||{}).title||'Remember more',(G[1]||{}).detail||'Notes and flashcards.',(G[1]||{}).metric||''],['<svg viewBox="0 0 48 48" width="52" height="52"><rect x="15" y="2.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="15" y="35.500" width="18" height="10" rx="3.500" fill="#ffb300"/><rect x="38" y="20" width="4.500" height="8" rx="2.200" fill="#ffa000"/><rect x="7" y="8" width="33" height="32" rx="10" fill="#ffb800"/><rect x="11.500" y="12.500" width="24" height="23" rx="6.500" fill="#fff0cc"/><path d="M22 17.500v7.500h5.500" fill="none" stroke="#c46f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',(G[2]||{}).title||'Build a daily habit',(G[2]||{}).detail||'Streaks and reminders.',(G[2]||{}).metric||'']].map(([ico,t,d,m])=>`<div class="igr"><div class="igi">${ico}</div><div class="v2gx"><div class="v2gh"><b>${t}</b>${m?`<em class="igm">${esc0(m)}</em>`:''}</div><span>${esc0(d)}</span></div></div>`).join('')+'</div>'}
   if(p.k==='score')return `<div class="ipsc"><svg viewBox="0 0 300 270" width="100%"><path d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#37434c" stroke-width="26" stroke-linecap="round"/><path class="scarc" pathLength="100" d="M79.3 210.7A100 100 0 1 1 220.7 210.7" fill="none" stroke="#c9b8c3" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 100"/><path d="M42 130l23-10 23 10-23 10z" transform="translate(0 0)" fill="none"/><g transform="translate(95 124)"><path d="M20 2L2 10l18 8 18-8z" fill="#c9b8c3"/><path d="M9 15v8c0 3 5 6 11 6s11-3 11-6v-8l-11 5z" fill="#9d8c98"/><path d="M37 11v11" stroke="#c9b8c3" stroke-width="2.400" stroke-linecap="round"/></g><text class="scn" x="188" y="160" text-anchor="middle" font-size="58" font-weight="700" fill="#f4f2f3" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="79" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">0</text><text x="221" y="262" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6b75" font-family="Space Grotesk,Inter,Arial,sans-serif">160</text></svg></div>`;
   if(p.k==='ready')return readyHtml();
   if(p.id==='week')return wkHtml();
@@ -255,8 +259,8 @@ function iBody(p){
 const POSE=[{r:0,f:0,a:'bob'},{r:-6,f:0,a:'sway'},{r:6,f:1,a:'bob'},{r:-4,f:0,a:'sway'},{r:0,f:0,a:'load'},{r:5,f:1,a:'sway'},{r:-6,f:0,a:'bob'},{r:0,f:1,a:'sway'},{r:6,f:0,a:'bob'},{r:-5,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:-6,f:1,a:'sway'},{r:5,f:0,a:'bob'},{r:0,f:0,a:'bob'},{r:-4,f:1,a:'sway'},{r:0,f:0,a:'bob'},{r:6,f:0,a:'sway'},{r:0,f:1,a:'bob'}];
 const BIG=p=>p.k==='load'||(p.k==='say'&&p.id!=='week')||p.k==='remind';
 function sayOf(p){
- if(p.id==='week'){const pr=persist(),t=(pr.week&&pr.goalMin)?pr.week.hoursText:'7 hours';return {say:"That's "+t+" in your first week!",hl:t}}
- if(p.id==='gain'){const h=((persist().horizon)||{}).label||'3 months';return {say:"Here's what you can achieve in "+h+"!",hl:h}}
+ if(p.id==='week'){const pr=persist(),t=(pr.week&&pr.goalMin)?fmtHoursT(pr.week.totalMin,tr):fmtHoursT(420,tr);return {say:T("That's {0} in your first week!",t),hl:t,done:1}}
+ if(p.id==='gain'){const h=((persist().horizon)||{}).label||'3 months';const t=tr(h);return {say:T("Here's what you can achieve in {0}!",t),hl:t,done:1}}
  return {say:p.say,hl:p.hl}}
 // type the text in letter by letter (the space is reserved so nothing jumps)
 function typeIn(el,html,tok,z){
@@ -272,7 +276,7 @@ function iRender(){
   const m=iq('.ipz'),z=iq('.ipm .zn'),r0=m.getBoundingClientRect();znInit(R);
   iq('.ipp i').style.width=(U.i/(IPG.length-1)*100)+'%';iq('.ipp').style.opacity=big&&U.i<2?0:1;iq('.ipb').style.visibility='visible';
   const wasBig=R.classList.contains('big');R.classList.toggle('big',big);R.classList.toggle('ld',p.k==='load');R.classList.toggle('rdyp',p.k==='ready');R.classList.toggle('v2gp',p.k==='gain');
-  const sy0=sayOf(p);const sy={say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
+  const sy0=sayOf(p);const sy=sy0.done?{say:sy0.say,hl:sy0.hl}:{say:tr(sy0.say),hl:sy0.hl?tr(sy0.hl):sy0.hl};
   if(U.name.trim()&&NAMED[p.id])sy.say=sy.say.replace(/([?!.])$/,', '+esc0(U.name.trim().split(' ')[0])+'$1');
   const html=sy.hl?sy.say.replace(sy.hl,'<span style="color:#e8a83a">'+sy.hl+'</span>'):sy.say;
   iq('.ipbody').innerHTML=iBody(p);iCTA();
@@ -479,16 +483,16 @@ function exHtml(){
 function exModeHtml(){
  const D=[['e','Easy','Warm-up questions','#6fcf97',1],['m','Medium','A balanced mix','#e8a83a',2],['h','Hard','A real challenge','#ff7a85',3]];
  const bars=n=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="14" width="4.5" height="7" rx="1.4" fill="currentColor"/><rect x="9.8" y="9" width="4.5" height="12" rx="1.4" fill="currentColor" opacity="${n>=2?1:.22}"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.4" fill="currentColor" opacity="${n>=3?1:.22}"/></svg>`;
- return `<div class="v2md" role="radiogroup" aria-label="Exam difficulty">${D.map(([k,l,s,c,n])=>`<button type="button" class="xmd v2m${QMODE===k?' on':''}" data-a="lvl" data-l="${k}" role="radio" aria-checked="${QMODE===k}" style="--c:${c}"><i class="v2mi">${bars(n)}</i><b>${l}</b><small>${s}</small><em>Miss: -${EXAM_XP[k].wrong} XP</em></button>`).join('')}</div>`;
+ return `<div class="v2md" role="radiogroup" aria-label="Exam difficulty">${D.map(([k,l,s,c,n])=>`<button type="button" class="xmd v2m${QMODE===k?' on':''}" data-a="lvl" data-l="${k}" role="radio" aria-checked="${QMODE===k}" style="--c:${c}"><i class="v2mi">${bars(n)}</i><b>${l}</b><small>${s}</small><em>${esc0(T('Miss: -{0} XP',EXAM_XP[k].wrong))}</em></button>`).join('')}</div>`;
 }
 function exListHtml(){
- return Q.map(q=>`<div class="v2sq" style="--sc:${SC[q.s]}"><span class="v2si">${IC.sub[q.s]}</span><div><b>${q.s}</b><small>${esc0(q.topic)}</small></div><em>+20 XP</em></div>`).join('');
+ return Q.map(q=>`<div class="v2sq" style="--sc:${SC[q.s]}"><span class="v2si">${IC.sub[q.s]}</span><div><b>${tr(q.s)}</b><small>${esc0(tr(q.topic))}</small></div><em>+20 XP</em></div>`).join('');
 }
 function exIntro(){
  $('#xtop').innerHTML=`<div class="xt">${BKB()}</div>`;$('#xbar').style.visibility='visible';
  $('#xb').innerHTML=`<div class="xz" style="margin-top:14px">${MZ()}<div class="xbub">Pick a level. You get one question from each subject, worth 20 XP each. Right answers add XP, wrong ones take some away.</div></div>
  <div class="xmlab">Choose your level</div>${exModeHtml()}
- <div class="xmlab" style="margin-top:14px">Your 5 questions \u00b7 100 XP in total</div><div class="xl v2sl" id="xlist">${exListHtml()}</div>`;
+ <div class="xmlab" style="margin-top:14px">${tr('Your 5 questions \u00b7 100 XP in total')}</div><div class="xl v2sl" id="xlist">${exListHtml()}</div>`;
  $('#xbar').innerHTML=btn('Start exam','start')+'<div style="text-align:center;font:600 12.5px var(--body);color:#6f7b86;margin-top:10px">Takes about 2 minutes. No pressure.</div>';
  rise('#xb .xz,#xb .xmlab,#xb .xmd,#xb .v2sq',60,55);fx($('#xbar'),[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{delay:380});
  hap('tick');
@@ -503,7 +507,7 @@ function exPickMode(b){
 function exQ(){
  const q=qCur();X.sel=null;X.sheet=null;X.m=0;X.pm={};X.sl=null;X.sr=null;X.qs=performance.now();
  X.done=X.q;$('#xtop').innerHTML=xTop();
- let b=`<div class="v2qh" style="--sc:${SC[q.s]}"><span class="v2si">${IC.sub[q.s]}</span><div class="v2qt"><b>${q.s}</b><small>${esc0(q.topic)}${X.tries[X.queue[X.q]]?' \u00b7 Second try':''}</small></div><div class="v2qn"><small>Question</small><b>${X.q+1}<i>/${X.queue.length}</i></b></div></div>`;
+ let b=`<div class="v2qh" style="--sc:${SC[q.s]}"><span class="v2si">${IC.sub[q.s]}</span><div class="v2qt"><b>${tr(q.s)}</b><small>${esc0(tr(q.topic))}${X.tries[X.queue[X.q]]?' \u00b7 '+tr('Second try'):''}</small></div><div class="v2qn"><small>Question</small><b>${X.q+1}<i>/${X.queue.length}</i></b></div></div>`;
  if(q.k==='mc')b+=`<h2 class="xh">${q.h}</h2><div class="xl">${q.opts.map((o,i)=>`<button class="xo" type="button" data-a="pick" data-j="${i}"><span class="xk">${i+1}</span>${o}</button>`).join('')}</div>`;
  if(q.k==='grid')b+=`<h2 class="xh">${q.h}</h2><div class="xg">${q.opts.map((o,i)=>`<button class="xo" type="button" data-a="pick" data-j="${i}">${o}</button>`).join('')}</div>`;
  if(q.k==='blank')b+=`<h2 class="xh">${q.h}</h2><div class="xs">${q.pre} <span class="xslot" id="xslot" data-a="unslot"></span> ${q.post}</div><div class="xbank">${q.bank.map((w,i)=>`<button class="xo" type="button" data-a="word" data-j="${i}">${w}</button>`).join('')}</div>`;
@@ -563,11 +567,11 @@ function exPlay(){
 
 /* ================= 2. LESSON COMPLETE ================= */
 const SC={English:'#e8a83a',Physics:'#7fa8ff',Chemistry:'#6fcf97',Maths:'#c9b8c3',Biology:'#ff9aa2'};
-const TIPS={English:t=>`Read for 10 minutes a day and note 5 new words. Start with ${t.toLowerCase()}.`,
- Physics:t=>`Solve 5 short problems on ${t.toLowerCase()} and write each formula once.`,
- Chemistry:t=>`Make 10 flashcards on ${t.toLowerCase()} and review them tonight.`,
- Maths:t=>`Do 8 practice questions on ${t.toLowerCase()}, then check every step.`,
- Biology:t=>`Draw and label one diagram on ${t.toLowerCase()}, then test yourself.`};
+const TIPS={English:'Read for 10 minutes a day and note 5 new words. Start with {0}.',
+ Physics:'Solve 5 short problems on {0} and write each formula once.',
+ Chemistry:'Make 10 flashcards on {0} and review them tonight.',
+ Maths:'Do 8 practice questions on {0}, then check every step.',
+ Biology:'Draw and label one diagram on {0}, then test yourself.'};
 function esc0(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function lcRows(){
  const rule=EXAM_XP[QMODE]||EXAM_XP.m;
@@ -579,32 +583,33 @@ function lcStats(){
  const per=lcRows(),first=per.filter(r=>r.first).length,miss=Math.max(0,X.tot-X.ok),xp=xpNow();
  X.accF=first/Math.max(1,Q.length);
  const sorted=per.slice().sort((a,b)=>b.net-a.net||a.sec-b.sec),best=sorted[0],weak=sorted[sorted.length-1];
+ const bs=tr(best.q.s),ws=tr(weak.q.s),me=nm();
  let head,line;
- if(first===Q.length){head='Perfect run!';line=`Flawless, ${nm()}. All five right on the first try.`}
- else if(xp.net>=80){head='Excellent work!';line=`Very strong, ${nm()}. ${best.q.s} was your best subject. Keep ${weak.q.s} warm.`}
- else if(xp.net>=60){head='Great job!';line=`A solid result. ${best.q.s} is a clear strength, and ${weak.q.s} has room to grow.`}
- else if(xp.net>=40){head='Good start!';line=`You know more than you think. ${best.q.s} looks good, and we will build up ${weak.q.s} together.`}
- else if(xp.net>=20){head='Nice effort!';line=`Everyone starts somewhere. Your plan begins with ${weak.q.s}, one small step a day.`}
- else{head='A fresh start!';line=`This shows us exactly where to begin. Start with ${weak.q.s} and you will see progress fast.`}
+ if(first===Q.length){head='Perfect run!';line=T('Flawless, {0}. All five right on the first try.',me)}
+ else if(xp.net>=80){head='Excellent work!';line=T('Very strong, {0}. {1} was your best subject. Keep {2} warm.',me,bs,ws)}
+ else if(xp.net>=60){head='Great job!';line=T('A solid result. {0} is a clear strength, and {1} has room to grow.',bs,ws)}
+ else if(xp.net>=40){head='Good start!';line=T('You know more than you think. {0} looks good, and we will build up {1} together.',bs,ws)}
+ else if(xp.net>=20){head='Nice effort!';line=T('Everyone starts somewhere. Your plan begins with {0}, one small step a day.',ws)}
+ else{head='A fresh start!';line=T('This shows us exactly where to begin. Start with {0} and you will see progress fast.',ws)}
  return {acc,sec,tm,first,miss,head,line,xp:xp.net,gained:xp.gained,lost:xp.lost,ok:X.ok,tot:X.tot,per,best,weak,avg:Math.round(sec/Math.max(1,X.tot))};
 }
 function lcHtml(){
  const R0=lcStats(),md=QLVNAME[QMODE]||'Medium',mc=QMODE==='e'?'#6fcf97':QMODE==='h'?'#ff7a85':'#e8a83a';
  const C=2*Math.PI*52,acc=R0.acc;
- const rows=R0.per.map((r,i)=>{const tag=r.first?'Right on the first try':r.solved?'Right on the second try':'Missed this time',cls=r.net>=20?'good':r.net>=10?'mid':'low';
-  return `<div class="v2lr ${cls}" style="--sc:${SC[r.q.s]}"><span class="v2si">${IC.sub[r.q.s]}</span><div class="v2lt"><div class="v2l1"><b>${r.q.s}</b><em>${r.net>=0?'+':'\u2212'}${Math.abs(r.net)} XP</em></div><small>${esc0(r.q.topic)} \u00b7 ${QLVNAME[r.q.lv]||'Medium'}${r.sec?' \u00b7 '+r.sec+'s':''}</small><div class="v2lb"><i data-w="${Math.max(0,r.net)/20*100}"></i></div><p>${tag}</p></div></div>`}).join('');
+ const rows=R0.per.map((r,i)=>{const tag=tr(r.first?'Right on the first try':r.solved?'Right on the second try':'Missed this time'),cls=r.net>=20?'good':r.net>=10?'mid':'low';
+  return `<div class="v2lr ${cls}" style="--sc:${SC[r.q.s]}"><span class="v2si">${IC.sub[r.q.s]}</span><div class="v2lt"><div class="v2l1"><b>${tr(r.q.s)}</b><em>${r.net>=0?'+':'\u2212'}${Math.abs(r.net)} XP</em></div><small>${esc0(tr(r.q.topic))} \u00b7 ${tr(QLVNAME[r.q.lv]||'Medium')}${r.sec?' \u00b7 '+r.sec+'s':''}</small><div class="v2lb"><i data-w="${Math.max(0,r.net)/20*100}"></i></div><p>${tag}</p></div></div>`}).join('');
  const seg=(X.log||[]).map(l=>`<i class="${l.ok?'g':'r'}" title="${esc0(l.subject)}">${l.ok?'\u2713':'\u2715'}<small>${esc0(l.subject[0])}</small></i>`).join('');
  const b=R0.best,w=R0.weak;
  const ins=R0.first===Q.length?`<div class="v2tip"><b>You are ready</b><p>A perfect score. We will start you on harder questions in every subject.</p></div>`
-  :`<div class="v2in"><div><small>STRONGEST</small><b style="color:${SC[b.q.s]}">${b.q.s}</b><p>${esc0(b.q.topic)}</p></div><div><small>FOCUS ON</small><b style="color:${SC[w.q.s]}">${w.q.s}</b><p>${esc0(w.q.topic)}</p></div></div><div class="v2tip"><b>Your first step</b><p>${TIPS[w.q.s]?TIPS[w.q.s](w.q.topic):'Spend 15 minutes on your weakest topic today.'}</p></div>`;
+  :`<div class="v2in"><div><small>${tr('STRONGEST')}</small><b style="color:${SC[b.q.s]}">${tr(b.q.s)}</b><p>${esc0(tr(b.q.topic))}</p></div><div><small>${tr('FOCUS ON')}</small><b style="color:${SC[w.q.s]}">${tr(w.q.s)}</b><p>${esc0(tr(w.q.topic))}</p></div></div><div class="v2tip"><b>Your first step</b><p>${esc0(TIPS[w.q.s]?T(TIPS[w.q.s],tr(w.q.topic).toLowerCase()):tr('Spend 15 minutes on your weakest topic today.'))}</p></div>`;
  return nx(`<div class="xt">${BKB()}</div><div class="lc-glow"></div>
  <div class="xb lcb" style="top:64px;bottom:104px">
   <div class="lc-hero">${znHtml(104,'lcz')}
    <div class="lc-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="lc-tr"/><circle cx="60" cy="60" r="52" class="lc-pr" id="lcr" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${C.toFixed(1)}" data-c="${C.toFixed(1)}" data-p="${acc}"/></svg><div class="lc-rc"><b id="lac">0%</b><small>accuracy</small></div></div>
   </div>
-  <div id="lct" class="lc-h">${R0.head}</div>
+  <div id="lct" class="lc-h">${tr(R0.head)}</div>
   <div class="lc-s v2ls">${esc0(R0.line)}</div>
-  <div class="v2lm"><span class="lc-md" style="--mc:${mc}">${md} mode</span></div>
+  <div class="v2lm"><span class="lc-md" style="--mc:${mc}">${esc0(T('{0} mode',tr(md)))}</span></div>
   <div class="v2xpk"><div class="v2xph"><small>YOUR EXAM XP</small><b><u id="lxp">+0</u><i> / 100</i></b></div><div class="v2xpb"><i class="g" data-w="${R0.xp}"></i><i class="r" data-w="${Math.min(R0.lost,100-R0.xp)}"></i></div><div class="v2xpl"><span><i class="g"></i>Gained <b>+${R0.gained}</b></span><span><i class="r"></i>Lost <b>\u2212${R0.lost}</b></span></div></div>
   <div class="xstat lc-stat">
    <div style="--c:#6fcf97"><small>FIRST TRY</small><b>${R0.first}/${Q.length}</b></div>
@@ -759,8 +764,8 @@ function sgHtml(){
  <div class="xflw" id="gfw">${[3,7,14,30].map(n=>`<div class="gfl" data-n="${n}" style="opacity:${n===X.goal?1:0}">${FLC(n,96,115)}</div>`).join('')}</div>
  <div class="v2gst">
   <div class="xgt v2gt"><b id="gtt">${X.goal}-day streak goal</b><small>Pick a goal. You can change it any time.</small></div>
-  <div class="v2why"><span class="v2wi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 7.5l2.600 1.500M17.200 15l2.600 1.500M4.200 16.500l2.600-1.500M17.200 9l2.600-1.500"/><circle cx="12" cy="12" r="3.200"/></svg></span><div><b>Best for you: ${rec.days} days</b><small>${esc0(rec.reason)} Estimated chance to study on any day: ${rec.chance}%.</small></div></div>
-  <div class="xl v2gls">${GOALS.map(([n,t,d])=>{const rw=STREAK_REWARDS[n];return `<button class="xo xgo${n===X.goal?' on':''}${n===rec.days?' rec':''}" type="button" data-a="goal" data-n="${n}"><span class="xgn">${n}</span><span class="v2gtx"><b>${t}</b><small>${d}</small><i class="v2rw"><img src="${chestGreyUrl}" alt="" draggable="false">${rw.chest} chest \u00b7 ${rw.gems} gems${rw.freeze?' + Freeze':''}</i></span>${n===rec.days?'<em class="best">Best for you</em>':n===7?'<em>Popular</em>':''}</button>`}).join('')}</div>
+  <div class="v2why"><span class="v2wi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 7.5l2.600 1.500M17.200 15l2.600 1.500M4.200 16.500l2.600-1.500M17.200 9l2.600-1.500"/><circle cx="12" cy="12" r="3.200"/></svg></span><div><b>${esc0(T('Best for you: {0} days',rec.days))}</b><small>${esc0(T(rec.reasonTpl,fmtMinT(rec.goal,tr),rec.days))}</small><small>${esc0(T('Estimated chance to study on any day: {0}%.',rec.chance))}</small></div></div>
+  <div class="xl v2gls">${GOALS.map(([n,t,d])=>{const rw=STREAK_REWARDS[n];return `<button class="xo xgo${n===X.goal?' on':''}${n===rec.days?' rec':''}" type="button" data-a="goal" data-n="${n}"><span class="xgn">${n}</span><span class="v2gtx"><b>${t}</b><small>${d}</small><i class="v2rw"><img src="${rw.tier==='mega'?chestBaseMega:chestBaseRare}" alt="" draggable="false">${tr(rw.chest+' chest')} \u00b7 ${tr('Surprise prize')}</i></span>${n===rec.days?'<em class="best">Best for you</em>':n===7?'<em>Popular</em>':''}</button>`}).join('')}</div>
  </div>
  <div class="xbar">${btn(tr('Commit to '+X.goal+' days'),'go','fc')}</div>`);
 }
@@ -792,7 +797,7 @@ function gmHtml(){
  X.gems=calcGems();
  return nx(`<div class="xt">${BKB()}</div>
  <div class="gmc" id="gmc" style="opacity:0"><small>+${X.gems}</small><span><i id="gmi">${GEM(24)}</i><b id="gmn">0</b></span></div>
- <div class="xbub nob xtl v2gb" id="gmb">${tr(X.gems>=60?'Great exam! Here are':'Here are')} <b style="color:#ff4a6d">${tr(X.gems+' gems')}</b> ${tr('to start you off!')}</div>
+ <div class="xbub nob xtl v2gb" id="gmb">${T(X.gems>=60?'Great exam! Here are {0} gems to start you off!':'Here are {0} gems to start you off!',X.gems).replace(String(X.gems),'<b style="color:#ff4a6d">'+X.gems+'</b>')}</div>
  <div class="v2gstage"><div class="v2gpair" id="gmp"><div class="gmf" id="gmf">${FLC(X.goal,116,139)}</div><div class="v2gz">${znHtml(150,'gmzu')}</div></div><i class="v2gsh"></i></div>`);
 }
 function rel(el){const r=R.getBoundingClientRect(),t=el.getBoundingClientRect(),k=r.width/R.offsetWidth;return[(t.left-r.left+t.width/2)/k,(t.top-r.top+t.height/2)/k]}
@@ -832,16 +837,16 @@ function spPlay(){
 // Turns the student's own answers into the checklist, so this page is never generic: it names their
 // subjects, their daily goal and their study time, and only the steps that really apply are shown.
 function srSteps(){
-  const pr=persist(),why=iData('why')||'your goals',subj=(pr.subjects||[]).join(', '),goal=iData('goal');
-  const rm=pr.reminder;
-  const rows=[['Answers','<b>Saved on this phone</b>']];
-  rows.push(['Study mode',`<b>${esc0(why)}</b>`]);
-  rows.push(['Exams',pr.mode==='exam'?(pr.examIso?`<b>On</b> \u00b7 ${MON(new Date(pr.examIso+'T12:00:00'))}`:'<b>On</b>'):'<b>Off</b> \u00b7 weekly targets']);
-  rows.push(['Subjects',subj?`<b>${esc0(subj.length>34?subj.slice(0,31)+'...':subj)}</b>`:'<b>Add any time</b>']);
-  rows.push(['Daily goal',goal&&pr.week?`<b>${esc0(goal)}</b> \u00b7 ${pr.week.hoursText} a week`:'<b>Not set</b>']);
-  rows.push(['Reminders',rm?`<b>${esc0(TIME_WINDOWS[rm.window].label)} \u00b7 ${rm.say}</b> \u00b7 from 30 min before`:'<b>Not set</b>']);
-  rows.push(['Streak goal',`<b>${X.goal} days</b> \u00b7 ${STREAK_REWARDS[X.goal]?STREAK_REWARDS[X.goal].chest+' chest':''}`]);
-  if(X.score)rows.push(['Starting score',`<b>${X.score}</b> \u00b7 ${scTier(X.score)[0]}`]);
+  const pr=persist(),why=iData('why')||'your goals',subj=(pr.subjects||[]).map(s=>tr(s)).join(', '),goal=iData('goal');
+  const rm=pr.reminder,rows=[];
+  rows.push(['Answers',tr('Saved on this phone')]);
+  rows.push(['Study mode',tr(why)]);
+  rows.push(['Exams',pr.mode==='exam'?(pr.examIso?tr('On')+' \u00b7 '+MON(new Date(pr.examIso+'T12:00:00')):tr('On')):tr('Off')+' \u00b7 '+tr('weekly targets')]);
+  rows.push(['Subjects',subj?(subj.length>34?subj.slice(0,31)+'...':subj):tr('Add any time')]);
+  rows.push(['Daily goal',goal&&pr.week?tr(goal)+' \u00b7 '+T('{0} a week',fmtHoursT(pr.week.totalMin,tr)):tr('Not set')]);
+  rows.push(['Reminders',rm?tr(TIME_WINDOWS[rm.window].label)+' \u00b7 '+rm.say+' \u00b7 '+tr('from 30 min before'):tr('Not set')]);
+  rows.push(['Streak goal',T('{0} days',X.goal)+(STREAK_REWARDS[X.goal]?' \u00b7 '+tr(STREAK_REWARDS[X.goal].chest+' chest'):'')]);
+  if(X.score)rows.push(['Starting score',X.score+' \u00b7 '+tr(scTier(X.score)[0])]);
   return rows;
 }
 const SRCK='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>';
@@ -850,7 +855,7 @@ function srHtml(){
   return '<div class="scr ip v2sp"><div class="ipm"><div class="ipz">'+znHtml(84)+'</div><div class="ibub"></div></div>'
     +'<div class="v2sbody">'
     +'<div class="v2rg" id="sror"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="srg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b8c3"/><stop offset=".55" stop-color="#e8a83a"/><stop offset="1" stop-color="#6fcf97"/></linearGradient></defs><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="pr" id="srring" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><b id="srpc">0%</b></div>'
-    +'<ul class="v2sl2" id="srsteps">'+steps.map(([t,v],k)=>`<li style="--k:${k}"><i>${SRCK}</i><span>${t}</span><em>${v}</em></li>`).join('')+'</ul>'
+    +'<ul class="v2sl2" id="srsteps">'+steps.map(([t,v],k)=>`<li style="--k:${k}"><i>${SRCK}</i><span>${tr(t)}</span><em>${esc0(v)}</em></li>`).join('')+'</ul>'
     +'<div class="v2pbw"><div class="v2pb" id="srbar"><i></i><em>0%</em></div><div class="v2cap" id="srcap">GETTING YOUR STUDY SPACE READY<span class="ipdots"><b>.</b><b>.</b><b>.</b></span></div></div>'
     +'</div></div>';
 }
@@ -946,9 +951,9 @@ function scHtml(){
    ${mk}<circle r="9" class="sg-dot" cx="66.600" cy="233.400"/></svg>
   <div class="sg-c">${CAPSVG}<b class="sgn">0</b><small>out of 160</small><span class="sg-tier">${tier}</span></div>
  </div>
- <div class="sg-chips"><div style="--c:#6fcf97"><b>${first}/${per.length||5}</b><small>First try</small></div><div style="--c:#7fa8ff"><b>${acc}%</b><small>Accuracy</small></div><div style="--c:#e8a83a"><b>${md}</b><small>Level</small></div></div>
- <div class="sg-in"><div><small>STRONG IN</small><b style="color:${SC[best.q.s]}">${best.q.s}</b></div><div><small>WORK ON</small><b style="color:${SC[weak.q.s]}">${first===per.length?'Keep going':weak.q.s}</b></div></div>
- <div class="sg-nx"><div class="sg-nxh"><span>Next goal</span><b>Score ${nxt}</b></div><div class="sg-nxb"><i data-w="${Math.max(4,Math.min(100,np))}"></i></div><small>${sc>=160?'Top score! Keep it up every day.':(nxt-sc)+' points to go. Study daily to climb.'}</small></div>
+ <div class="sg-chips"><div style="--c:#6fcf97"><b>${first}/${per.length||5}</b><small>First try</small></div><div style="--c:#7fa8ff"><b>${acc}%</b><small>Accuracy</small></div><div style="--c:#e8a83a"><b>${tr(md)}</b><small>${tr('Level')}</small></div></div>
+ <div class="sg-in"><div><small>${tr('STRONG IN')}</small><b style="color:${SC[best.q.s]}">${tr(best.q.s)}</b></div><div><small>${tr('WORK ON')}</small><b style="color:${SC[weak.q.s]}">${first===per.length?tr('Keep going'):tr(weak.q.s)}</b></div></div>
+ <div class="sg-nx"><div class="sg-nxh"><span>${tr('Next goal')}</span><b>${esc0(T('Score {0}',nxt))}</b></div><div class="sg-nxb"><i data-w="${Math.max(4,Math.min(100,np))}"></i></div><small>${esc0(sc>=160?tr('Top score! Keep it up every day.'):T('{0} points to go. Study daily to climb.',nxt-sc))}</small></div>
  </div><div class="bar" style="display:flex"><button class="btn" type="button" data-a="cta">CONTINUE</button></div></div>`}
 function scPlay(){
  S.mute=false;const sc=calcScore();X.score=sc;const my=RUN;persist();savePending();

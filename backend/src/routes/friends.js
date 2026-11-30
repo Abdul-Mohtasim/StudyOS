@@ -175,9 +175,10 @@ router.get("/", async (req, res) => {
     try {
       const people = [...friends, ...incoming, ...outgoing];
       if (people.length) {
-        const rowsS = await StudentSettings.find({ student: { $in: people.map((u) => u.id) } }).select("student prefs.avatar").lean();
+        const rowsS = await StudentSettings.find({ student: { $in: people.map((u) => u.id) } }).select("student prefs.avatar prefs.status").lean();
         const av = new Map(rowsS.map((s) => [String(s.student), s.prefs && typeof s.prefs.avatar === "string" ? s.prefs.avatar.slice(0, 200) : ""]));
-        for (const u of people) u.avatar = av.get(u.id) || "";
+        const stt = new Map(rowsS.map((s) => [String(s.student), s.prefs && typeof s.prefs.status === "string" && /^[a-z]{1,12}$/.test(s.prefs.status) ? s.prefs.status : ""]));
+        for (const u of people) { u.avatar = av.get(u.id) || ""; u.status = stt.get(u.id) || ""; }
       }
     } catch (error) {
       req.log?.error?.(error);
