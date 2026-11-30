@@ -58,6 +58,14 @@ const taskSchema = new mongoose.Schema(
       match: [/^\d{4}-\d{2}-\d{2}$/, "Due date must be YYYY-MM-DD."],
     },
 
+    // A short note for the task (what to read, which pages ...).
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Notes cannot exceed 500 characters."],
+      default: "",
+    },
+
     // Supports temporarily deleting and restoring tasks.
     deletedAt: {
       type: Date,

@@ -341,6 +341,7 @@ function normalizeTask(task) {
     completed: Boolean(task.completed),
     priority: PRIORITIES.includes(task.priority) ? task.priority : "medium",
     dueDate: typeof task.dueDate === "string" ? task.dueDate : "",
+    notes: typeof task.notes === "string" ? task.notes : "",
     // Tasks finished before completion times were stored fall back to updatedAt.
     completedAt:
       task.completedAt || (task.completed ? task.updatedAt : "") || "",
@@ -2570,6 +2571,20 @@ useEffect(() => {
     if (status === 0) return { ok: false, message: "No internet connection. Check it and try again." };
     if (status === 404) return { ok: false, message: "Nudges are not on your server yet. Deploy the latest backend." };
     return { ok: false, message: data?.message || "Could not send the nudge. Try again." };
+  }
+
+  // News from friends (a streak milestone, a trophy, a big study day) for the celebration sheet on Home.
+  async function achievementsLoad() {
+    const token = localStorage.getItem("studyos_auth_token") || authToken;
+    if (!token) return { ok: false, items: [] };
+    const { ok, data } = await nativeApi("/api/friends/achievements", "GET", null, token);
+    return { ok, items: ok && Array.isArray(data.items) ? data.items.slice(0, 6) : [] };
+  }
+  async function sendCongrats(item) {
+    const token = localStorage.getItem("studyos_auth_token") || authToken;
+    if (!token || !item) return { ok: false };
+    const { ok, status, data } = await nativeApi("/api/friends/congrats", "POST", { key: item.key, friendId: item.friendId }, token);
+    return { ok: ok || status === 200, message: data?.message };
   }
 
   // Weekly League: your trophy and everyone's XP, gems, tasks and subjects for the current 7 day round.
@@ -4941,6 +4956,10 @@ async function undoDeleteTask() {
           when,
           priority: t.priority || "medium",
           dueDate: t.dueDate ? String(t.dueDate).slice(0, 10) : "",
+          minutes: Number.parseInt(String(t.time || ""), 10) || 0,
+          notes: t.notes || "",
+          createdAt: t.createdAt || "",
+          completedAt: t.completedAt || "",
         };
       }),
       friends: (social?.friends || []).map((u) => ({ id: u.id, name: u.name, gems: u.gems || 0, picture: u.picture || "", streak: u.streak || 0, today: typeof u.today === "boolean" ? u.today : undefined, avatar: typeof u.avatar === "string" ? u.avatar : "", status: typeof u.status === "string" ? u.status : "" })),
@@ -5072,6 +5091,8 @@ async function undoDeleteTask() {
     shopGift,
     chestOpen,
     leagueLoad,
+    achievementsLoad,
+    sendCongrats,
     nudge: (ids) => nudgeFriends(ids),
     loadOlderSessions: () => loadMoreFocusSessions(),
     friendProfile,
@@ -5086,7 +5107,7 @@ async function undoDeleteTask() {
     },
     deleteTask: (id) => deleteTask(id),
     // Edit a task that already exists (title, subject, priority, due date).
-    updateTask: async ({ id, title, subject, priority, dueDate }) => {
+    updateTask: async ({ id, title, subject, priority, dueDate, duration, notes }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }
       const cleanTitle = String(title || "").trim().slice(0, 120);
       if (!id || !cleanTitle) return false;
@@ -5099,6 +5120,8 @@ async function undoDeleteTask() {
             subject: subject || "Personal",
             priority: PRIORITIES.includes(priority) ? priority : "medium",
             dueDate: dueDate || null,
+            ...(Number.isInteger(Number(duration)) && Number(duration) >= 1 && Number(duration) <= 720 ? { duration: Number(duration) } : {}),
+            ...(typeof notes === "string" ? { notes: notes.slice(0, 500) } : {}),
           }),
         });
         const data = await response.json().catch(() => ({}));
@@ -5176,7 +5199,7 @@ async function undoDeleteTask() {
         setNotice(error.message || "Could not restore the task.");
       }
     },
-    addTask: async ({ title, subject, priority, dueDate }) => {
+    addTask: async ({ title, subject, priority, dueDate, duration, notes }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }
       try {
         const response = await fetch(`${API_BASE_URL}/api/tasks`, {
@@ -5185,9 +5208,10 @@ async function undoDeleteTask() {
           body: JSON.stringify({
             title: String(title || "").trim().slice(0, 120),
             subject: subject || "Personal",
-            duration: 25,
+            duration: Number.isInteger(Number(duration)) && Number(duration) >= 1 && Number(duration) <= 720 ? Number(duration) : 25,
             priority: PRIORITIES.includes(priority) ? priority : "medium",
             ...(dueDate ? { dueDate } : {}),
+            ...(typeof notes === "string" && notes.trim() ? { notes: notes.trim().slice(0, 500) } : {}),
           }),
         });
         const data = await response.json().catch(() => ({}));

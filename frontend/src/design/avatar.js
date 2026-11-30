@@ -21,6 +21,7 @@ import redcap from './assets/chars/redcap.webp';
 import redhead from './assets/chars/redhead.webp';
 import lilac from './assets/chars/lilac.webp';
 import clip from './assets/chars/clip.webp';
+import { LIDS } from './eyes.js';
 
 /* Ready-made characters. Position 0 of the chr choice means "use my own avatar", then these in order.
    To add one: put a 320x400 transparent image in assets/chars, import it above and add it at the END. */
@@ -158,9 +159,11 @@ const VIEWS = { full: '0 0 200 200', face: '34 22 132 132', bust: '18 62 164 138
 export function avatarSvg(v, o = {}) {
   if (v.chr > 0 && CHARS[v.chr - 1]) {
     const bgc = (AVD.bg.c[v.bg] !== undefined ? AVD.bg.c[v.bg] : AVD.bg.c[AVDEF.bg]);
-    return `<svg${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''} viewBox="${o.view === 'head' ? '44 2 112 112' : '0 0 200 200'}" role="img" aria-label="${CHARS[v.chr - 1][0]}">`
+    return `<svg${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''} viewBox="${o.view === 'head' ? '44 2 112 112' : o.view === 'bust' ? '26 0 148 128' : '0 0 200 200'}" role="img" aria-label="${CHARS[v.chr - 1][0]}">`
       + (o.bg ? `<rect width="200" height="200" fill="${bgc}" style="fill:${CH_BG}"/>` : '')
-      + `<image href="${CHARS[v.chr - 1][1]}" x="20" y="0" width="160" height="200" preserveAspectRatio="xMidYMax meet"/></svg>`;
+      + `<image href="${CHARS[v.chr - 1][1]}" x="20" y="0" width="160" height="200" preserveAspectRatio="xMidYMax meet"/>`
+      + (o.live && LIDS[v.chr - 1] ? LIDS[v.chr - 1].map(([x, y, rx, ry, c], i) => `<ellipse class="av-lid" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`).join('') : '')
+      + '</svg>';
   }
   const pick = (k) => { const l = AVD[k].c || AVD[k].o; return l[v[k]] !== undefined ? l[v[k]] : l[AVDEF[k]]; };
   const ex = pick('expr');
@@ -189,7 +192,7 @@ export function avatarSvg(v, o = {}) {
     + (MOUTH[c.mouth] ? MOUTH[c.mouth](c) : '')
     + (BEARD_TOP[c.beard] ? BEARD_TOP[c.beard](c) : '')
     + `<path d="M69 84Q80 78 91 83" fill="none" stroke="${c.hairCol}" stroke-width="4" stroke-linecap="round"/><path d="M109 83Q120 78 131 84" fill="none" stroke="${c.hairCol}" stroke-width="4" stroke-linecap="round"/>`
-    + (EYES[c.eyes] ? EYES[c.eyes](c) : ''))
+    + (EYES[c.eyes] ? (o.live ? '<g class="av-eyes">' + EYES[c.eyes](c) + '</g>' : EYES[c.eyes](c)) : ''))
     + (HAIR[c.hair] ? HAIR[c.hair](c) : '')
     + (!o.blank && GLASSES[c.glasses] ? GLASSES[c.glasses](c) : '')
     + (HATS[c.hat] ? HATS[c.hat](c) : '')

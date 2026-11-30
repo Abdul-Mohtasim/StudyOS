@@ -52,6 +52,49 @@ const WIDGETIC = '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="
 const STARIC = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8l15 33 36 4-27 24 8 36-32-19-32 19 8-36L9 45l36-4z" fill="#ffc83a" stroke="#e5a21c" stroke-width="4" stroke-linejoin="round"/></svg>';
 const themeIc = (k) => { const c = THEME_COL[k] || ['#2a2f52', '#8f7ae8', '#fff']; return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="${c[0]}" stroke="#fff" stroke-opacity=".6" stroke-width="4"/><path d="M60 8a52 52 0 0 1 0 104z" fill="${c[1]}"/><circle cx="60" cy="60" r="22" fill="${c[2]}"/></svg>`; };
 
+/* Small synthesized sounds that sit on the moments the recorded chest sound does not cover (dark wipe, prize pop, bubble flood, bubble pops). */
+let AC = null;
+const actx = () => {
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  } catch (e) { return null; }
+};
+const tone = (f, d, o = {}) => {
+  const c = actx(); if (!c) return;
+  const t = c.currentTime + (o.t || 0), os = c.createOscillator(), g = c.createGain();
+  os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.g || .15, t + (o.a || .01)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  os.connect(g); g.connect(c.destination); os.start(t); os.stop(t + d + .05);
+};
+const noiseBurst = (d, o = {}) => {
+  const c = actx(); if (!c) return;
+  const n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, o.p || 1.5);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + (o.t || 0);
+  s.buffer = buf; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f1 || 800, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + d);
+  g.gain.value = o.g || .2; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+};
+const CUE = {
+  down() { noiseBurst(.7, { f1: 3200, f2: 260, g: .22, type: 'lowpass', p: 1 }); tone(180, .6, { f2: 70, g: .18, type: 'triangle' }); },
+  prize() { [660, 880, 1175, 1568].forEach((f, i) => tone(f, .34, { t: i * .07, g: .11, type: 'triangle' })); tone(330, .4, { g: .12, f2: 440 }); },
+  flood() { noiseBurst(.8, { f1: 300, f2: 3800, g: .2, type: 'bandpass', p: .7 }); tone(220, .7, { f2: 520, g: .08 }); },
+  reveal() { [784, 988, 1319].forEach((f, i) => tone(f, .4, { t: i * .09, g: .1, type: 'triangle' })); },
+  pop() { const f = 520 + Math.random() * 520; tone(f, .09, { f2: f * 1.9, g: .055 }); noiseBurst(.04, { f1: 2400, f2: 5200, g: .05, type: 'highpass', p: 2 }); },
+  tick() { tone(1400, .03, { g: .04 }); },
+  tap() { tone(760, .07, { f2: 1020, g: .055, type: 'triangle' }); },
+  sheet() { noiseBurst(.32, { f1: 500, f2: 2400, g: .08, type: 'bandpass', p: 1.2 }); tone(300, .25, { f2: 520, g: .05, type: 'triangle' }); },
+  cheer() {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .42, { t: i * .075, g: .12, type: 'triangle' }));
+    [1568, 2093].forEach((f, i) => tone(f, .3, { t: .34 + i * .09, g: .06 }));
+    noiseBurst(.45, { f1: 2200, f2: 7000, g: .09, type: 'highpass', p: 2.2, t: .05 });
+  },
+  confetti() { for (let i = 0; i < 7; i++) { noiseBurst(.05, { f1: 1800 + Math.random() * 2400, g: .06, type: 'highpass', p: 2, t: .08 + i * .07 + Math.random() * .04 }); tone(900 + Math.random() * 900, .06, { t: .1 + i * .07, g: .03 }); } },
+  ping() { tone(1320, .18, { g: .07 }); tone(1980, .22, { t: .08, g: .05 }); },
+};
+export const chestCue = CUE;
+
 export function createChestFx(env) {
   const { host, hap, esc } = env;
   let busy = false;
@@ -129,7 +172,7 @@ export function createChestFx(env) {
       const m = rw.mult || 2, min = rw.minutes || 10;
       const art = tier === 'rare' || m === 1.5 ? TUBE : `<img src="${potionUrl}" alt="" draggable="false" decoding="async">`;
       const en = m >= 3 ? 'XP Boost activated! Earn triple XP for the next {n} minutes.' : m >= 2 ? 'XP Boost activated! Earn double XP for the next {n} minutes.' : 'Good job! Earn extra XP for the next {n} minutes.';
-      return { img: art, big: 'x' + m, html: sent(en, min), btn: 'CONTINUE' };
+      return { img: art, big: 'x' + m, html: sent(en, min), btn: 'CONTINUE', tube: art === TUBE };
     }
     if (k === 'unlock') {
       const it = rw.item, nm = tr(ITEM_NAME[it] || 'a new item');
@@ -148,10 +191,10 @@ export function createChestFx(env) {
     let alive = true, count = 0;
     const live = new Set();
     const spawn = (initial) => {
-      if (!alive || count >= 9) return;
-      const size = Math.round(rnd(44, 150)), bare = Math.random() < .25;
+      if (!alive || count >= 24) return;
+      const size = Math.round(rnd(38, 170)), bare = Math.random() < .22;
       const sz = bare ? Math.round(rnd(22, 38)) : size;
-      const x = rnd(-.04, .92) * W;
+      const x = rnd(-.08, .95) * W;
       const y0 = initial ? rnd(.08, .95) * H : H + sz + 10, y1 = -sz - 30;
       const el = document.createElement('div');
       el.className = 'cx-b' + (bare ? ' bare' : '');
@@ -178,14 +221,14 @@ export function createChestFx(env) {
       const t = setTimeout(() => {
         if (!alive || gone) return;
         if (popAt >= dur) { remove(); setTimeout(() => spawn(false), rnd(150, 500)); return; }
-        tickHap();
+        tickHap(); CUE.pop();
         inner.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.28)', opacity: .9, offset: .4 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 190, easing: 'ease-out', fill: 'forwards' }).onfinish = remove;
-        setTimeout(() => { if (alive) { spawn(false); tickHap(); } }, rnd(220, 700));
+        setTimeout(() => { if (alive) { spawn(false); if (Math.random() < .6) spawn(false); } }, rnd(160, 520));
       }, popAt);
       rec.t = t;
     };
-    for (let i = 0; i < 7; i++) setTimeout(() => spawn(true), i * 90);
-    const keep = setInterval(() => { if (alive && count < 7) spawn(false); }, 700);
+    for (let i = 0; i < 17; i++) setTimeout(() => spawn(true), i * 55);
+    const keep = setInterval(() => { if (alive && count < 18) { spawn(false); if (count < 14) spawn(false); } }, 420);
     return () => { alive = false; clearInterval(keep); live.forEach((r) => { clearTimeout(r.t); r.remove(); }); };
   };
 
@@ -208,8 +251,8 @@ export function createChestFx(env) {
 <div class="cx-fx"></div></div>
 <div class="cx-tap">${esc(tr('Tap to open!'))}</div>
 <div class="cx-pips" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="cx-wipe"></div><div class="cx-pot"></div>
-<div class="cx-rw"><b class="cx-big"></b><p class="cx-cap"></p></div>
+<div class="cx-wipe"></div>
+<div class="cx-pz"><div class="cx-pot"></div><div class="cx-rw"><b class="cx-big"></b><p class="cx-cap"></p></div></div>
 <button class="cx-go" type="button">${esc(tr('CONTINUE'))}</button>`;
     host.appendChild(ov);
     const q = (s) => ov.querySelector(s);
@@ -281,26 +324,28 @@ export function createChestFx(env) {
     finished = true;
     env.opened && env.opened(kind, result);
     const rewardPage = prizeOf(result.reward, env.icons(), tier);
-    playSfx('chest');
     const A = (el, k, o) => el.animate(k, Object.assign({ fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }, o));
     ch.classList.remove('shake', 'k1', 'k2');
-    // 0.30  the chest squashes
+    // t = 0: the sound starts. Its loud burst is at 0.30 - 0.55 s, so the squash comes first and the lid pops exactly on the burst.
+    playSfx('chest');
+    await wait(110);
     hap('heavy');
-    if (!calm) A(ch, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(4%) scale(1.05,.92)', offset: .5 }, { transform: 'translateY(0) scale(1)' }], { duration: 300, fill: 'none' });
-    await wait(300);
-    // 0.50  the lid pops up, the inside lights up, sparkles burst
+    if (!calm) A(ch, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(4%) scale(1.05,.92)', offset: .5 }, { transform: 'translateY(0) scale(1)' }], { duration: 240, fill: 'none' });
+    await wait(240);
+    // t = 0.35 s  the lid pops up, the inside lights up, sparkles burst
     hap('success');
     A(lid, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-27%) rotate(-5deg)', offset: .5 }, { transform: 'translateY(-21%) rotate(-3deg)' }], { duration: 520 });
     A(inn, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 360 });
     A(glow, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 600 });
     A(cone, [{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
     if (!calm) burst(fx, 22, true);
-    await wait(450);
+    await wait(400);
     // 0.95  the chest floats up while the light grows
     if (!calm) { A(ch, [{ transform: 'translateY(0)' }, { transform: 'translateY(-9%)' }], { duration: 800 }); burst(fx, 8, false); }
     A(glow, [{ opacity: 1 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.25)' }], { duration: 800 });
     await wait(300);
-    // 1.25  the dark comes down from the top
+    // t = 1.05 s  the dark comes down from the top (the recorded sound is fading, a soft sweep takes over)
+    CUE.down();
     A(dk, [{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration: 850, easing: 'cubic-bezier(.4,0,.2,1)' });
     A(st, [{ opacity: 1, transform: 'translateX(-50%) scale(1)' }, { opacity: 0, transform: 'translateX(-50%) scale(.92)' }], { duration: 750, delay: 250, easing: 'ease-in' });
     await wait(1050);
@@ -308,15 +353,17 @@ export function createChestFx(env) {
     if (rewardPage.dark) ov.classList.add('gemp');
     // 2.35  the prize pops in on the dark page
     pot.innerHTML = rewardPage.img;
-    pot.classList.toggle('wide', !!rewardPage.dark);
+    pot.classList.toggle('wide', !!rewardPage.dark); pot.classList.toggle('tube', !!rewardPage.tube);
     big.textContent = rewardPage.big;
     cap.innerHTML = `<span>${rewardPage.html}</span>`;
     go.textContent = tr(rewardPage.btn);
-    A(pot, [{ opacity: 0, transform: 'translate(-50%,0) scale(.5)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.1)', offset: .65 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520 });
+    A(pot, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.1)', offset: .65 }, { opacity: 1, transform: 'scale(1)' }], { duration: 520 });
     hap('medium');
+    CUE.prize();
     await wait(520);
     // 2.85  lavender bubbles rise from the bottom right and flood the page
-    const sizes = [[90, 78, 8], [150, 64, 22], [64, 88, 40], [270, 40, 4], [420, 30, 0], [620, 18, -6]];
+    CUE.flood();
+    const sizes = [[90, 78, 8], [150, 64, 22], [64, 88, 40], [270, 40, 4], [420, 30, 0], [620, 18, -6], [110, 8, 60], [180, 20, 80], [80, 55, 95], [230, 70, 70], [130, 4, 30]];
     sizes.forEach(([s, x, y], i) => {
       const b = document.createElement('i');
       b.className = 'cx-wb';
@@ -339,6 +386,7 @@ export function createChestFx(env) {
     big.style.opacity = '0';
     A(big, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.18)', offset: .6 }, { opacity: 1, transform: 'scale(1)' }], { duration: 480 });
     hap('success');
+    CUE.reveal();
     await wait(170);
     A(cap, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 420 });
     await wait(260);

@@ -962,3 +962,24 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .v2tn{font:800 14px/1.4 var(--body);color:#ebe8ea}
 .nuf .v2tp{margin-top:4px;font:600 13.5px/1.4 var(--body);color:#cfd2d6}
 .nuf .v2sl2 li em{font-weight:700}
+
+/* ===== v154: exam page scrolls without touching the button, solid subject icons, gems page layout ===== */
+.nuf .nx .xb{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.nuf .nx .xb::-webkit-scrollbar{display:none}
+.nuf .nx .xb.xbi{bottom:140px;padding-bottom:18px}
+.nuf .nx .xbar.xbi{background:linear-gradient(to bottom,rgba(15,19,23,0),#0f1317 26%);padding-top:28px}
+.nuf .nx .v2sl{padding-bottom:6px}
+.nuf .nx .v2sq{min-height:60px}
+.nuf .nx .v2si{border:0;background:color-mix(in srgb,var(--sc) 20%,#151b20);color:var(--sc)}
+.nuf .nx .v2si svg{width:24px;height:24px;stroke:none;fill:none;color:var(--sc)}
+.nuf .nx .v2si svg *[fill]:not([fill=none]){fill:currentColor}
+.nuf .nx .v2si svg *[stroke]{stroke:#0f1317}
+.nuf .nx .v2qh .v2si svg{width:28px;height:28px}
+.nuf .nx .v2sq{border:0;border-left:0;background:#151b20;box-shadow:inset 3px 0 0 var(--sc)}
+.nuf .nx .v2lr{border-left:0;box-shadow:inset 3px 0 0 var(--sc),inset 0 0 0 1.5px #2a333c}
+.nuf .nx .v2gstage{top:290px;height:250px}
+.nuf .nx .v2duo{position:relative;width:236px;height:170px;flex:none}
+.nuf .nx .v2fire{position:absolute;left:6px;bottom:2px;width:112px;height:134px;z-index:1}
+.nuf .nx .v2fire svg{width:112px;height:134px;display:block}
+.nuf .nx .v2char{position:absolute;left:104px;bottom:-2px;z-index:2;line-height:0;transform:rotate(9deg);transform-origin:50% 100%}
+.nuf .nx .v2gpair{display:none}

@@ -355,11 +355,14 @@ const IC={
  g:'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285f4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.600-4.100H3.100v2.600A10 10 0 0012 22z" fill="#34a853"/><path d="M6.400 14c-.2-.6-.3-1.300-.3-2s.1-1.400.3-2V7.400H3.100a10 10 0 000 9.200z" fill="#fbbc05"/><path d="M12 5.900c1.500 0 2.800.5 3.800 1.500l2.800-2.800A10 10 0 003.100 7.400L6.400 10c.8-2.300 3-4.100 5.600-4.100z" fill="#ea4335"/></svg>',
  mail:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#c9b8c3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>',
  sub:{
-  English:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9b8c3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a3 3 0 013 3v11a2 2 0 00-2-2H4zM20 5h-6a3 3 0 00-3 3v11a2 2 0 012-2h7z"/></svg>',
-  Physics:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9b8c3" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.5" fill="#c9b8c3"/></svg>',
-  Chemistry:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9b8c3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.500 9.500A2 2 0 006.200 21h11.600a2 2 0 001.700-2.500L14 9V3"/><path d="M7.500 15h9"/></svg>',
-  Maths:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9b8c3" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14" transform="rotate(0)"/><path d="M5 19l14-14" opacity=".0"/></svg>',
-  Biology:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9b8c3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4c0 6 10 10 10 16M17 4c0 6-10 10-10 16M8.500 8h7M8.500 16h7"/></svg>'
+  English:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7.500c4.200-2 8.600-1.800 12 .8v18.200c-3.400-2.400-7.800-2.600-12-.7z" fill="currentColor"/><path d="M29 7.500c-4.200-2-8.600-1.800-12 .8v18.200c3.400-2.400 7.800-2.600 12-.7z" fill="currentColor" opacity=".55"/><path d="M6 11.500c2-.7 4-.6 6 .2M6 15.500c2-.7 4-.6 6 .2" fill="none"/></svg>',
+  Physics:'<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.600" fill="currentColor"/><g fill="currentColor" opacity=".7" fill-rule="evenodd"><path id="o1" d="M16 6c6.600 0 12 4.500 12 10s-5.400 10-12 10S4 21.500 4 16 9.400 6 16 6zm0 2.600c-5 0-9.200 3.400-9.200 7.400s4.200 7.400 9.200 7.400 9.200-3.400 9.200-7.400S21 8.600 16 8.600z"/><path transform="rotate(60 16 16)" d="M16 6c6.600 0 12 4.500 12 10s-5.400 10-12 10S4 21.500 4 16 9.400 6 16 6zm0 2.600c-5 0-9.200 3.400-9.200 7.400s4.200 7.400 9.200 7.400 9.200-3.400 9.200-7.400S21 8.600 16 8.600z"/><path transform="rotate(120 16 16)" d="M16 6c6.600 0 12 4.500 12 10s-5.400 10-12 10S4 21.500 4 16 9.400 6 16 6zm0 2.600c-5 0-9.200 3.400-9.200 7.400s4.200 7.400 9.200 7.400 9.200-3.400 9.200-7.400S21 8.600 16 8.600z"/></g></svg>',
+  Chemistry:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11.500 3h9a1.300 1.300 0 010 2.600H19.500v7.200l7.100 11.800A3.600 3.600 0 0123.500 30H8.500a3.600 3.600 0 01-3.100-5.400l7.100-11.800V5.600h-1a1.300 1.300 0 010-2.600z" fill="currentColor" opacity=".55"/><path d="M9.600 19h12.800l3.200 5.400A3.600 3.600 0 0123.500 30H8.500a3.600 3.600 0 01-3.100-5.600z" fill="currentColor"/><circle cx="13" cy="23.500" r="1.400" fill="#fff" opacity=".55"/><circle cx="19" cy="25.200" r="1" fill="#fff" opacity=".55"/></svg>',
+  Maths:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="7" fill="currentColor" opacity=".35"/><path d="M14 8h4v6h6v4h-6v6h-4v-6H8v-4h6z" fill="currentColor"/></svg>',
+  Biology:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 29V15h2v14z" fill="currentColor"/><path d="M16 16C7 16 3.500 10 3.500 4c9 0 12.500 5 12.500 12z" fill="currentColor" opacity=".6"/><path d="M16 20c8 0 12.500-5 12.500-11-8.500 0-12.500 4.500-12.500 11z" fill="currentColor"/></svg>',
+  'Computer Science':'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="17" rx="4" fill="currentColor"/><path d="M12 11l-3.500 3.500L12 18M20 11l3.500 3.500L20 18" fill="none" stroke="#0f1317" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><rect x="11" y="24" width="10" height="3" rx="1.500" fill="currentColor" opacity=".6"/></svg>',
+  History:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v3c0 4.500-3 6-4 9 1 3 4 4.500 4 9v3H8v-3c0-4.500 3-6 4-9-1-3-4-4.500-4-9z" fill="currentColor" opacity=".6"/><path d="M12 25h8v3h-8z" fill="currentColor"/></svg>',
+  Other:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h15a4 4 0 014 4v18H9a4 4 0 01-4-4z" fill="currentColor" opacity=".6"/><path d="M9 21h15v6H9a2 2 0 010-4z" fill="currentColor"/></svg>'
  }
 };
 /* Placement exam: a big question pool for each subject. Every time the exam starts (each new account,
@@ -490,6 +493,7 @@ function exListHtml(){
 }
 function exIntro(){
  $('#xtop').innerHTML=`<div class="xt">${BKB()}</div>`;$('#xbar').style.visibility='visible';
+ $('#xb').classList.add('xbi');$('#xbar').classList.add('xbi');$('#xb').scrollTop=0;
  $('#xb').innerHTML=`<div class="xz" style="margin-top:14px">${MZ()}<div class="xbub">Pick a level. You get one question from each subject, worth 20 XP each. Right answers add XP, wrong ones take some away.</div></div>
  <div class="xmlab">Choose your level</div>${exModeHtml()}
  <div class="xmlab" style="margin-top:14px">${tr('Your 5 questions \u00b7 100 XP in total')}</div><div class="xl v2sl" id="xlist">${exListHtml()}</div>`;
@@ -512,7 +516,7 @@ function exQ(){
  if(q.k==='grid')b+=`<h2 class="xh">${q.h}</h2><div class="xg">${q.opts.map((o,i)=>`<button class="xo" type="button" data-a="pick" data-j="${i}">${o}</button>`).join('')}</div>`;
  if(q.k==='blank')b+=`<h2 class="xh">${q.h}</h2><div class="xs">${q.pre} <span class="xslot" id="xslot" data-a="unslot"></span> ${q.post}</div><div class="xbank">${q.bank.map((w,i)=>`<button class="xo" type="button" data-a="word" data-j="${i}">${w}</button>`).join('')}</div>`;
  if(q.k==='pairs')b+=`<h2 class="xh">${q.h}</h2><div class="xpr">${[0,1,2,3].map(i=>`<button class="xo" type="button" data-a="pl" data-v="${q.L[i]}">${q.L[i]}</button><button class="xo" type="button" data-a="pr" data-v="${q.Rt[i]}">${q.Rt[i]}</button>`).join('')}</div>`;
- $('#xb').innerHTML=b;$('#xb').style.setProperty('--sc',SC[q.s]);
+ $('#xb').classList.remove('xbi');$('#xbar').classList.remove('xbi');$('#xb').innerHTML=b;$('#xb').style.setProperty('--sc',SC[q.s]);
  $('#xbar').innerHTML=q.k==='pairs'?'':btn('Check','check').replace('<button','<button disabled');
  rise('#xb > *, #xb .xo',0,50);
 }
@@ -798,24 +802,30 @@ function gmHtml(){
  return nx(`<div class="xt">${BKB()}</div>
  <div class="gmc" id="gmc" style="opacity:0"><small>+${X.gems}</small><span><i id="gmi">${GEM(24)}</i><b id="gmn">0</b></span></div>
  <div class="xbub nob xtl v2gb" id="gmb">${T(X.gems>=60?'Great exam! Here are {0} gems to start you off!':'Here are {0} gems to start you off!',X.gems).replace(String(X.gems),'<b style="color:#ff4a6d">'+X.gems+'</b>')}</div>
- <div class="v2gstage"><div class="v2gpair" id="gmp"><div class="gmf" id="gmf">${FLC(X.goal,116,139)}</div><div class="v2gz">${znHtml(150,'gmzu')}</div></div><i class="v2gsh"></i></div>`);
+ <div class="v2gstage"><div class="v2duo" id="gmp"><div class="v2fire" id="gmf">${FLC(X.goal,112,134)}</div><div class="v2char" id="gmch">${znHtml(132,'gmzu')}</div></div><i class="v2gsh"></i></div>`);
 }
 function rel(el){const r=R.getBoundingClientRect(),t=el.getBoundingClientRect(),k=r.width/R.offsetWidth;return[(t.left-r.left+t.width/2)/k,(t.top-r.top+t.height/2)/k]}
+const eIO=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 function gmPlay(){
- S.mute=false;const N=10,my=RUN;
+ S.mute=false;const N=12,my=RUN;
  fx($('#gmf'),[{opacity:0,transform:'translateY(40px) scale(.7)'},{opacity:1,transform:'none'}],{duration:520,delay:100});
- fx($('#gmzu'),[{opacity:0,transform:'translateY(50px) scale(.6)'},{opacity:1,transform:'translateY(-14px) scale(1.08)',offset:.65},{opacity:1,transform:'none'}],{duration:620,delay:250});
+ fx($('#gmch'),[{opacity:0,transform:'translateY(50px) rotate(0) scale(.6)'},{opacity:1,transform:'translateY(-12px) rotate(9deg) scale(1.06)',offset:.65},{opacity:1,transform:'rotate(9deg)'}],{duration:620,delay:250});
  fx($('#gmb'),[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.05)',offset:.7},{opacity:1,transform:'none'}],{duration:480,delay:650});
  at(300,()=>hap('light'));at(700,()=>hap('medium'));
  at(1500,()=>{fx($('#gmc'),[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}],{duration:320});hap('tick');
-  const[tx,ty]=rel($('#gmi')),[sx,sy]=rel($('#gmp'));
+  const z=$('#gmzu');if(z)znSet(z,'success');
+  const[tx,ty]=rel($('#gmi')),[sx,sy0]=rel($('#gmch'));const sy=sy0-34;
+  // the gems leave the flame character one after another and flow through the air in a smooth S-curve to the counter
   for(let k=0;k<N;k++){const g=document.createElement('i');g.className='gmg';g.innerHTML=GEM(24);R.appendChild(g);
-   const ang=-Math.PI*(.12+.76*k/(N-1)),r=70+Math.random()*60,ox=sx+Math.cos(ang)*r,oy=sy-30+Math.sin(ang)*r*1.05;
-   const a=g.animate([
-    {transform:`translate(${sx-12}px,${sy-8}px) scale(.2) rotate(0deg)`,opacity:0},
-    {transform:`translate(${ox-12}px,${oy-14}px) scale(1.25) rotate(${k*36}deg)`,opacity:1,offset:.3,easing:'ease-out'},
-    {transform:`translate(${ox-12}px,${oy-24}px) scale(1.1) rotate(${k*36+20}deg)`,opacity:1,offset:.46},
-    {transform:`translate(${tx-12}px,${ty-14}px) scale(.65) rotate(${k*36+120}deg)`,opacity:1}],{duration:1050,delay:k*105,easing:'cubic-bezier(.5,.05,.3,1)',fill:'both'});
+   const side=k%2?1:-1,x0=sx+rnd(-8,8),y0=sy+rnd(-6,6);
+   const c1x=x0+side*rnd(50,110),c1y=y0-rnd(90,150),c2x=tx-rnd(40,90)*side*.6-rnd(10,50),c2y=ty+rnd(70,150);
+   const P=[],M=16;
+   for(let s=0;s<=M;s++){const u=s/M,e=eIO(u),w=1-e;
+    const x=w*w*w*x0+3*w*w*e*c1x+3*w*e*e*c2x+e*e*e*tx,y=w*w*w*y0+3*w*w*e*c1y+3*w*e*e*c2y+e*e*e*ty;
+    const sc=u<.12?.3+u/.12*.9:u>.82?1.2-(u-.82)/.18*.62:1.2+Math.sin(u*Math.PI)*.12;
+    P.push({transform:`translate(${(x-12).toFixed(1)}px,${(y-14).toFixed(1)}px) scale(${sc.toFixed(2)}) rotate(${(k*40+u*(200+k*25)).toFixed(0)}deg)`,opacity:u<.06?u/.06:1,offset:u})}
+   const a=g.animate(P,{duration:1500,delay:k*115,easing:'linear',fill:'both'});
+   at(k*115,()=>{if(k%3===0)hap('tick')});
    a.onfinish=()=>{g.remove();if(my!==RUN||!$('#gmn'))return;const v=Math.round((k+1)/N*X.gems);$('#gmn').textContent=v;sfx.gem();hap('light');$('#gmi').animate([{transform:'scale(1.4)'},{transform:'none'}],{duration:200});if(k===N-1){hap('success');savePending();at(500,()=>{hap('heavy');fx($('#gmc'),[{opacity:1},{opacity:0,transform:'translateY(-10px)'}],{duration:400});at(1000,()=>go(IDX('Save progress')))})}}}
  });
  R.onclick=e=>{if(e.target.closest('[data-a=back]')){hap('light');go(IDX('Streak goal'))}};

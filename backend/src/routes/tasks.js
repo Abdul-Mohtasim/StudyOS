@@ -30,7 +30,7 @@ router.get("/", async (req, res, next) => {
 // POST /api/tasks — create a task.
 router.post("/", async (req, res, next) => {
   try {
-    const { title, subject, duration, priority, dueDate } = req.body;
+    const { title, subject, duration, priority, dueDate, notes } = req.body;
 
     if (typeof title !== "string" || !title.trim()) {
       return res.status(400).json({
@@ -95,8 +95,17 @@ router.post("/", async (req, res, next) => {
       cleanDueDate = parsedDate.value;
     }
 
+    let cleanNotes = "";
+    if (notes !== undefined && notes !== null) {
+      if (typeof notes !== "string" || notes.trim().length > 500) {
+        return res.status(400).json({ message: "Notes can have up to 500 characters." });
+      }
+      cleanNotes = notes.trim();
+    }
+
     const task = await Task.create({
       student: req.student._id,
+      notes: cleanNotes,
       title: cleanTitle,
       subject:
         subject === undefined ? "Personal" : subject.trim() || "Personal",
@@ -132,6 +141,7 @@ router.patch("/:id", async (req, res, next) => {
       "completed",
       "priority",
       "dueDate",
+      "notes",
     ];
     const updates = {};
     const suppliedFields = Object.keys(req.body);
@@ -206,6 +216,13 @@ router.patch("/:id", async (req, res, next) => {
         }
 
         updates.priority = parsedPriority.value;
+      }
+
+      if (field === "notes") {
+        if (typeof value !== "string" || value.trim().length > 500) {
+          return res.status(400).json({ message: "Notes can have up to 500 characters." });
+        }
+        updates.notes = value.trim();
       }
 
       if (field === "dueDate") {

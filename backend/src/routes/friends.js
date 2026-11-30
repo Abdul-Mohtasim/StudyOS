@@ -313,6 +313,96 @@ router.get("/:userId/profile", async (req, res) => {
 });
 
 
+
+// GET /api/friends/achievements -> what friends did lately, for the celebration sheet on Home.
+//   [{ key, friendId, name, picture, avatar, kind, n, text }]  (newest first, at most 6, nothing you already congratulated)
+// kinds: streak (a milestone day streak), league (moved up a trophy), focus (2+ hours today), tasks (5+ tasks today)
+const STREAK_MARKS = [3, 7, 14, 30, 50, 100, 150, 200, 250, 365];
+const TIER_NAMES = ["Bronze", "Silver", "Gold", "Sapphire", "Ruby", "Emerald", "Amethyst", "Pearl", "Obsidian", "Diamond"];
+router.get("/achievements", async (req, res) => {
+  try {
+    const me = req.student._id;
+    const hidden = new Set((await blockedIds(me)).map(String));
+    const ids = (await friendIdsOf(me)).filter((x) => !hidden.has(x)).slice(0, 60);
+    if (!ids.length) return res.json({ items: [] });
+    const oids = ids.map((x) => new mongoose.Types.ObjectId(x));
+    const todayK = new Date().toISOString().slice(0, 10);
+    const dayStart = new Date(todayK + "T00:00:00.000Z");
+    const since90 = new Date(Date.now() - 120 * DAY_MS);
+    const [people, sessionDays, taskDays, todayMin, todayTasks, settings, done] = await Promise.all([
+      Student.find({ _id: { $in: oids } }).select("name displayName picture league protectedDays").lean(),
+      FocusSession.aggregate([
+        { $match: { student: { $in: oids }, completedAt: { $gte: since90 } } },
+        { $group: { _id: { s: "$student", d: { $dateToString: { format: "%Y-%m-%d", date: "$completedAt" } } } } },
+      ]),
+      Task.aggregate([
+        { $match: { student: { $in: oids }, completed: true, deletedAt: null, completedAt: { $gte: since90 } } },
+        { $group: { _id: { s: "$student", d: { $dateToString: { format: "%Y-%m-%d", date: "$completedAt" } } } } },
+      ]),
+      FocusSession.aggregate([
+        { $match: { student: { $in: oids }, completedAt: { $gte: dayStart } } },
+        { $group: { _id: "$student", minutes: { $sum: "$durationMinutes" } } },
+      ]),
+      Task.aggregate([
+        { $match: { student: { $in: oids }, completed: true, deletedAt: null, completedAt: { $gte: dayStart } } },
+        { $group: { _id: "$student", n: { $sum: 1 } } },
+      ]),
+      StudentSettings.find({ student: { $in: oids } }).select("student prefs.avatar").lean(),
+      Notification.find({ from: me, type: "congrats", createdAt: { $gte: new Date(Date.now() - 4 * DAY_MS) } }).select("body").lean(),
+    ]);
+    const dayMap = new Map();
+    const add = (id, day) => { if (!dayMap.has(id)) dayMap.set(id, new Set()); dayMap.get(id).add(day); };
+    for (const r of sessionDays) add(String(r._id.s), r._id.d);
+    for (const r of taskDays) add(String(r._id.s), r._id.d);
+    const minOf = new Map(todayMin.map((x) => [String(x._id), x.minutes || 0]));
+    const taskOf = new Map(todayTasks.map((x) => [String(x._id), x.n || 0]));
+    const av = new Map(settings.map((s) => [String(s.student), s.prefs && typeof s.prefs.avatar === "string" ? s.prefs.avatar.slice(0, 200) : ""]));
+    const sentKeys = new Set(done.map((n) => String(n.body || "").split("|")[0]));
+    const out = [];
+    for (const p of people) {
+      const id = String(p._id), name = p.displayName || p.name || "Your friend";
+      const base = { friendId: id, name, picture: p.picture || "", avatar: av.get(id) || "" };
+      const ds = new Set([...(dayMap.get(id) || []), ...(p.protectedDays || [])]);
+      const streak = streakOf(ds, []);
+      if (STREAK_MARKS.includes(streak) && (ds.has(todayK) || streak > 0)) out.push({ ...base, key: `${id}:streak:${streak}`, kind: "streak", n: streak, at: 4 });
+      const last = p.league && p.league.last;
+      if (last && last.up && Date.now() - Number(last.at) < 3 * DAY_MS) out.push({ ...base, key: `${id}:league:${last.to}`, kind: "league", n: last.to, tier: TIER_NAMES[Math.min(9, Math.max(0, last.to))], at: 3 });
+      const m = minOf.get(id) || 0;
+      if (m >= 120) out.push({ ...base, key: `${id}:focus:${todayK}`, kind: "focus", n: Math.round(m / 6) / 10, at: 2 });
+      const tk = taskOf.get(id) || 0;
+      if (tk >= 5) out.push({ ...base, key: `${id}:tasks:${todayK}`, kind: "tasks", n: tk, at: 1 });
+    }
+    const items = out.filter((x) => !sentKeys.has(x.key)).sort((a, b) => b.at - a.at).slice(0, 6).map(({ at, ...rest }) => rest);
+    res.json({ items });
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not load your friends' news." });
+  }
+});
+
+// POST /api/friends/congrats { key, friendId } -> "X congratulated you" for the friend (one per achievement)
+router.post("/congrats", async (req, res) => {
+  try {
+    const me = req.student._id;
+    const friendId = String(req.body?.friendId || "");
+    const key = String(req.body?.key || "").slice(0, 80);
+    if (!mongoose.isValidObjectId(friendId) || !/^[a-f0-9]{24}:(streak|league|focus|tasks):[\w-]{1,12}$/.test(key) || !key.startsWith(friendId + ":")) {
+      return res.status(400).json({ message: "Pick a friend to congratulate." });
+    }
+    const link = await Friendship.findOne({ status: "accepted", $or: [{ requester: me, recipient: friendId }, { requester: friendId, recipient: me }] }).select("_id").lean();
+    if (!link || (await isBlocked(me, friendId))) return res.status(403).json({ message: "You can only congratulate your friends." });
+    const again = await Notification.exists({ from: me, student: friendId, type: "congrats", body: new RegExp("^" + key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\|") });
+    if (again) return res.json({ ok: true, already: true });
+    const kind = key.split(":")[1];
+    const line = { streak: "Congratulations on your streak!", league: "Congratulations on moving up in the league!", focus: "Congratulations on a great study day!", tasks: "Congratulations on finishing so many tasks!" }[kind];
+    await Notification.create({ student: friendId, type: "congrats", title: `${displayOf(req.student)} congratulated you`, body: `${key}|${line}`.slice(0, 300), from: me });
+    res.json({ ok: true });
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not send the congratulations right now." });
+  }
+});
+
 // POST /api/friends/nudge { ids: [friend ids] } -> a notification "X nudged you" for each friend (once a day per friend)
 router.post("/nudge", async (req, res) => {
   try {

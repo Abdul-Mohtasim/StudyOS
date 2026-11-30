@@ -5,7 +5,7 @@ const notificationSchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     type: {
       type: String,
-      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "system"],
+      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "congrats", "system"],
       required: true,
     },
     title: { type: String, required: true, maxlength: 120 },
