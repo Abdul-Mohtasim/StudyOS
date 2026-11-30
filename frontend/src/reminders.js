@@ -6,9 +6,8 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   makePicker, DAILY_POOL, STREAK_POOL, NAG_TIERS, NAG_STREAK_POOL, NAG_FINAL_POOL,
-  NAG_FINAL_NO_STREAK_POOL, TEST_POOL, customBody, TIME_POOLS,
+  NAG_FINAL_NO_STREAK_POOL, TEST_POOL, customBody,
 } from "./reminderMessages";
-import { loadProfile, bucketOfHour } from "./personalization/profileEngine";
 
 const KEY = "studyos-reminders";
 const FIRED_KEY = "studyos-reminders-fired";
@@ -16,6 +15,7 @@ const DAILY_ID = 1001; // 1001..1014 (one per upcoming day)
 const STREAK_ID = 2001;
 const CUSTOM_ID = 3000; // 3000 + slot * 20 + day
 const NAG_ID = 4000; // 4000 + day * 20 + slot
+const LEAD_ID = 5000; // 5000 + step * 20 + day (heads-up reminders before the study time)
 const NAG_DAYS = 3;
 const DAYS_AHEAD = 14;
 
@@ -28,6 +28,8 @@ export const DEFAULT_REMINDERS = {
   nag: false, nagStart: "15:00", nagEnd: "21:00", nagEvery: 2,
   // Your own reminders: [{ id, time: "07:30", text: "Revise chemistry", on: true }]
   custom: [],
+  // Heads-up reminders before the study time: { on, time: "18:00", mins: [30, 25, 20, 15, 10, 5], goalMin }
+  lead: { on: false, time: "18:00", mins: [30, 25, 20, 15, 10, 5], goalMin: 0 },
 };
 
 export function loadReminderPrefs() {
@@ -222,12 +224,7 @@ function buildPlan(prefs, { streak, studiedToday }) {
     for (let i = 0; i < DAYS_AHEAD; i += 1) {
       if (i === 0 && studiedToday) continue;
       const at = atTime(i, t);
-      // People who told us when they study best get wording for that time of day, with their own goal, on alternate days.
-      const prof = loadProfile();
-      const tp = prof && i % 2 === 0 ? TIME_POOLS[bucketOfHour(t.hour)] : null;
-      const [title, body] = tp
-        ? pick(tp.map(([a, b]) => [a, b.replace(/\{n\}/g, String(prof.goalMin || 30))]), `daily|${dayKey(at)}`)
-        : pick(DAILY_POOL, `daily|${dayKey(at)}`);
+      const [title, body] = pick(DAILY_POOL, `daily|${dayKey(at)}`);
       push(DAILY_ID + i, at, title, body);
     }
   }
@@ -237,6 +234,27 @@ function buildPlan(prefs, { streak, studiedToday }) {
     const at = atTime(studiedToday ? 1 : 0, parseTime(prefs.streakTime, [20, 0]));
     const [title, body] = pick(STREAK_POOL, `streak|${dayKey(at)}`, { n: streak });
     push(STREAK_ID, at, title, body);
+  }
+
+  // Heads-up reminders: 30, 25, 20, 15, 10 and 5 minutes before the study time, every day, so the student is ready when it starts.
+  if (prefs.lead && prefs.lead.on) {
+    const t = parseTime(prefs.lead.time, [18, 0]);
+    const mins = (Array.isArray(prefs.lead.mins) ? prefs.lead.mins : [30, 25, 20, 15, 10, 5]).map(Number).filter((m) => m > 0 && m <= 180).slice(0, 8);
+    const goal = Number(prefs.lead.goalMin) || 0;
+    const goalText = goal ? ` Today's goal: ${goal >= 60 && goal % 60 === 0 ? goal / 60 + " h" : goal + " min"}.` : "";
+    const line = (m) => (m >= 30 ? `Your study time starts in ${m} minutes. Wrap up what you are doing and get your books ready.`
+      : m >= 20 ? `${m} minutes to go. Find a quiet spot and keep your phone away.`
+      : m >= 15 ? `${m} minutes to go. Open your notes and pick what to start with.`
+      : m >= 10 ? `Only ${m} minutes left. Water, notes, phone on silent.`
+      : `${m} minutes! Your study session is about to begin.`);
+    mins.forEach((m, k) => {
+      for (let i = 0; i < DAYS_AHEAD; i += 1) {
+        if (i === 0 && studiedToday) continue;
+        const base = atTime(i, t);
+        const at = new Date(base.getTime() - m * 60000);
+        push(LEAD_ID + k * 20 + i, at, `Study time in ${m} minutes`, line(m) + (m === mins[mins.length - 1] || m <= 10 ? goalText : ""));
+      }
+    });
   }
 
   (prefs.custom || []).slice(0, MAX_CUSTOM).forEach((c, slot) => {

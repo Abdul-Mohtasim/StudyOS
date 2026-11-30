@@ -212,32 +212,3 @@ export const TEST_POOL = [
   ["Hello from StudyOS 👋", "Reminder check complete. Everything looks good."],
   ["Reminders: online ✨", "Your next study nudge will sound like this."],
 ];
-
-// ------------------------------------------------------------------ time-of-day reminders (from the intro answer "When do you study best?")
-// "{n}" is replaced by the daily goal in minutes.
-export const TIME_POOLS = {
-  morning: [
-    ["Good morning ☀️", "Your mind is fresh. {n} focused minutes now sets up the whole day."],
-    ["Morning study slot 🌅", "Nothing has distracted you yet. Start your {n} min before the day gets busy."],
-    ["Early start, easy win 🥇", "Study first, relax guilt-free later. Your {n} min is ready."],
-    ["Fresh brain alert 🧠", "Mornings are for the hard topic. Pick one and give it {n} minutes."],
-  ],
-  afternoon: [
-    ["Afternoon study time 📚", "Turn today's lessons into memory while they are fresh. {n} min is all it takes."],
-    ["Post-lunch power block ⚡", "Beat the afternoon slump with a short, focused session."],
-    ["Lock in today's learning 🔒", "A quick {n} min review now saves hours of revision later."],
-    ["Halfway through the day 🕑", "Fit in your {n} min before the evening fills up."],
-  ],
-  evening: [
-    ["Evening study time 🌇", "The day's work is done. A calm {n} min of revision fits right in."],
-    ["Your evening slot is here 🕕", "Homework, flashcards or revision. Pick one and begin."],
-    ["Wind down with a win 🏆", "{n} focused minutes now and you can relax with a clear head."],
-    ["Quiet evening, loud results 🔔", "Silence the phone and make your {n} min count."],
-  ],
-  night: [
-    ["Night study time 🌙", "Quiet hours help deep focus. Do your {n} min, then rest well."],
-    ["Last session of the day 🌃", "Review what you learned. Sleep will help it stick."],
-    ["Stop on time, sleep well 😴", "Study your {n} min now so you are not up too late."],
-    ["Night owl mode 🦉", "Calm, quiet and focused. Your {n} min is waiting."],
-  ],
-};

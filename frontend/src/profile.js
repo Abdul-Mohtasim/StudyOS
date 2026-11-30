@@ -14,19 +14,29 @@ export const TIME_WINDOWS = {
   night: { label: "Night", time: "21:00", say: "9:00 pm", from: 21, to: 26, perk: "Quiet hours help deep focus. Stop on time so you still sleep well." },
 };
 
-// A user-picked exact time (the "Custom time" option) becomes its own window here,
-// so every downstream calculation (reminder, coach, best-time note) treats it exactly
-// like morning/afternoon/evening/night — just built from the HH:MM the user chose.
-const pad2 = (n) => String(n).padStart(2, "0");
-export function setCustomTimeWindow(hhmm) {
+// A student can also type their own study time. TIME_WINDOWS.custom is rewritten by setCustomTime().
+TIME_WINDOWS.custom = { label: "Custom", time: "19:00", say: "7:00 pm", from: 18, to: 22, perk: "Your own time, your own rhythm. A time you can keep every day beats a perfect time you skip." };
+// Reminders start 30 minutes before the study time and come every 5 minutes closer: 30, 25, 20, 15, 10 and 5 minutes before.
+export const LEAD_MINUTES = [30, 25, 20, 15, 10, 5];
+export function fmtClock(hhmm) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ""));
-  if (!m) { delete TIME_WINDOWS.custom; return null; }
-  const h = Math.max(0, Math.min(23, parseInt(m[1], 10))), min = Math.max(0, Math.min(59, parseInt(m[2], 10)));
-  const ampm = h === 0 ? "12:" + pad2(min) + " am" : h < 12 ? `${h}:${pad2(min)} am` : h === 12 ? `12:${pad2(min)} pm` : `${h - 12}:${pad2(min)} pm`;
-  const from = h, to = (h + 4) % 24;
-  TIME_WINDOWS.custom = { label: "Custom time", time: `${pad2(h)}:${pad2(min)}`, say: ampm, from, to, perk: "Your own time, your own pace. We'll remind you right on schedule." };
-  return TIME_WINDOWS.custom;
+  if (!m) return "";
+  const h = Math.min(23, +m[1]), mi = Math.min(59, +m[2]);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(mi).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
+export function setCustomTime(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ""));
+  if (!m) return false;
+  const h = Math.min(23, +m[1]), mi = Math.min(59, +m[2]);
+  const t = `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+  Object.assign(TIME_WINDOWS.custom, { time: t, say: fmtClock(t), from: h - 1, to: h + 2 });
+  return true;
+}
+export const hhmmMinus = (hhmm, mins) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  const t = (((h * 60 + m - mins) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
 
 const GOAL_BY_LABEL = (s) => {
   const m = /(\d+(?:\.\d+)?)\s*(min|hour|hr|h)/i.exec(String(s || ""));
@@ -69,7 +79,8 @@ export function buildProfile(raw = {}, now = new Date()) {
   const mode = why ? modeOf(why) : "exam";
   const subjects = Array.from(new Set((raw.subjects || []).map(clean).filter((s) => s && s.toLowerCase() !== "other")));
   const goalMin = Math.max(0, Math.round(Number(raw.goalMin) || 0));
-  const timeKey = clean(raw.bestTime).toLowerCase();
+  let timeKey = clean(raw.bestTime).toLowerCase();
+  if (timeKey === "custom") { if (!setCustomTime(raw.customTime)) timeKey = ""; }
   const window = TIME_WINDOWS[timeKey] ? timeKey : "";
   const examDays = mode === "exam" ? daysUntil(raw.examIso, now) : null;
   const p = {
@@ -86,6 +97,9 @@ export function buildProfile(raw = {}, now = new Date()) {
     focus: mode === "general" ? clean(raw.focus) : "",
     goalMin,
     bestTime: window,
+    customTime: window === "custom" ? TIME_WINDOWS.custom.time : "",
+    horizonPick: Math.max(0, Math.min(365, Math.round(Number(raw.horizonDays) || 0))),
+    accuracy: Math.max(0, Math.min(1, Number(raw.accuracy) || 0)),
   };
   p.week = weekPlan(p);
   p.reminder = reminderPlan(p);
@@ -122,13 +136,19 @@ export function reminderPlan(p) {
   if (!w) return null;
   const [h, m] = w.time.split(":").map(Number);
   const early = new Date(2000, 0, 1, h, m - 10);
-  const streakH = p.bestTime === "morning" ? "20:30" : p.bestTime === "afternoon" ? "20:30" : p.bestTime === "evening" ? "21:30"
-    : p.bestTime === "custom" ? `${pad2(Math.min(23, h + 1))}:${pad2(m)}` : "22:30";
-  return { time: w.time, say: w.say, headsUp: `${pad(early.getHours())}:${pad(early.getMinutes())}`, streakTime: streakH, window: p.bestTime };
+  const streakH = p.bestTime === "morning" ? "20:30" : p.bestTime === "afternoon" ? "20:30" : p.bestTime === "evening" ? "21:30" : "22:30";
+  const leads = LEAD_MINUTES.map((min) => ({ min, time: hhmmMinus(w.time, min) }));
+  return { time: w.time, say: w.say, headsUp: `${pad(early.getHours())}:${pad(early.getMinutes())}`, leads, streakTime: streakH, window: p.bestTime, label: w.label };
 }
 
 // ---- "what you can achieve" ----
+export const HORIZONS = [3, 7, 14, 30, 60, 90];
+export function labelDays(d) {
+  const fixed = { 1: "1 day", 7: "1 week", 14: "2 weeks", 21: "3 weeks", 30: "1 month", 60: "2 months", 90: "3 months", 180: "6 months", 365: "1 year" };
+  return fixed[d] || `${d} days`;
+}
 export function horizonOf(p, now = new Date()) {
+  if (p.horizonPick > 0) return { days: p.horizonPick, label: labelDays(p.horizonPick), toExam: false, picked: true };
   const days = p.examsOn && p.examIso ? daysUntil(p.examIso, now) : null;
   let d;
   if (days !== null && days > 0 && days <= 100) d = days;
@@ -141,32 +161,23 @@ export function horizonOf(p, now = new Date()) {
   return { days: real, label, toExam: days !== null && days > 0 && days <= 100 };
 }
 
-// The fixed choices on the "what you can achieve" screen: the student picks
-// one of these instead of always seeing a fixed 3-month projection.
-export const GAIN_PERIODS = [
-  { days: 3, label: "3 days" },
-  { days: 10, label: "10 days" },
-  { days: 14, label: "2 weeks" },
-  { days: 30, label: "1 month" },
-  { days: 90, label: "3 months" },
-];
-
-export function gainsOf(p, daysOverride) {
-  const h = daysOverride ? { days: daysOverride.days, label: daysOverride.label } : (p.horizon || { days: 7, label: "1 week" });
+export function gainsOf(p) {
+  const h = p.horizon || { days: 90, label: "3 months" };
   const goal = p.goalMin || 60;
   const totalMin = goal * h.days;
   const nSub = Math.max(1, p.subjects?.length || 0);
   const cardMin = Math.round(goal * 0.2);
-  const cards = Math.round(cardMin * 4 * h.days / 10) * 10;
-  const revisions = Math.max(1, Math.round(totalMin * 0.8 / nSub / 120));
-  const badge = h.days >= 90 ? 90 : h.days >= 60 ? 60 : h.days >= 30 ? 30 : h.days >= 15 ? 14 : 7;
-  const nSubWord = p.subjects?.length ? `${p.subjects.length} ${p.subjects.length === 1 ? "subject" : "subjects"}` : "every subject";
+  const cards = Math.max(10, Math.round(cardMin * 4 * h.days / 10) * 10);
+  const revisionsRaw = (totalMin * 0.8) / nSub / 120;
+  const revisions = Math.round(revisionsRaw);
+  const badge = h.days >= 90 ? 90 : h.days >= 60 ? 60 : h.days >= 30 ? 30 : h.days >= 14 ? 14 : h.days >= 7 ? 7 : 3;
+  const subjLine = p.subjects?.length ? `${p.subjects.length} ${p.subjects.length === 1 ? "subject" : "subjects"} (${p.subjects.slice(0, 3).join(", ")}${p.subjects.length > 3 ? "..." : ""})` : "every subject you add";
+  const goalWord = p.mode === "exam" ? (h.toExam ? "reach exam day ready" : "stay exam ready") : (p.focus ? `move forward on "${p.focus.toLowerCase()}"` : "keep learning every day");
+  const revText = revisions >= 1 ? `about ${revisions} full ${revisions === 1 ? "revision" : "revisions"} of each` : "a solid first pass through each";
   return [
-    // Short, scannable one-liners: the metric badge already carries the headline number,
-    // so the text underneath just says what it means in a few words.
-    { id: "confidence", title: "Study with confidence", metric: fmtHours(totalMin), detail: `${nSubWord}, ~${revisions} full ${revisions === 1 ? "revision" : "revisions"} each.` },
-    { id: "remember", title: "Remember more", metric: `${cards.toLocaleString("en-US")} cards`, detail: `Spaced repetition, ${cardMin} min a day.` },
-    { id: "habit", title: "Build a daily habit", metric: `${h.days} days`, detail: `${fmtMin(goal)} a day toward the ${badge}-day badge.` },
+    { id: "confidence", title: "Study for better grades", metric: fmtHours(totalMin), detail: `of focused study across ${subjLine}, ${revText}, so you ${goalWord}.` },
+    { id: "remember", title: "Remember more", metric: `${cards.toLocaleString("en-US")} cards`, detail: `reviewed with spaced repetition (${cardMin} min of each day). Facts you review on time are the ones you keep.` },
+    { id: "habit", title: "Build a daily habit", metric: `${h.days} ${h.days === 1 ? "day" : "days"}`, detail: h.days >= 3 ? `of ${fmtMin(goal)} a day builds a streak that reaches the ${badge}-day badge${p.reminder ? `, with a reminder at ${p.reminder.say}` : ""}.` : `of ${fmtMin(goal)} is the first step of your streak${p.reminder ? `, with a reminder at ${p.reminder.say}` : ""}.` },
   ];
 }
 
@@ -204,7 +215,7 @@ export const loadProfile = () => {
   const p = read(PROFILE_KEY);
   if (!p || typeof p !== "object") return null;
   // numbers that depend on today's date are always worked out again
-  return buildProfile({ ...p, subjects: p.subjects, wants: p.wants, examIso: p.examIso, bestTime: p.bestTime, goalMin: p.goalMin, focus: p.focus, heard: p.heard, why: p.why, name: p.name });
+  return buildProfile({ ...p, subjects: p.subjects, wants: p.wants, examIso: p.examIso, bestTime: p.bestTime, customTime: p.customTime, horizonDays: p.horizonPick, accuracy: p.accuracy, goalMin: p.goalMin, focus: p.focus, heard: p.heard, why: p.why, name: p.name });
 };
 export const clearProfile = () => { try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } };
 
@@ -218,37 +229,23 @@ export function recordCoach(id, kind) {
   write(COACH_KEY, s);
 }
 
-// ---- what the placement exam (and every exam/quiz since) showed about each subject ----
-// Saved once at the end of the placement exam, and updated after every later quiz, so the
-// app keeps learning which subjects need more attention and which are already solid.
-const WEAK_KEY = "studyos_subject_strength";
-export function recordSubjectResults(results) {
-  // results: { Subject: 1 | 0, ... } — 1 correct, 0 missed, from one exam/quiz
-  const cur = read(WEAK_KEY) || {};
-  for (const [subj, ok] of Object.entries(results || {})) {
-    const s = cur[subj] || { seen: 0, right: 0 };
-    s.seen += 1; s.right += ok ? 1 : 0;
-    cur[subj] = s;
-  }
-  write(WEAK_KEY, cur);
-  return cur;
-}
-export function loadSubjectStrength() { return read(WEAK_KEY) || {}; }
-// The weakest subject the student has actually been tested on (lowest accuracy, ties
-// broken by whichever has been seen more times, so one unlucky single miss on a
-// subject tried only once doesn't outrank a subject that is wrong more consistently).
-export function weakestSubject() {
-  const s = loadSubjectStrength();
-  const entries = Object.entries(s).filter(([, v]) => v.seen > 0);
-  if (!entries.length) return null;
-  entries.sort((a, b) => (a[1].right / a[1].seen) - (b[1].right / b[1].seen) || b[1].seen - a[1].seen);
-  const [name, v] = entries[0];
-  const acc = Math.round((v.right / v.seen) * 100);
-  return acc < 80 ? { name, acc } : null;
+// Learns when the student really studies: the hour that most of their recent focus sessions end in (recent sessions count more).
+// Returns { hour, share, n } or null when there is not enough history yet.
+export function learnStudyHour(times = []) {
+  const hrs = (times || []).map((t) => new Date(t)).filter((d) => !Number.isNaN(d.getTime())).slice(0, 24).map((d) => d.getHours());
+  if (hrs.length < 6) return null;
+  const w = new Array(24).fill(0);
+  hrs.forEach((h, i) => { const wt = 1 - i / (hrs.length * 1.4); w[h] += wt; w[(h + 23) % 24] += wt * 0.35; w[(h + 1) % 24] += wt * 0.35; });
+  const total = hrs.reduce((a, _, i) => a + (1 - i / (hrs.length * 1.4)) * 1.7, 0);
+  let best = 0;
+  w.forEach((v, h) => { if (v > w[best]) best = h; });
+  const share = Math.round((w[best] / total) * 100);
+  return share >= 40 ? { hour: best, share: Math.min(95, share), n: hrs.length } : null;
 }
 
 export function coach(p, D = {}, now = new Date()) {
   if (!p) return [];
+  if (p.bestTime === "custom" && p.customTime) setCustomTime(p.customTime);
   const out = [];
   const goal = Math.max(1, D.goalMin || p.goalMin || 60), done = Math.round(D.todayMin || 0), left = Math.max(0, goal - done);
   const hour = now.getHours() + now.getMinutes() / 60;
@@ -257,6 +254,15 @@ export function coach(p, D = {}, now = new Date()) {
   const add = (id, score, title, text, go) => out.push({ id, score, title, text, go });
   const name = p.name ? `${p.name}, ` : "";
   if (left > 0 && done === 0 && w && hour >= w.from && hour <= w.to) add("besttime", 100, "It is your best study time", `${name}${w.perk} Your goal today is ${fmtMin(goal)}.`, "focus");
+  // It learns from what the student really does: if they keep studying at another time than their reminder, say so.
+  const learned = learnStudyHour(D.sessionTimes);
+  if (learned && p.reminder) {
+    const [rh, rm] = p.reminder.time.split(":").map(Number);
+    if (Math.abs(learned.hour * 60 + 30 - (rh * 60 + rm)) >= 90) {
+      const say = fmtClock(`${String(learned.hour).padStart(2, "0")}:00`);
+      add("learnedtime", 64, `You usually study around ${say}`, `${name}${learned.share}% of your recent sessions are near ${say}, but your reminder is at ${p.reminder.say}. Moving it closer helps the habit stick.`, "focus");
+    }
+  }
   if (D.streak > 0 && D.streakToday === false && hour >= 17) add("streak", 95, `Protect your ${D.streak}-day streak`, `${name}one ${goal <= 30 ? "short" : "25 minute"} session keeps it alive.`, "focus");
   if (left > 0 && done > 0) add("finish", 80, `${fmtMin(left)} left today`, `${name}you are ${Math.round((done / goal) * 100)}% to your daily goal. Finish strong.`, "focus");
   if (left === 0 && done > 0) add("won", 70, "Daily goal done", `${name}great work. A few flashcards now will lock it in.`, "flashcards");
@@ -270,11 +276,6 @@ export function coach(p, D = {}, now = new Date()) {
   if (p.mode === "exam" && D.exam && D.exam.days <= 14) add("exam", 90, `${D.exam.subject}: ${D.exam.days === 0 ? "today" : D.exam.days + " days"}`, `${D.exam.ready}% ready. Spend your next session on its open tasks.`, "exam");
   if (p.mode === "exam" && !D.exam && p.examsOn) add("setexam", 60, "Add your exam date", "A countdown and a daily target keep you on schedule.", "exam");
   if ((D.flashcardCount || 0) === 0 && p.wants.some((x) => /remember|better grades|exam/i.test(x)) ) add("cards", 55, "Make your first flashcards", "Cards you review on a schedule are remembered much longer.", "flashcards");
-  // The subject the student gets wrong most often outranks almost everything else,
-  // so the app visibly steers practice time toward it instead of treating every
-  // subject equally.
-  const weak = weakestSubject();
-  if (weak) add("weak", 97, `Focus on ${weak.name}`, `${name}you're at ${weak.acc}% on ${weak.name} so far — a short session here goes further than one on a subject you already have solid.`, "focus");
   for (const f of wantFeatures(p)) {
     if (f.id === "grades" && (D.gradeCount || 0) === 0) add("grades", 58, "Track your grades", f.text, "grades");
     if (f.id === "report" && (D.sessionsCount || 0) > 2) add("report", 52, "See your progress", f.text, "report");
@@ -289,10 +290,95 @@ export function coach(p, D = {}, now = new Date()) {
 }
 
 // What to write into the reminder settings so the student's own best time is used.
+// `lead` makes reminders.js send a heads-up 30, 25, 20, 15, 10 and 5 minutes before the study time, every day.
 export function reminderPrefsFor(p, current = {}) {
   const r = p?.reminder;
   if (!r) return current;
   const custom = (current.custom || []).filter((c) => c.id !== "onboard-heads-up");
-  custom.push({ id: "onboard-heads-up", time: r.headsUp, text: `Your ${TIME_WINDOWS[r.window].label.toLowerCase()} study time starts in 10 minutes${p.goalMin ? `. Today's goal: ${fmtMin(p.goalMin)}` : ""}.`, on: true });
-  return { ...current, daily: true, time: r.time, streak: true, streakTime: r.streakTime, custom };
+  return { ...current, daily: true, time: r.time, streak: true, streakTime: r.streakTime, custom, lead: { on: true, time: r.time, mins: LEAD_MINUTES, goalMin: p.goalMin || 0 } };
+}
+
+// ---- streak goal: which goal fits this student, what it pays, and what has been claimed ----
+export const STREAK_GOALS = [
+  { days: 3, name: "Casual", desc: "3 days in a row" },
+  { days: 7, name: "Regular", desc: "Every day for a week" },
+  { days: 14, name: "Serious", desc: "Two weeks, no breaks" },
+  { days: 30, name: "Intense", desc: "A full month of study" },
+];
+// What the streak chest pays when the goal is completed. The bigger the goal, the better the chest.
+export const STREAK_REWARDS = {
+  3: { chest: "Bronze", gems: 30, freeze: 0, doubleMin: 0, xp: null, text: "30 gems" },
+  7: { chest: "Silver", gems: 60, freeze: 1, doubleMin: 0, xp: { mult: 2, minutes: 15 }, text: "60 gems, 1 Streak Freeze, double XP for 15 min" },
+  14: { chest: "Gold", gems: 120, freeze: 1, doubleMin: 60, xp: { mult: 2, minutes: 30 }, text: "120 gems, 1 Streak Freeze, Double Gems 1 h, double XP 30 min" },
+  30: { chest: "Royal", gems: 300, freeze: 2, doubleMin: 180, xp: { mult: 3, minutes: 45 }, text: "300 gems, 2 Streak Freezes, Double Gems 3 h, triple XP 45 min" },
+};
+export const STREAK_LADDER = [3, 7, 14, 30, 60, 100, 180, 365];
+const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+// A small, transparent scoring model (not a trained network). It estimates how likely this student is to study on any given day,
+// then picks the goal with the best expected streak: days x (chance of surviving that many days in a row).
+export function recommendStreak(p = {}, perf = {}, now = new Date()) {
+  const goal = p.goalMin || 60;
+  const acc = clamp01(perf.accuracy ?? p.accuracy ?? 0.6);
+  const exam = p.examsOn && p.examIso ? daysUntil(p.examIso, now) : null;
+  const urgency = exam !== null && exam > 0 ? clamp01(1 - exam / 45) : 0;
+  const habit = (p.wants || []).some((w) => /habit/i.test(w)) ? 1 : 0;
+  const light = 1 - clamp01((goal - 20) / 130);          // short daily goals are easier to keep up every day
+  const nSub = p.subjects?.length || 0;
+  const parts = [
+    ["daily goal", 1.0 * light],
+    ["exam score", 1.1 * acc],
+    ["upcoming exam", 1.4 * urgency],
+    ["wanting a study habit", 0.9 * habit],
+    ["number of subjects", -0.15 * Math.max(0, nSub - 4)],
+  ];
+  const k = parts.reduce((a, [, v]) => a + v, 0) - 1.4;
+  const daily = 0.8 + 0.18 * sigmoid(k);                  // chance of studying on a given day
+  const scores = {};
+  STREAK_GOALS.forEach(({ days }) => { scores[days] = days * Math.pow(daily, days); });
+  let best = 7;
+  Object.keys(scores).forEach((d) => { if (scores[d] > scores[best]) best = +d; });
+  const top = parts.slice().sort((a, b) => b[1] - a[1])[0];
+  const why = {
+    "daily goal": `${fmtMin(goal)} a day is easy to keep up, so ${best} days is realistic.`,
+    "exam score": `Your exam score shows a strong start, so ${best} days is a good stretch.`,
+    "upcoming exam": `Your exam is close, so a steady ${best}-day run pays off most.`,
+    "wanting a study habit": `You want a daily habit, so ${best} days builds it without burning out.`,
+    "number of subjects": `${best} days fits your workload.`,
+  }[top[0]];
+  return { days: best, scores, chance: Math.round(daily * 100), reason: why };
+}
+const SG_KEY = "studyos_streak_goal";
+export function loadStreakGoal() { const g = read(SG_KEY); return g && STREAK_LADDER.includes(g.days) ? g : null; }
+export function saveStreakGoal(days, by = "user") {
+  const old = loadStreakGoal() || {};
+  const g = { days, by, at: Date.now(), claimed: old.claimed || {} };
+  write(SG_KEY, g);
+  return g;
+}
+export function markStreakClaimed(days) { const g = loadStreakGoal() || { days, by: "auto", at: Date.now(), claimed: {} }; g.claimed = { ...(g.claimed || {}), [days]: Date.now() }; write(SG_KEY, g); return g; }
+// The goal shown on the streak page: the chosen goal while it is still ahead, then the next step of the ladder.
+export function activeStreakGoal(n) {
+  const g = loadStreakGoal();
+  const chosen = g ? g.days : 7;
+  const claimed = g?.claimed || {};
+  const target = n < chosen ? chosen : STREAK_LADDER.find((x) => x > n) || Math.ceil((n + 1) / 100) * 100;
+  const due = STREAK_REWARDS[chosen] && n >= chosen && !claimed[chosen] ? chosen : 0;
+  return { target, chosen, due, reward: STREAK_REWARDS[target] || null };
+}
+
+// ---- placement exam: XP out of 100 (5 subjects x 20) ----
+// A right answer adds, a wrong answer takes away. Harder levels pay and cost more.
+export const EXAM_XP = { e: { right: 20, wrong: 8, lab: "Easy" }, m: { right: 20, wrong: 10, lab: "Medium" }, h: { right: 20, wrong: 12, lab: "Hard" } };
+export function examXp(results = [], level = "m") {
+  // results: [{ subject, ok }] one entry per attempt in the order they happened
+  const rule = EXAM_XP[level] || EXAM_XP.m;
+  const per = {};
+  results.forEach(({ subject, ok }) => {
+    per[subject] = per[subject] || { gained: 0, lost: 0 };
+    if (ok) per[subject].gained = rule.right; else per[subject].lost += rule.wrong;
+  });
+  const gained = Object.values(per).reduce((a, v) => a + v.gained, 0);
+  const lost = Object.values(per).reduce((a, v) => a + Math.min(v.lost, 20), 0);
+  return { per, gained, lost, net: Math.max(0, Math.min(100, gained - lost)), max: 100 };
 }

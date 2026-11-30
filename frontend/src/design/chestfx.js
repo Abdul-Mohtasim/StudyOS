@@ -80,6 +80,13 @@ export function createChestFx(env) {
       const word = rw.mult >= 3 ? 'triple' : 'double';
       return { img: `<img src="${potionUrl}" alt="" draggable="false" decoding="async">`, big: 'x' + (rw.mult || 2), a: `XP Boost activated! Earn ${word} XP for the next`, b: `${rw.minutes} minutes.` };
     }
+    if (k === 'bundle') {
+      const bits = [];
+      if (rw.freeze) bits.push(rw.freeze + ' Streak Freeze' + (rw.freeze > 1 ? 's' : ''));
+      if (rw.doubleMin) bits.push('Double Gems ' + Math.round(rw.doubleMin / 60) + ' h');
+      if (rw.mult) bits.push('x' + rw.mult + ' XP ' + rw.minutes + ' min');
+      return { img: icons.gem, big: '+' + (rw.gems || 0), a: 'Streak goal complete! You also got', b: bits.length ? bits.join(', ') + '.' : 'Keep the streak going!' };
+    }
     if (k === 'freeze') return { img: icons.freeze, big: 'x1', a: 'Streak Freeze added. Your streak is safer now.', b: '' };
     if (k === 'double') return { img: icons.gem, big: 'x2', a: 'Double Gems is on for the next', b: `${Math.round((rw.doubleMin || 60) / 60)} ${(rw.doubleMin || 60) >= 120 ? 'hours.' : 'hour.'}` };
     return { img: icons.gem, big: '+' + (rw && rw.gems || 0), a: 'You found gems in the chest! Spend them in the Gem Shop.', b: '' };
@@ -141,7 +148,7 @@ export function createChestFx(env) {
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-label', 'Chest');
     ov.innerHTML = `<div class="cx-bg"></div><div class="cx-dk"></div><div class="cx-fin"><div class="cx-fb"></div></div>
-<div class="cx-lab">${esc(LABEL[kind] || 'CHEST')}</div>
+<div class="cx-lab">${esc(LABEL[kind] || (/^streak\d+$/.test(kind) ? ((env.streakName && env.streakName(kind)) || 'STREAK') + ' CHEST' : 'CHEST'))}</div>
 <div class="cx-st"><div class="cx-glow"></div><div class="cx-cone"></div><i class="cx-sh"></i>
 <div class="cx-ch"><i class="cx-in"></i><img class="cx-base" src="${baseUrl}" alt="" draggable="false" decoding="async"><img class="cx-lid" src="${lidUrl}" alt="" draggable="false" decoding="async"></div>
 <div class="cx-fx"></div></div>

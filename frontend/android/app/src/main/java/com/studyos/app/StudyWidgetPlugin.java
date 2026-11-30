@@ -1,8 +1,5 @@
 package com.studyos.app;
 
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -66,44 +63,41 @@ public class StudyWidgetPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Asks Android to show its own "Add widget to home screen" dialog for one widget.
+     * kind = "streak" (day streak widget) or "focus" (daily goal widget).
+     * Resolves { supported, requested }. Phones/launchers that cannot do this report supported=false,
+     * and the web side then shows its in-app preview instead.
+     */
+    @PluginMethod
+    public void requestPinWidget(final PluginCall call) {
+        final String kind = call.getString("kind", "streak");
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                JSObject r = new JSObject();
+                try {
+                    android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(getContext());
+                    boolean ok = android.os.Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported();
+                    r.put("supported", ok);
+                    if (ok) {
+                        android.content.ComponentName cn = new android.content.ComponentName(getContext(),
+                            "focus".equals(kind) ? FocusWidgetProvider.class : StreakWidgetProvider.class);
+                        r.put("requested", m.requestPinAppWidget(cn, null, null));
+                    }
+                } catch (Exception e) {
+                    r.put("supported", false);
+                }
+                call.resolve(r);
+            }
+        });
+    }
+
     /** Which widget opened the app (cold start). Returned once, then cleared. */
     @PluginMethod
     public void getLaunchTarget(PluginCall call) {
         JSObject r = new JSObject();
         r.put("target", MainActivity.takePendingTarget());
         call.resolve(r);
-    }
-
-    /**
-     * Opens Android's own "Add widget to your home screen" dialog for one StudyOS widget (Android 8+ on launchers that allow it).
-     * kind: "streak" (default: mascot, streak and today's progress), "week", "tasks" or "focus".
-     * Resolves { supported, requested }: supported is false on old phones or launchers without pinning, so the app can
-     * tell the user to add the widget by long-pressing the home screen instead.
-     */
-    @PluginMethod
-    public void requestPin(PluginCall call) {
-        JSObject r = new JSObject();
-        try {
-            String kind = call.getString("kind", "streak");
-            Class<?> cls = StreakWidgetProvider.class;
-            if ("week".equals(kind)) cls = WeekWidgetProvider.class;
-            else if ("tasks".equals(kind)) cls = TasksWidgetProvider.class;
-            else if ("focus".equals(kind)) cls = FocusWidgetProvider.class;
-            AppWidgetManager mgr = AppWidgetManager.getInstance(getContext());
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || mgr == null || !mgr.isRequestPinAppWidgetSupported()) {
-                r.put("supported", false);
-                r.put("requested", false);
-                call.resolve(r);
-                return;
-            }
-            boolean ok = mgr.requestPinAppWidget(new ComponentName(getContext(), cls), null, null);
-            r.put("supported", true);
-            r.put("requested", ok);
-            call.resolve(r);
-        } catch (Exception e) {
-            r.put("supported", false);
-            r.put("requested", false);
-            call.resolve(r);
-        }
     }
 }

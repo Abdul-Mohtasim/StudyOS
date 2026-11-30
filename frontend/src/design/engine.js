@@ -7,6 +7,7 @@ import qrcode from "qrcode-generator";
 import { SCENES, createSoundscape } from "./soundscapes";
 import { createPolish } from './polish.js';
 import { createFlame } from './flame.js';
+import { coach as coachFor, recordCoach, generalTools, fmtMin as fmtMin2, activeStreakGoal, STREAK_REWARDS, markStreakClaimed } from '../profile.js';
 import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon.js';
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
@@ -617,68 +618,40 @@ function toast(t){const d=document.createElement('div');d.className='dz-toast';d
 const homeTasks=()=>(D.tasks||[]).filter(t=>!t.done).slice(0,3);
 // Exam Mode Pro on Home: every upcoming exam with its countdown and today's study target (up to 3).
 const proHome=()=>{
+  if(D.profile&&D.profile.mode==='general')return '';
   if(!hasPro('exam'))return '';
   const L=(D.exams||[]).slice(0,3);
   if(!L.length)return '';
   return `<div class="pl-hm">${L.map(x=>`<div class="pl-hr"><span>${esc(x.subject)} · ${dayWord(x.days)}</span><b>${Math.min(x.today,x.target)} / ${x.target} min today</b></div>`).join('')}</div>`;
 };
-/* ---- Personalised plan: everything here reads D.plan, built in App.jsx by personalization/profileEngine.js ---- */
-const plStatus={new:'Getting started',inactive:'Welcome back','behind':'Catching up','on-track':'On track',ahead:'Ahead of plan'};
-const planAct=a=>{
-  if(!a)return;
-  const ty=a.type;
-  if(ty==='focus'){hap('press');go('Focus');return}
-  if(ty==='flashcards'){hap('light');if(CB.open)CB.open('flashcards');return}
-  if(ty==='grades'){hap('light');if(CB.open)CB.open('grades');return}
-  if(ty==='tasks'){hap('light');go('Tasks');return}
-  if(ty==='report'){hap('light');go('Weekly report');return}
-  if(ty==='exam'){hap('light');go('Exam mode');return}
-  if(ty==='recap'){hap('light');toast('Close your eyes and recall today\'s key points. Then check your notes.');return}
+/* ---- Personal coach (reads what the student does) and, for College / Self learning, a weekly target instead of exams ---- */
+const CSHOWN={},CDIS={};
+const weeklyCardHtml=()=>{
+  const w=D.week||{minutes:0},g=Math.max(1,D.goalMin||60)*7,m=Math.round(w.minutes||0),pct=Math.min(100,Math.round(m/g*100)),left=Math.max(0,g-m);
+  return `<div class="card" data-wk><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">WEEKLY TARGET</div><div class="rw"><b style="font:700 21px var(--display)">${esc(fmtMin2(m))} of ${esc(fmtMin2(g))}</b><b style="font:700 13px var(--body)">${pct}%</b></div><div class="bar2" style="margin-top:10px"><i style="width:${pct}%"></i></div><div class="mut" style="font:600 12.5px var(--body);margin-top:8px">${left?esc(fmtMin2(left))+' left this week':'Weekly target reached'}</div></div>`;
 };
-const sugList=(list)=>(list||[]).map((s,i)=>`<div class="card pl-sg" data-sug="${i}" role="button"><div><b>${esc(s.title)}</b><small>${esc(s.body)}</small></div><span>›</span></div>`).join('');
-const planHomeBlock=()=>{
-  const P=D.plan;if(!P)return '';
-  const wk=P.week,off=P.examTools===false;
-  return `<div class="card" data-plan role="button"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">${off?'WEEKLY TARGET':'SMART PLAN'} · ${esc((plStatus[P.status]||'').toUpperCase())}</div><div class="rw"><b style="font:700 19px var(--display)">${esc(P.nudge.title)}</b><b style="font:700 13px var(--body)">${wk.pct}%</b></div><div class="mut pl-note">${esc(P.nudge.body)}</div><div class="bar2" style="margin-top:10px"><i style="width:${wk.pct}%"></i></div><div class="mut pl-note">${esc(wk.doneLabel)} of ${esc(wk.targetLabel)} this week</div></div>${sugList((P.suggestions||[]).slice(0,2))}`;
+const coachHtml=()=>{
+  let L=[];try{L=coachFor(D.profile,D).filter(c=>!CDIS[c.id])}catch(e){}
+  if(!L.length)return '';
+  const c=L[0];if(!CSHOWN[c.id]){CSHOWN[c.id]=1;try{recordCoach(c.id,'shown')}catch(e){}}
+  return `<div class="card coach" data-coach="${esc(c.id)}" data-cgo="${esc(c.go)}" style="margin-top:12px;cursor:pointer"><div class="rw"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">FOR YOU</div><span data-cx class="mut" style="font:700 20px var(--body);padding:0 6px;line-height:1">×</span></div><b style="display:block;font:700 17px var(--display);margin-top:4px">${esc(c.title)}</b><div class="mut" style="font:600 13.5px/1.4 var(--body);margin-top:4px">${esc(c.text)}</div></div>`;
 };
-const planPageHtml=()=>{
-  const P=D.plan;
-  if(!P)return wrapD(`<div class="pg" style="padding-top:38px">${head('My plan',ICO.back)}<div class="card" style="border-radius:20px;text-align:center;color:var(--mut);font:700 14px var(--body);padding:18px">Your plan appears after you answer the first questions.</div></div>`);
-  const wk=P.week;
-  const tips=(P.goalTip?`<div class="card pl-tip"><b>Change your daily goal?</b><small>${esc(P.goalTip.text)}</small><div class="btn2" data-tip="goal" data-to="${P.goalTip.to}" style="margin-top:10px;border-radius:20px">Set ${P.goalTip.to} min a day</div></div>`:'')+(P.timeTip?`<div class="card pl-tip"><b>Move your reminder?</b><small>${esc(P.timeTip.text)}</small><div class="btn2" data-tip="time" data-to="${P.timeTip.to}" style="margin-top:10px;border-radius:20px">Yes, move it</div></div>`:'');
-  const subs=wk.subjects.length?wk.subjects.map(s=>{const pc=s.target?Math.min(100,Math.round(s.done/s.target*100)):0;return `<div style="margin-top:12px"><div class="rw"><span style="font:700 14px var(--body)">${esc(s.name)}</span><b style="font:700 13px var(--body)">${s.done} / ${s.target} min</b></div><div class="bar2" style="margin-top:6px"><i style="width:${pc}%"></i></div></div>`}).join(''):'<div class="mut pl-note">Add subjects in Notes and subjects to split your week.</div>';
-  const path=(P.path||[]).map(s=>`<div style="margin-top:12px"><div class="rw"><b style="font:700 15px var(--body)">${esc(s.name)}</b><span class="pl-chip">${esc(s.stage)}</span></div><div class="bar2" style="margin-top:6px"><i style="width:${s.pct}%"></i></div><div class="mut pl-note">${s.stages.map(x=>(x.state==='done'?'✓ ':x.state==='next'?'→ ':'· ')+esc(x.label)).join('  ')}</div></div>`).join('');
-  const day=P.day.map(([a,m])=>`<div class="rw" style="margin-top:8px"><span style="font:600 14px var(--body)">${esc(a)}</span><b style="font:700 14px var(--body)">${m} min</b></div>`).join('');
-  return wrapD(`<div class="pg" style="padding-top:38px">${head('My plan',ICO.back)}
-<div class="card dkc" style="border-radius:26px"><div style="font:700 11px var(--body);letter-spacing:.1em;color:#cfd2d6">${esc((plStatus[P.status]||'').toUpperCase())} · ${esc(P.modeLabel.toUpperCase())}</div><div style="font:700 18px/1.3 var(--display);color:#ebe8ea;margin:6px 0 12px">${esc(P.headline)}</div><div class="bar2"><i style="width:${wk.pct}%"></i></div><div style="font:600 13px var(--body);color:#cfd2d6;margin-top:6px">${esc(wk.doneLabel)} of ${esc(wk.targetLabel)} this week${wk.trend==null?'':' · '+(wk.trend>=0?'+':'')+wk.trend+'% vs last week'}</div></div>
-${tips}
-<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Next for you</b></div>${sugList(P.suggestions)}
-<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Weekly targets</b></div><div class="card">${subs}</div>
-${P.examTools===false&&path?`<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Learning path</b></div><div class="card">${path||'<div class="mut pl-note">Add subjects to see your path.</div>'}</div>`:''}
-<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">A study day · ${P.goalMin} min</b></div><div class="card">${day}<div class="mut pl-note" style="margin-top:10px">Main focus: ${esc(P.mainFocus)}. Reminder: ${esc(P.timeLabel)} at ${esc(P.clock)}.</div></div>
-</div>`);
+const coachGo=k=>{
+  if(k==='focus')go('Focus');else if(k==='tasks')go('Tasks');else if(k==='exam')go('Exam mode');else if(k==='report')go('Weekly report');
+  else if(CB.open)CB.open(k==='flashcards'?'flashcards':k==='grades'?'grades':'subjects');
 };
-// Taps on plan cards. Returns true when the tap was handled.
-const planClick=e=>{
-  const sg=e.target.closest('[data-sug]');
-  if(sg&&D.plan){planAct((D.plan.suggestions||[])[+sg.dataset.sug]&&D.plan.suggestions[+sg.dataset.sug].action);return true}
-  const tp=e.target.closest('[data-tip]');
-  if(tp&&CB.planAccept){hap('success');const card=tp.closest('.pl-tip');Promise.resolve(CB.planAccept({kind:tp.dataset.tip,to:tp.dataset.to})).then(ok=>{if(ok){toast('Done. Your plan will update.');if(card)card.remove()}});return true}
-  if(e.target.closest('[data-plan]')){hap('light');go('My plan');return true}
-  return false;
-};
-DZ.planClick=planClick;
 const homeInnerReal=()=>{
   const g=Math.max(1,D.goalMin||60),tm=Math.max(0,Math.round(D.todayMin||0)),pct=Math.min(1,tm/g);
   const ex=D.exam,hasEx=!!ex;
+  const gen=!!(D.profile&&D.profile.mode==='general');
   const rows=homeTasks();
   const tl=rows.length?rows.map(t=>trowR(t)).join(''):`<div class="card" style="margin-top:8px;border-radius:20px;text-align:center;color:var(--mut);font:700 14px var(--body);padding:18px">${D.guest?'Create your profile to add tasks.':'Nothing due. Tap + to add a task.'}</div>`;
   return `<div class="pg">${tb()}
 <div class="sync"><i${D.online===false||D.pending?' style="background:#d49a3a"':''}></i>${D.syncing?'Syncing your changes...':D.online===false?(D.pending?'Offline · '+D.pending+(D.pending===1?' change':' changes')+' saved on this phone':'Offline · everything is saved on this phone'):D.pending?D.pending+(D.pending===1?' change':' changes')+' waiting to sync':'All changes synced · works offline'}</div>
 <div class="ttl">Hi, ${esc(D.first||'there')}</div><div class="sub2">Make today count.</div>
 <div class="card dkc rw" style="gap:16px;height:130px;border-radius:26px;justify-content:flex-start;margin-top:14px"><div class="ring2">${ring(94,9,pct,'#c9b8c3','#3c4450')}<div class="c">${tm}m</div></div><div><div style="font:700 17px var(--display);color:#ebe8ea">Daily goal</div><div style="font:600 13px var(--body);color:#cfd2d6;margin:4px 0 9px">${tm} of ${g} min studied</div><span class="tag" style="display:inline-flex;align-items:center;gap:6px;border-radius:16px;padding:6px 12px;font-size:13px">${FLM('#1b1e25','#c9b8c3',11,14)} ${D.streak||0} day streak</span></div></div>
-${planHomeBlock()}${D.examTools===false?'':`<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>`}
-<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
+${gen?weeklyCardHtml():`<div class="card" data-exam><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">EXAM MODE</div><div class="rw"><b style="font:700 21px var(--display)">${hasEx?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days')):'No exam set'}</b><b style="font:700 13px var(--body)">${hasEx?ex.ready+'% ready':''}</b></div><div class="bar2" style="margin-top:10px"><i style="width:${hasEx?ex.ready:0}%"></i></div>${proHome()}</div>`}
+${coachHtml()}<div class="rw" style="margin-top:16px"><b style="font:700 20px var(--display)">Today</b><span class="mut" data-seeall style="font:700 13px var(--body)">See all</span></div>
 ${tl}
 </div><div class="fab">${ICO.plus}</div>${nav('home')}`;
 };
@@ -699,7 +672,8 @@ const bindRows=()=>{
 const homeEnter=()=>{enter();$$('.trow,.fab',R).forEach(r=>r.style.cursor='pointer');bindRows();hap('light')};
 const homeClick=(e)=>{
   if(e.target.closest('[data-cb]'))return;
-  if(planClick(e))return;
+  const cc=e.target.closest('[data-coach]');
+  if(cc){hap('light');const id=cc.dataset.coach;if(e.target.closest('[data-cx]')){try{recordCoach(id,'dismiss')}catch(x){}CDIS[id]=1;go('Home');return}try{recordCoach(id,'tap')}catch(x){}coachGo(cc.dataset.cgo);return}
   if(e.target.closest('.fab')){hap('light');go('Quick add');return}
   if(e.target.closest('[data-seeall]')){hap('light');go('Tasks');return}
 };
@@ -1177,9 +1151,9 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
   const row=(attr,t,m)=>`<div class="trow" ${attr} style="height:auto;min-height:62px;margin-top:8px;cursor:pointer"><div style="flex:1"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`;
-  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">Reports, exams and your study tools.</div>
+  return wrapD(`<div class="pg">${tb()}<div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${(D.profile&&D.profile.mode==='general')?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
-${D.examTools===false?'':row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}${D.plan?row('data-sgo="My plan"','My plan',D.plan.examTools===false?'Weekly targets and learning path':'Today\'s plan and weekly targets'):''}
+${(D.profile&&D.profile.mode==='general')?(row('data-sgo="Weekly report"','Weekly target',fmtMin2(Math.round(w.minutes||0))+' of '+fmtMin2((D.goalMin||60)*7)+' this week')+row('data-open="subjects"','Learning path',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects')+' to move forward')):row('data-sgo="Exam mode"','Exam mode',ex?esc(ex.subject)+' · '+(ex.days===0?'today':ex.days+(ex.days===1?' day':' days'))+' · '+ex.ready+'% ready':'No exam set')}
 ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
@@ -1200,8 +1174,7 @@ const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCR
   if(e.target.closest('[data-share]')||(name==='Weekly report'&&e.target.closest('.hd span:last-child'))){hap('light');if(CB.share){const w=D.week||{};CB.share('I studied '+fmtM(w.minutes)+' this week on StudyOS with a '+(D.streak||0)+' day streak!')}return}
   if(e.target.closest('[data-fstart]')){hap('press');go('Focus');return}
 }}})};
-wire('Weekly report',weekHtml);wire('Badges',badgesHtml);wire('Exam mode',examHtml);wire('My plan',planPageHtml);
-{const k=IDX('My plan');if(k>=0){const base=SCREENS[k].play;SCREENS[k].play=()=>{base();const prev=R.onclick;R.onclick=e=>{if(DZ.planClick&&DZ.planClick(e))return;if(prev)prev(e)}}}}
+wire('Weekly report',weekHtml);wire('Badges',badgesHtml);wire('Exam mode',examHtml);
 }
 
 /* ---- Real Search, Planner, Add subject, Quiz, Progress, Achievement, Reminder, Upload ---- */
@@ -1730,10 +1703,11 @@ const CHX=createChestFx({host,hap:t=>hap(t),esc,
   call:k=>CB.chestOpen?CB.chestOpen(k):Promise.resolve({ok:false,message:'Chests are not available right now.'}),
   icons:()=>({gem:SHI.gem,freeze:SI.freeze}),
   toast:t=>toast(t),
+  streakName:k=>{const r=STREAK_REWARDS[+k.slice(6)];return r?r.chest.toUpperCase():'STREAK'},
   setBack:fn=>{DZ.chestBack=fn},
-  opened:k=>{chSetLocal(k)},
-  failed:(k,r)=>{if(r&&/already|just opened/i.test(r.message||''))chSetLocal(k)},
-  done:()=>{CHBUSY=false;if(CB.shopRefresh)CB.shopRefresh();if(SCREENS[CUR]&&SCREENS[CUR].t==='Gem Shop')go('Gem Shop',true)}});
+  opened:k=>{if(/^streak\d+$/.test(k)){markStreakClaimed(+k.slice(6));return}chSetLocal(k)},
+  failed:(k,r)=>{if(r&&/already|just opened/i.test(r.message||'')){if(/^streak\d+$/.test(k))markStreakClaimed(+k.slice(6));else chSetLocal(k)}},
+  done:()=>{CHBUSY=false;if(CB.shopRefresh)CB.shopRefresh();if(SCREENS[CUR]&&SCREENS[CUR].t==='Gem Shop')go('Gem Shop',true);else if(SCREENS[CUR]&&SCREENS[CUR].t==='Streak')go('Streak',true)}});
 const chOpenFx=k=>{if(D.guest||CHBUSY||CHX.busy())return;CHBUSY=true;CHX.open(k)};
 DZ.openChest=chOpenFx;
 DZ.chestClose=()=>CHX.busy()?(DZ.chestBack?DZ.chestBack():true):false;
@@ -3192,8 +3166,8 @@ const svCal=()=>{
 <div class="svwd">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<span>${x}</span>`).join('')}</div>${rows}`;
 };
 const svPersonal=()=>{
-  const n=Math.max(0,D.streak||0),nx=GOALS.find(g=>g>n)||(Math.ceil((n+1)/100)*100),pct=Math.min(100,n/nx*100);
-  const fz=(D.shop&&D.shop.freezes)||0,lock=nx;
+  const n=Math.max(0,D.streak||0),ag=activeStreakGoal(n),nx=ag.target,pct=Math.min(100,n/nx*100);
+  const fz=(D.shop&&D.shop.freezes)||0,lock=nx,rwN=STREAK_REWARDS[nx],rwD=ag.due?STREAK_REWARDS[ag.due]:null;
   return wrapD(`<div class="svp">${svHead('p')}<div class="svs">
 <div class="svhero"><div class="svhl"><span class="svchip${n>0&&!stkOn()?' off':''}">${n>0&&!stkOn()?'Complete something today':svTier(n)}</span><div class="svbig${n&&stkOn()?'':' z'}">${n}</div><div class="svdl">day streak${n?'!':''}</div></div><div class="svfl" data-svfl></div></div>
 <h3 class="svt">Streak Calendar</h3><div class="svcard svcal">${svCal()}</div>
@@ -3201,8 +3175,9 @@ const svPersonal=()=>{
 <h3 class="svt">Streak Perks</h3>
 <div class="svcard svperk"><span class="svfz" aria-hidden="true">${DZ.frzIc||''}</span>
 <div><b>${fz} Streak Freeze${fz===1?'':'s'}</b><p>Protects your streak on a day you miss. You can hold up to 2.</p><button type="button" class="svlink" data-svshop>${fz>=2?'FULL':'GET MORE'}</button></div></div>
+${rwD?`<div class="svcard svperk svclaim"><img class="svchi" src="${chestGreyUrl}" alt="" draggable="false"><div><b>${rwD.chest} chest is ready!</b><p>${esc(rwD.text)}</p><button type="button" class="svlink" data-svchest="${ag.due}">OPEN CHEST</button></div></div>`:''}
 <div class="svcard svperk lock"><svg viewBox="0 0 64 72" width="72" height="80" aria-hidden="true"><path d="M20 30v-8a12 12 0 0124 0v8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><rect x="10" y="30" width="44" height="34" rx="9" fill="currentColor"/><circle cx="32" cy="45" r="5" fill="var(--card)"/><rect x="29.500" y="46" width="5" height="10" rx="2.500" fill="var(--card)"/></svg>
-<div><b>${lock} days</b><p>Reach a streak of ${lock} days to earn this reward.</p><span class="svlk">${Math.max(0,lock-n)} day${lock-n===1?'':'s'} to go</span></div></div>
+<div><b>${lock} days</b><p>Reach a streak of ${lock} days to open the ${rwN?rwN.chest+' chest':'reward chest'}${rwN?': '+esc(rwN.text):''}.</p><span class="svlk">${Math.max(0,lock-n)} day${lock-n===1?'':'s'} to go</span></div></div>
 <div class="svpad"></div></div></div>`);
 };
 const svFriends=()=>{
@@ -3268,6 +3243,7 @@ const svPlay=tab=>()=>{
     if(e.target.closest('[data-svtoday]')){hap('light');SVM=0;SVP=null;swapCal();return}
     if(e.target.closest('[data-svpx]')){hap('light');SVP=null;swapCal();return}
     if(e.target.closest('[data-svshop]')){if(D.guest){toast('Create your profile to use the shop.');return}DZ.openShop('Streak');return}
+    const sch=e.target.closest('[data-svchest]');if(sch){if(D.guest){toast('Create your profile to open chests.');return}hap('medium');if(DZ.openChest)DZ.openChest('streak'+sch.dataset.svchest);return}
     const ed=e.target.closest('[data-svedit]');
     if(ed){const l=$('[data-svlist]',R),on=!l.classList.contains('ed');l.classList.toggle('ed',on);ed.textContent=on?'DONE':'EDIT';ed.setAttribute('aria-pressed',String(on));hap(on?'medium':'light');return}
     const rm=e.target.closest('[data-svrm]');if(rm){e.stopPropagation();hap('medium');svSheet(rm.closest('.svfr'),rm.dataset.svrm);return}
@@ -3684,7 +3660,7 @@ ${suggBlock(12)}`);
     const fire=root&&fw?(DZ.scFire=createStreakFire({host:fw,root,reduce:!!(reduce||SOFT),shadow:sh})):null;
     R.onclick=e=>{if(e.target.closest('[data-scback]')){back();return}
       if(e.target.closest('[data-scshare]')){hap('light');if(CB.share)CB.share(I.n+' day study streak on StudyOS! Can you beat it?');return}
-      if(e.target.closest('[data-scgo]')){hap('success');if(DZ.afterStreak)DZ.afterStreak();else back();return}
+      if(e.target.closest('[data-scgo]')){hap('success');const dueS=(!D.guest)?activeStreakGoal(Math.max(0,D.streak||0)).due:0;if(DZ.afterStreak)DZ.afterStreak();else back();if(dueS&&DZ.openChest)setTimeout(()=>DZ.openChest('streak'+dueS),380);return}
       if(e.target.closest('.sc-fw')){hap('streakIgnite');if(fire)fire.burst(18)}};
     if(!fw||!num||!fire){cols.forEach((c,i)=>set(c,to[i]));return}
     const finalState=()=>{cols.forEach((c,i)=>set(c,to[i]));if(I.n>0&&!I.today){root.classList.remove('lit');if(sh)sh.style.opacity=.5;return}root.classList.add('lit');if(reduce||SOFT)fire.still();else fire.burn();if(sh)sh.style.opacity=.95};

@@ -3303,10 +3303,7 @@ html.perf-lite .dz .lq-sb{animation-iteration-count:infinite!important}
 .dz .lq-xp u{text-decoration:none}
 .dz .cx-flood{position:absolute;inset:0;background:#b8a4e2;opacity:0}
 
-/* Personalised plan cards */
-.pl-sg{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
-.pl-sg b{display:block;font:700 15px var(--body)}
-.pl-sg small{display:block;margin-top:3px;font:600 12.5px/1.4 var(--body);color:var(--mut)}
-.pl-sg>span{font:700 20px var(--body);color:var(--mut)}
-.pl-tip b{display:block;font:700 15px var(--body)}
-.pl-tip small{display:block;margin-top:4px;font:600 13px/1.45 var(--body);color:var(--mut)}
+/* streak goal chest card on the Streak page */
+.dz .svchi{width:64px;height:auto;flex:none;-webkit-user-drag:none;user-select:none}
+.dz .svclaim{border:2px solid #ff9a2b;background:linear-gradient(135deg,rgba(255,154,43,.14),rgba(255,59,31,.08))}
+.dz .svclaim .svlink{font-weight:800}

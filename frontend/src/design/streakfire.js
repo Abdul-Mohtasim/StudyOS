@@ -147,8 +147,8 @@ export function createStreakFire({ host, root, reduce = false, shadow = null }) 
   /* where the flame stands on the screen: measured only while it has no transform, then kept (no layout reads per frame) */
   function refreshGeo() {
     if (host.style.transform) return;
-    const hr = host.getBoundingClientRect(), rr = root.getBoundingClientRect(), hw = host.clientWidth || hr.width, hh = host.clientHeight || hr.height;
-    G = { k: hw / VW, u: hw / 140, x: hr.left - rr.left + hr.width / 2, baseY: hr.top - rr.top + hr.height * ((BASE - VY) / VH), topY: hr.top - rr.top + hr.height * .18, cy: hr.top - rr.top + hr.height / 2, hw, hh };
+    const hr0 = host.getBoundingClientRect(), rr = root.getBoundingClientRect(), sc = (rr.width / (root.clientWidth || rr.width)) || 1, hr = { left: hr0.left / sc, top: hr0.top / sc, width: hr0.width / sc, height: hr0.height / sc }, rrs = { left: rr.left / sc, top: rr.top / sc }, hw = host.clientWidth || hr.width, hh = host.clientHeight || hr.height;
+    G = { k: hw / VW, u: hw / 140, x: hr.left - rrs.left + hr.width / 2, baseY: hr.top - rrs.top + hr.height * ((BASE - VY) / VH), topY: hr.top - rrs.top + hr.height * .18, cy: hr.top - rrs.top + hr.height / 2, hw, hh };
   }
   const size = () => {
     if (!ctx) { refreshGeo(); return; } dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2); W = root.clientWidth; H = root.clientHeight;
@@ -339,7 +339,7 @@ export function createStreakFire({ host, root, reduce = false, shadow = null }) 
     },
     smoke(x, y, n) { return api.wisp(x, y, n); },
     /* root-relative centre of any element */
-    at(el) { const r = el.getBoundingClientRect(), rr = root.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; },
+    at(el) { const r = el.getBoundingClientRect(), rr = root.getBoundingClientRect(), sc = (rr.width / (root.clientWidth || rr.width)) || 1; return { x: (r.left - rr.left + r.width / 2) / sc, y: (r.top - rr.top + r.height / 2) / sc }; },
     /* reduced motion / skipped: one still flame, no particles */
     still() { mode = 'still'; seq = null; ST = null; clearT(); setFrame(A[19]); fireTo = fireOp = 1; greyTo = greyOp = 0; setOp(gFire, 1); setOp(gGrey, 0); paint(0, 0); },
     get mode() { return mode; },
