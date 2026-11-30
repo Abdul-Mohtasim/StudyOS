@@ -89,7 +89,7 @@ function view(doc) {
   };
 }
 
-const FIELDS = "gems shopFreezes doubleGemsUntil protectedDays shopOwned chestAt xpBoosts";
+const FIELDS = "gems shopFreezes doubleGemsUntil protectedDays shopOwned chestAt xpBoosts streakChestAt createdAt";
 
 async function state(studentId) {
   const doc = await Student.findById(studentId).select(FIELDS).lean();
@@ -236,7 +236,63 @@ const CHEST_COOLDOWN_MS = 10 * 3600 * 1000;
 const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 
+// ---- Streak chests: paid when a streak goal (3, 7, 14, 30 ... days) is completed ----
+// The reward grows with the goal. A chest of each size can be opened once per streak run: after an opening the same
+// chest is locked for `days` days, and a new account cannot open a chest for a streak longer than the account is old.
+const STREAK_CHEST = {
+  3: { name: "Bronze", gems: 30, freeze: 0, doubleMin: 0, xp: null },
+  7: { name: "Silver", gems: 60, freeze: 1, doubleMin: 0, xp: { mult: 2, minutes: 15 } },
+  14: { name: "Gold", gems: 120, freeze: 1, doubleMin: 60, xp: { mult: 2, minutes: 30 } },
+  30: { name: "Royal", gems: 300, freeze: 2, doubleMin: 180, xp: { mult: 3, minutes: 45 } },
+  60: { name: "Royal", gems: 500, freeze: 2, doubleMin: 240, xp: { mult: 3, minutes: 60 } },
+  100: { name: "Legend", gems: 900, freeze: 2, doubleMin: 360, xp: { mult: 3, minutes: 90 } },
+  180: { name: "Legend", gems: 1500, freeze: 2, doubleMin: 480, xp: { mult: 3, minutes: 120 } },
+  365: { name: "Legend", gems: 3000, freeze: 2, doubleMin: 720, xp: { mult: 3, minutes: 180 } },
+};
+
+async function openStreakChest(studentId, days) {
+  const def = STREAK_CHEST[days];
+  if (!def) return { ok: false, status: 400, message: "Unknown chest." };
+  const now = Date.now(), DAY = 24 * 3600 * 1000;
+  const doc = await Student.findById(studentId).select(FIELDS).lean();
+  if (!doc) return { ok: false, status: 404, message: "Account not found." };
+  const created = doc.createdAt ? new Date(doc.createdAt).getTime() : 0;
+  if (created && now - created < (days - 1) * DAY) return { ok: false, status: 409, message: "This streak chest is not ready yet.", state: view(doc) };
+  const key = `streakChestAt.d${days}`;
+  const cool = Math.max(3, days) * DAY - 6 * 3600 * 1000;
+  const claimed = await Student.findOneAndUpdate(
+    { _id: studentId, $or: [{ [key]: null }, { [key]: { $exists: false } }, { [key]: { $lte: new Date(now - cool) } }] },
+    { $set: { [key]: new Date(now) } },
+    { new: true }
+  ).select("_id").lean();
+  if (!claimed) return { ok: false, status: 409, message: "You already opened this streak chest.", state: await state(studentId) };
+  const reward = { kind: "bundle", chest: def.name, gems: def.gems, freeze: 0, doubleMin: 0, mult: 0, minutes: 0 };
+  const update = { $inc: { gems: def.gems } };
+  const room = Math.max(0, 2 - (doc.shopFreezes || 0));
+  reward.freeze = Math.min(def.freeze, room);
+  if (reward.freeze) update.$inc.shopFreezes = reward.freeze;
+  const set = {};
+  if (def.doubleMin) {
+    const cur = doc.doubleGemsUntil ? new Date(doc.doubleGemsUntil).getTime() : 0;
+    set.doubleGemsUntil = new Date(Math.max(now, cur) + def.doubleMin * 60000);
+    reward.doubleMin = def.doubleMin;
+  }
+  if (def.xp) {
+    const keep = (Array.isArray(doc.xpBoosts) ? doc.xpBoosts : []).filter((b) => b && b.until && new Date(b.until).getTime() > now - 8 * DAY);
+    keep.push({ from: new Date(now), until: new Date(now + def.xp.minutes * 60000), mult: def.xp.mult });
+    set.xpBoosts = keep.slice(-12);
+    reward.mult = def.xp.mult;
+    reward.minutes = def.xp.minutes;
+  }
+  if (Object.keys(set).length) update.$set = set;
+  const done = await Student.findOneAndUpdate({ _id: studentId }, update, { new: true }).select(FIELDS).lean();
+  forgetStudent(studentId);
+  return { ok: true, reward, state: view(done) };
+}
+
 async function openChest(studentId, kind) {
+  const sm = /^streak(\d{1,3})$/.exec(String(kind || ""));
+  if (sm) return openStreakChest(studentId, Number(sm[1]));
   if (kind !== "early" && kind !== "night") return { ok: false, status: 400, message: "Unknown chest." };
   const def = CHEST[kind];
   const now = Date.now();
