@@ -45,10 +45,13 @@ function browserTimeZone() {
 // ---------- Forgot password (pop-up on the sign-in screen) ----------
 
 export function ForgotPasswordModal({ initialEmail = "", onClose }) {
-  const [email, setEmail] = useState(initialEmail);
+  const remembered = (() => { try { return localStorage.getItem("studyos-last-email") || ""; } catch { return ""; } })();
+  const [email, setEmail] = useState(initialEmail || remembered);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [wait, setWait] = useState(0);
+  const [sent, setSent] = useState(0);
 
   useEffect(() => {
     const onKey = (event) => event.key === "Escape" && onClose();
@@ -56,18 +59,32 @@ export function ForgotPasswordModal({ initialEmail = "", onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function submit(event) {
-    event.preventDefault();
+  // the "send again" button wakes up after 45 seconds
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const id = setTimeout(() => setWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+
+  const value = email.trim().toLowerCase();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+  const local = value && !value.includes("@");
+  const domains = ["gmail.com", "outlook.com", "yahoo.com", "icloud.com"];
+
+  async function send(event) {
+    if (event) event.preventDefault();
     setError("");
-    const value = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    if (!valid) {
       setError("Please enter a valid email address.");
       return;
     }
     setBusy(true);
     try {
       await request("POST", "/api/auth/forgot-password", { body: { email: value } });
+      try { localStorage.setItem("studyos-last-email", value); } catch { /* optional */ }
       setDone(true);
+      setSent((n) => n + 1);
+      setWait(45);
     } catch (err) {
       setError(err instanceof TypeError ? "Cannot reach the server. Check your connection." : err.message);
     } finally {
@@ -75,35 +92,88 @@ export function ForgotPasswordModal({ initialEmail = "", onClose }) {
     }
   }
 
+  const IconKey = (
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2" />
+    </svg>
+  );
+
   return (
-    <div className="em-overlay" role="presentation" onClick={onClose}>
-      <div className="em-dialog" role="dialog" aria-modal="true" aria-labelledby="em-forgot-title" onClick={(event) => event.stopPropagation()}>
-        <button type="button" className="em-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
-        <h2 id="em-forgot-title">Reset your password</h2>
+    <div className="em-overlay fp2-ov" role="presentation" onClick={onClose}>
+      <div className={`em-dialog fp2${done ? " fp2-done" : ""}`} role="dialog" aria-modal="true" aria-labelledby="em-forgot-title" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="fp2-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        <div className="fp2-hero" aria-hidden="true">
+          <span className="fp2-ring" />
+          <span className="fp2-badge">{done ? <Check size={28} strokeWidth={3} /> : IconKey}</span>
+        </div>
+        <h2 id="em-forgot-title" className="fp2-title">{done ? "Check your inbox" : "Reset your password"}</h2>
         {done ? (
           <>
-            <p className="em-text">If an account exists for <strong>{email.trim()}</strong>, we have sent a link to reset the password. It works for 1 hour. Check your spam folder too.</p>
-            <button type="button" className="em-button" onClick={onClose}>Back to sign in</button>
+            <p className="fp2-sub">If an account exists for <strong>{value}</strong>, we have sent a secure link to reset the password.</p>
+            <ul className="fp2-tips">
+              <li><span>1</span>The link works for 1 hour.</li>
+              <li><span>2</span>Not there? Look in Spam or Promotions.</li>
+              <li><span>3</span>Make sure the email above is spelled right.</li>
+            </ul>
+            <button type="button" className="fp2-btn fp2-ghost" disabled={wait > 0 || busy} onClick={() => send()}>
+              {busy ? <Loader2 size={18} className="fp2-spin" /> : null}
+              {wait > 0 ? `Send again in ${wait}s` : "Send the link again"}
+            </button>
+            {sent > 1 && <p className="fp2-note" role="status">Sent again. It can take a minute to arrive.</p>}
+            {error && <p className="fp2-err" role="alert">{error}</p>}
+            <div className="fp2-row">
+              <button type="button" className="fp2-link" onClick={() => { setDone(false); setError(""); }}>Use a different email</button>
+              <button type="button" className="fp2-btn fp2-main fp2-small" onClick={onClose}>Back to sign in</button>
+            </div>
           </>
         ) : (
-          <form onSubmit={submit}>
-            <p className="em-text">Enter your account email and we will send you a reset link.</p>
-            <input
-              className="em-input"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              maxLength={254}
-              required
-              autoFocus
-              disabled={busy}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            {error && <p className="em-error" role="alert">{error}</p>}
-            <button className="em-button" type="submit" disabled={busy}>
-              {busy ? "Sending..." : "Send reset link"}
+          <form onSubmit={send} noValidate>
+            <p className="fp2-sub">Enter your account email. We will send you a secure link to choose a new password.</p>
+            <ol className="fp2-steps" aria-label="How it works">
+              <li className="on"><i>1</i><span>Enter email</span></li>
+              <li><i>2</i><span>Open the link</span></li>
+              <li><i>3</i><span>New password</span></li>
+            </ol>
+            <label className={`fp2-field${error ? " bad" : ""}${valid ? " ok" : ""}`}>
+              <Mail size={18} className="fp2-mail" aria-hidden="true" />
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck="false"
+                placeholder="you@example.com"
+                aria-label="Email address"
+                value={email}
+                maxLength={254}
+                autoFocus
+                disabled={busy}
+                onChange={(event) => { setEmail(event.target.value); if (error) setError(""); }}
+              />
+              {email ? (
+                valid ? <Check size={18} className="fp2-tick" aria-hidden="true" /> : (
+                  <button type="button" className="fp2-clear" onClick={() => setEmail("")} aria-label="Clear"><X size={16} /></button>
+                )
+              ) : null}
+            </label>
+            {local && (
+              <div className="fp2-chips" aria-label="Email endings">
+                {domains.map((d) => (
+                  <button type="button" key={d} onClick={() => setEmail(`${value}@${d}`)}>@{d}</button>
+                ))}
+              </div>
+            )}
+            {!email && remembered && (
+              <div className="fp2-chips">
+                <button type="button" onClick={() => setEmail(remembered)}>Use {remembered}</button>
+              </div>
+            )}
+            {error && <p className="fp2-err" role="alert">{error}</p>}
+            <button className="fp2-btn fp2-main" type="submit" disabled={busy || !valid}>
+              {busy ? <><Loader2 size={18} className="fp2-spin" /> Sending...</> : <><Send size={17} /> Send reset link</>}
             </button>
+            <p className="fp2-help">Signed up with Google? You do not need a password. Close this and use Continue with Google.</p>
           </form>
         )}
       </div>

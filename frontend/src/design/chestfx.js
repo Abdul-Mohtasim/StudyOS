@@ -84,6 +84,10 @@ const CUE = {
   pop() { const f = 520 + Math.random() * 520; tone(f, .09, { f2: f * 1.9, g: .055 }); noiseBurst(.04, { f1: 2400, f2: 5200, g: .05, type: 'highpass', p: 2 }); },
   tick() { tone(1400, .03, { g: .04 }); },
   tap() { tone(760, .07, { f2: 1020, g: .055, type: 'triangle' }); },
+  // the same two cues for every big button: a soft thud as the finger goes down, a bright rising chime when it is confirmed
+  press() { tone(250, .07, { f2: 170, g: .1, type: 'triangle' }); },
+  go() { tone(660, .13, { g: .1, type: 'triangle' }); tone(990, .2, { t: .07, g: .11, type: 'triangle' }); tone(1480, .24, { t: .14, g: .05 }); },
+  trash() { tone(430, .24, { f2: 110, g: .12, type: 'triangle' }); noiseBurst(.14, { f1: 2600, f2: 300, g: .06, type: 'lowpass', p: 1 }); },
   sheet() { noiseBurst(.32, { f1: 500, f2: 2400, g: .08, type: 'bandpass', p: 1.2 }); tone(300, .25, { f2: 520, g: .05, type: 'triangle' }); },
   cheer() {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .42, { t: i * .075, g: .12, type: 'triangle' }));

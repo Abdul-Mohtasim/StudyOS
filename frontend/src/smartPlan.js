@@ -44,7 +44,11 @@ export function buildSmartState({ tasks = [], cards = [], sessions = [], goal = 
   if (mask[dow] === "1" && todayMin < gMin) daysLeft += 1;
   const need = daysLeft ? Math.ceil(left / daysLeft / 5) * 5 : 0;
   const uh = usualHour(sessions.map((s) => s.completedAt).filter(Boolean).sort().reverse().slice(0, 40));
+  // the friends' race, as last seen in the League (kept on this phone). Older than two days: ignored.
+  let social = null;
+  try { const s = JSON.parse(localStorage.getItem("studyos.social.v1") || "null"); if (s && Date.now() - s.at < 2 * 864e5) social = s; } catch { social = null; }
   return {
+    social,
     name, streak, goalMin: gMin, todayMin: Math.round(todayMin), bestHour: uh ? uh.hour : null,
     weekTarget: target, weekMin: Math.round(weekMin), weekLeft: left, weekPct: target ? Math.round(weekMin / target * 100) : 0, weekNeed: need, weekStart: mon0,
     nextStop, openTasks: open.length, overdue, cardsDue,

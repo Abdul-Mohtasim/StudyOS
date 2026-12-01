@@ -49,16 +49,29 @@ function ringsOf(fr, lite) {
   cache.set(fr, p); return p;
 }
 const TX = new Float32Array(6000), TY = new Float32Array(6000), f1 = (v) => Math.round(v * 10) / 10;
+/* Per-point factors depend only on where the point sits in the flame, never on the lean or the time. They are worked out once per outline,
+   so each frame only does the part that really moves. The picture is exactly the same, it just costs less to draw. */
+const FAC = new WeakMap();
+function facOf(r) {
+  let f = FAC.get(r); if (f) return f;
+  const n = r.length / 2, g = new Float64Array(n), h3 = new Float64Array(n), k4 = new Float64Array(n), k5 = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = r[2 * i], y = r[2 * i + 1]; let h = (BASE - y) / HT; h = h < 0 ? 0 : h > 1.1 ? 1.1 : h;
+    g[i] = h * h * (.7 + .3 * h); const c3 = h * h * h; h3[i] = c3; const c4 = c3 * h;
+    k4[i] = 2.5 * c4 * .4 * (x < CXV ? -1 : 1); k5[i] = 3.2 * c4;
+  }
+  f = { g, h3, k4, k5 }; FAC.set(r, f); return f;
+}
 function bentPath(rs, lean, tm, gain, flk) {
   let s = '';
   const fa = (Math.sin(tm * 8.3) + .6 * Math.sin(tm * 13.7 + 1.3)) * .5 * flk, fb = Math.sin(tm * 10.9 + .7) * flk, fc = Math.sin(tm * 6.1 + 2.1) * flk;
+  const lg = lean * AMP * gain;
   for (const r of rs) {
     const n = r.length / 2; if (n > 3000) continue;
+    const F = facOf(r), G = F.g, H3 = F.h3, K4 = F.k4, K5 = F.k5;
     for (let i = 0; i < n; i++) {
-      const x = r[2 * i], y = r[2 * i + 1]; let h = (BASE - y) / HT; h = h < 0 ? 0 : h > 1.1 ? 1.1 : h;
-      const g = h * h * (.7 + .3 * h), h3 = h * h * h;
-      TX[i] = x + lean * AMP * gain * g + 6.5 * h3 * fa + 2.5 * h3 * h * fc * (x < CXV ? -1 : 1) * .4;
-      TY[i] = y - 3.2 * h3 * h * fb;
+      TX[i] = r[2 * i] + lg * G[i] + 6.5 * H3[i] * fa + K4[i] * fc;
+      TY[i] = r[2 * i + 1] - K5[i] * fb;
     }
     s += 'M' + f1((TX[n - 1] + TX[0]) / 2) + ' ' + f1((TY[n - 1] + TY[0]) / 2);
     for (let i = 0; i < n; i++) { const j = i + 1 === n ? 0 : i + 1; s += 'Q' + f1(TX[i]) + ' ' + f1(TY[i]) + ' ' + f1((TX[i] + TX[j]) / 2) + ' ' + f1((TY[i] + TY[j]) / 2); }
@@ -97,8 +110,30 @@ function sprites() {
   return SP;
 }
 
+/* Warm-up: the first time each flame frame is shown, its outline has to be read from text. Doing that in the middle of the jump is what made
+   the first play stutter. Here it is done ahead of time in small slices while the phone is idle (never more than ~6 ms at once). */
+let WARMED = false;
+export function warmFire() {
+  if (WARMED || typeof window === 'undefined') return; WARMED = true;
+  const frames = [...A, ...S]; let i = 0;
+  const idle = (fn) => { if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 500 }); else setTimeout(fn, 30); };
+  const slice = () => {
+    const t0 = performance.now();
+    if (i === 0) { try { sprites(); } catch (e) { /* later */ } }
+    while (i < frames.length) {
+      const fr = frames[i++];
+      try { const rs = ringsOf(fr, false); for (const layer of rs) if (layer) for (const ring of layer) facOf(ring); } catch (e) { /* skip */ }
+      if (performance.now() - t0 > 6) break;
+    }
+    if (i < frames.length) idle(slice);
+  };
+  idle(slice);
+}
+if (typeof window !== 'undefined') setTimeout(warmFire, 4500);
+
 let UID = 0;
 export function createStreakFire({ host, root, reduce = false, shadow = null }) {
+  warmFire();
   const id = 'sf' + (++UID), cv = document.createElement('canvas'), cvs = document.createElement('canvas');
   host.classList.add('sf-host');
   if (!host.clientWidth || !host.clientHeight) { host.style.width = Math.round(VW * .5) + 'px'; host.style.height = Math.round(VH * .5) + 'px'; }
@@ -165,7 +200,7 @@ export function createStreakFire({ host, root, reduce = false, shadow = null }) 
   function tongue(x, y, vx, vy, o = {}) { add({ t: 'tongue', x, y, vx, vy, g: o.g || 0, drag: o.drag == null ? .8 : o.drag, life: 0, max: o.max || rnd(.5, .9), s: o.s || rnd(12, 26), sp: o.sp == null ? ((Math.random() * 2) | 0) : o.sp, w: rnd(0, 6.28) }); }
 
   /* ---------- state ---------- */
-  let mode = 'grey', seq = null, sT = 0, sDone = null, dead = false, raf = 0, last = 0, now = 0, curName = '';
+  let mode = 'grey', seq = null, sT = 0, sDone = null, dead = false, raf = 0, last = 0, prevDt = 0, now = 0, curName = '';
   let glowT = 0, fireOp = 0, fireTo = 0, greyOp = 1, greyTo = 1, nextLick = 0, burnAcc = 0, tongAcc = 0, emberAcc = 0, trailAcc = 0, expAcc = 0, dimAcc = 0, slow = 0, nFr = 0, burnT0 = -99, lastFilter = '';
   let ST = null, offX = 0, offY = 0;                       // ST = the story of one jump (pose time, callbacks); offX/offY = where the flame's middle is, relative to rest
   function play(name, onDone) { const q = SEQ[name]; curName = name; seq = q; sT = 0; sDone = onDone || null; showSeq(q, 0); }
@@ -294,11 +329,13 @@ export function createStreakFire({ host, root, reduce = false, shadow = null }) 
   function frame(t) {
     raf = 0; if (dead) return;
     if (!root.isConnected) { api.destroy(); return; }
-    const dtRaw = last ? (t - last) / 1000 : 1 / 60; last = t;
+    const dtRaw = last ? (t - last) / 1000 : 1 / 60; if (!last) prevDt = 0; last = t;
     if (!document.hidden) {
-      const dt = Math.min(.05, dtRaw); now += dt; step(dt, t); draw();
+      // the step is the average of this and the last frame: the total time is the same, but one late or early timestamp no longer jerks the motion
+      const d0 = Math.min(.05, dtRaw), dt = prevDt ? (d0 + prevDt) / 2 : d0; prevDt = d0; now += dt; step(dt, t); draw();
       // slow device: below ~36 fps for a while -> halve the spawn rate, draw at 1x, no glow blur, coarser outlines
-      if (++nFr > 20 && !lite) { slow += dtRaw > .028 ? 1 : -1; slow = clamp(slow, 0, 40); if (slow >= 30) { lite = true; setFxLite(true); size(); } }
+      // (only a really slow phone switches: under ~24 fps for a good while. A short hiccup no longer lowers the quality for the whole animation)
+      if (++nFr > 60 && !lite) { slow += dtRaw > .042 ? 1 : -1; slow = clamp(slow, 0, 60); if (slow >= 50) { lite = true; setFxLite(true); size(); } }
     }
     raf = requestAnimationFrame(frame);
   }

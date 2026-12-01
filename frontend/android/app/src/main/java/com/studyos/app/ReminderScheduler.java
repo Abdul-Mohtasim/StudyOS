@@ -136,11 +136,18 @@ public final class ReminderScheduler {
     }
 
     private static PendingIntent pending(Context context, int id, String title, String body, String mood, int flags) {
+        return pending(context, id, title, body, mood, "", 0L, flags);
+    }
+
+    private static PendingIntent pending(Context context, int id, String title, String body, String mood,
+                                         String kind, long endAt, int flags) {
         Intent intent = new Intent(context, ReminderReceiver.class)
             .putExtra("id", id)
             .putExtra("title", title)
             .putExtra("body", body)
-            .putExtra("mood", mood == null ? "" : mood);
+            .putExtra("mood", mood == null ? "" : mood)
+            .putExtra("kind", kind == null ? "" : kind)
+            .putExtra("endAt", endAt);
         return PendingIntent.getBroadcast(context, id, intent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -160,7 +167,7 @@ public final class ReminderScheduler {
         int id = item.optInt("id");
         long at = item.optLong("at");
         PendingIntent pi = pending(context, id, item.optString("title"), item.optString("body"),
-            item.optString("mood"), PendingIntent.FLAG_UPDATE_CURRENT);
+            item.optString("mood"), item.optString("kind"), item.optLong("endAt"), PendingIntent.FLAG_UPDATE_CURRENT);
         try {
             if (canScheduleExact(context)) {
                 manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -282,41 +289,134 @@ public final class ReminderScheduler {
         manager.createNotificationChannel(channel);
     }
 
-    /** Ongoing notification with a live countdown (or "paused") while a focus session is open. */
-    public static void focusLive(Context context, boolean running, long endAt, long leftSec,
-                                 String title, String body, String mood) {
-        ensureFocusChannel(context);
+    /** "25:00" under an hour, "1:25:00" from one hour: the same text the Android timer view draws, so running and paused look alike. */
+    public static String clockText(long sec) {
+        long s = Math.max(0, sec);
+        long h = s / 3600, m = (s % 3600) / 60, r = s % 60;
+        String mm = (m < 10 ? "0" : "") + m, ss = (r < 10 ? "0" : "") + r;
+        return h > 0 ? h + ":" + mm + ":" + ss : mm + ":" + ss;
+    }
+
+    private static void fillFocus(android.widget.RemoteViews rv, boolean running, long endAt, long leftSec,
+                                  String label, String sub, boolean big) {
+        rv.setTextViewText(R.id.nf_label, label);
+        if (big) rv.setTextViewText(R.id.nf_sub, sub);
+        // the app icon straight from the resources (no picture is sent with every update)
+        rv.setImageViewResource(R.id.nf_icon, R.mipmap.ic_flame_default);
+        if (running) {
+            // The phone itself counts this down, so it keeps moving with the app closed, the screen off or the app killed.
+            long base = android.os.SystemClock.elapsedRealtime() + Math.max(0L, endAt - System.currentTimeMillis());
+            rv.setViewVisibility(R.id.nf_static, android.view.View.GONE);
+            rv.setViewVisibility(R.id.nf_timer, android.view.View.VISIBLE);
+            rv.setChronometer(R.id.nf_timer, base, null, true);
+            if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.nf_timer, true);
+        } else {
+            rv.setChronometer(R.id.nf_timer, android.os.SystemClock.elapsedRealtime(), null, false);
+            rv.setViewVisibility(R.id.nf_timer, android.view.View.GONE);
+            rv.setViewVisibility(R.id.nf_static, android.view.View.VISIBLE);
+            rv.setTextViewText(R.id.nf_static, clockText(leftSec));
+        }
+    }
+
+    public static PendingIntent focusOpenIntent(Context context) {
         Intent open = new Intent(context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent contentIntent = PendingIntent.getActivity(
+        return PendingIntent.getActivity(
             context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String t = title == null || title.isEmpty() ? "Focus session" : title;
-        String b = body == null ? "" : body;
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, FOCUS_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_studyos)
-            .setColor(0xFFFF7A2F)
-            .setContentTitle(t)
-            .setContentText(b)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(contentIntent);
-        Bitmap big = mascot(context, mood, 192);
-        if (big != null) builder.setLargeIcon(big);
-        if (running && endAt > System.currentTimeMillis()) {
-            builder.setShowWhen(true).setWhen(endAt).setUsesChronometer(true);
-            if (Build.VERSION.SDK_INT >= 24) builder.getExtras().putBoolean("android.chronometerCountDown", true);
-            builder.setTimeoutAfter(Math.max(1000L, endAt - System.currentTimeMillis() + 2000L));
-        } else {
-            long m = Math.max(0, leftSec) / 60, s = Math.max(0, leftSec) % 60;
-            builder.setShowWhen(false).setContentText((b.isEmpty() ? "" : b + "  ") + "Paused  " + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s);
-        }
+    }
+
+    /**
+     * The focus-session notification. While it runs the timer is Android's own countdown (no service, no wake lock,
+     * no battery cost). Paused it shows the stopped time. It removes itself when the round would have ended.
+     */
+    public static void focusLive(Context context, boolean running, long endAt, long leftSec,
+                                 String title, String body, String mood) {
         try {
+            ensureFocusChannel(context);
+            boolean live = running && endAt > System.currentTimeMillis();
+            String label = (title == null || title.isEmpty() ? "FOCUS SESSION" : title).toUpperCase() + (live ? "" : "  ·  PAUSED");
+            String sub = body == null ? "" : body;
+            android.widget.RemoteViews big = new android.widget.RemoteViews(context.getPackageName(), R.layout.notif_focus);
+            android.widget.RemoteViews small = new android.widget.RemoteViews(context.getPackageName(), R.layout.notif_focus_small);
+            fillFocus(big, live, endAt, leftSec, label, sub, true);
+            fillFocus(small, live, endAt, leftSec, label, sub, false);
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, FOCUS_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_studyos)
+                .setColor(0xFFFF7A2F)
+                .setContentTitle(label)
+                .setContentText(live ? sub : clockText(leftSec))
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(small)
+                .setCustomBigContentView(big)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(focusOpenIntent(context));
+            if (live) builder.setTimeoutAfter(Math.max(1000L, endAt - System.currentTimeMillis() + 1500L));
             NotificationManagerCompat.from(context).notify(FOCUS_ID, builder.build());
         } catch (SecurityException ignored) {
             // notification permission not granted
+        } catch (Throwable t) {
+            android.util.Log.e("StudyOS", "focus notification failed", t);
+        }
+    }
+
+    public static final int STREAK_RISK_ID = 2500;
+
+    /**
+     * "Your streak is about to end": a red countdown to the end of the day that the phone itself ticks every second
+     * (it reads H:MM:SS, then MM:SS in the last hour), a short line under it and the worried mascot on the right.
+     * It removes itself at midnight, and the app removes it as soon as you study.
+     */
+    public static void showStreakRisk(Context context, int id, long endAt, String sub, String mood) {
+        try {
+            if (endAt <= System.currentTimeMillis()) return;
+            ensureChannel(context);
+            String line = sub == null || sub.isEmpty() ? "1 focus session = safe streak!" : sub;
+            Bitmap face = mascot(context, mood == null || mood.isEmpty() ? "worried" : mood, 256);
+            android.widget.RemoteViews rv = new android.widget.RemoteViews(context.getPackageName(), R.layout.notif_streak);
+            long base = android.os.SystemClock.elapsedRealtime() + (endAt - System.currentTimeMillis());
+            rv.setChronometer(R.id.nf_timer, base, null, true);
+            if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.nf_timer, true);
+            rv.setTextViewText(R.id.nf_sub, line);
+            if (face != null) rv.setImageViewBitmap(R.id.nf_icon, face);
+            else rv.setImageViewResource(R.id.nf_icon, R.mipmap.ic_flame_default);
+            Intent open = new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent contentIntent = PendingIntent.getActivity(
+                context, 2, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_studyos)
+                .setColor(0xFFFF4B3E)
+                .setContentTitle("Your streak is at risk")
+                .setContentText(line)
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(rv)
+                .setCustomBigContentView(rv)
+                .setShowWhen(false)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(false)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setSound(soundUri(context))
+                .setContentIntent(contentIntent)
+                .setTimeoutAfter(Math.max(1000L, endAt - System.currentTimeMillis()));
+            NotificationManagerCompat.from(context).notify(id, builder.build());
+        } catch (SecurityException ignored) {
+            // notification permission not granted
+        } catch (Throwable t) {
+            android.util.Log.e("StudyOS", "streak risk notification failed", t);
+        }
+    }
+
+    public static void cancelOne(Context context, int id) {
+        try {
+            NotificationManagerCompat.from(context).cancel(id);
+        } catch (Throwable ignored) {
+            // nothing to cancel
         }
     }
 

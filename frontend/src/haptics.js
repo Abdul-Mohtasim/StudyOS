@@ -172,6 +172,16 @@ const PATTERNS = {
     ms: 1500,
     strong: true,
   },
+  // CONTINUE button on a lesson card: a hard thud on the tap, a second hit as the sound's body starts (~95 ms),
+  // then a long heavy punch under the loudest part of the sound (~260 ms)
+  cta: {
+    prims: [[2, 1.0, 0], [1, 1.0, 40], [2, 1.0, 45], [3, 1.0, 60], [2, 1.0, 80]],
+    wave: [[60, 255], [30, 0], [34, 255], [30, 0], [70, 255], [40, 0], [150, 255]],
+    web: [60, 30, 34, 30, 70, 40, 150],
+    fallback: "heavy",
+    ms: 520,
+    strong: true,
+  },
   // streak celebration, played in four beats that follow the animation
   // 1. the flame gathers: a fast rise
   streakBuild: {

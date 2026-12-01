@@ -2648,6 +2648,34 @@ useEffect(() => {
     return { ok: false, message: "Could not load the league. Try again." };
   }
 
+  // ---------- Gift circle: invite friends, then send gems to everyone who accepted (once every 24 hours) ----------
+  async function giftCall(path, method, body) {
+    const token = localStorage.getItem("studyos_auth_token") || authToken;
+    if (!token) return { ok: false, message: "Create your profile to send gifts." };
+    let result = await nativeApi(path, method, body, token);
+    if (!result.ok && [0, 502, 503, 504].includes(result.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      result = await nativeApi(path, method, body, token);
+    }
+    const { ok, data, status } = result;
+    if (data && Number.isFinite(data.gems)) setGemsServer(data.gems);
+    if (ok) return { ok: true, data: data || {} };
+    const said = data && (data.message || data.error);
+    if (said) return { ok: false, message: said, data: data || {}, status };
+    if (status === 0) return { ok: false, message: "No internet connection. Check it and try again.", status };
+    if (status === 401) return { ok: false, message: "Your sign-in has expired. Please sign in again.", status };
+    if (status === 404) return { ok: false, message: "Gift circle is not on your server yet. Deploy the latest backend.", status };
+    return { ok: false, message: `The server could not do that (code ${status}). Please try again.`, status };
+  }
+  const giftLoad = () => giftCall("/api/gifts", "GET", null);
+  const giftInvite = (userId) => giftCall("/api/gifts/invite", "POST", { userId });
+  const giftRespond = (userId, accept) => giftCall("/api/gifts/respond", "POST", { userId, accept: !!accept });
+  const giftSend = async () => {
+    const r = await giftCall("/api/gifts/send", "POST", {});
+    if (r.ok) loadSocial();
+    return r;
+  };
+
   async function shopGift(userId) {
     const token = localStorage.getItem("studyos_auth_token") || authToken;
     if (!token) return { ok: false, message: "Create your profile to gift gems." };
@@ -5161,6 +5189,10 @@ async function undoDeleteTask() {
   const designActions = IS_NATIVE ? {
     shopBuy,
     shopGift,
+    giftLoad,
+    giftInvite,
+    giftRespond,
+    giftSend,
     chestOpen,
     leagueLoad,
     achievementsLoad,

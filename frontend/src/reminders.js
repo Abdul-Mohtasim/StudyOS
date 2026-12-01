@@ -16,6 +16,7 @@ const DAILY_ID = 1001; // 1001..1014 (one per upcoming day)
 const STREAK_ID = 2001;
 const CUSTOM_ID = 3000; // 3000 + slot * 20 + day
 const NAG_ID = 4000; // 4000 + day * 20 + slot
+const STREAK_RISK_ID = 2500; // 2500 = today, 2501..2506 = the next days (the live countdown)
 const LEAD_ID = 5000; // 5000 + step * 20 + day (heads-up reminders before the study time)
 const NAG_DAYS = 3;
 const DAYS_AHEAD = 14;
@@ -145,6 +146,17 @@ function parseTime(text, fallback) {
   return { hour: Math.min(23, Math.max(0, h)), minute: Math.min(59, Math.max(0, min)) };
 }
 
+function endOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime(); }
+function localDayKey(d) { return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function streakRiskLine(streak, dayOffset, seed) {
+  const h = (() => { let x = 0; for (const c of String(seed)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; })();
+  const today = dayOffset === 0;
+  const pool = today
+    ? [`1 focus session = safe streak! ⚠️`, `Your ${streak}-day streak ends at midnight. 10 minutes saves it ⚠️`, `Study now to keep your flame alive 🔥`]
+    : [`1 focus session = safe streak! ⚠️`, `Keep your streak alive tonight 🔥`, `10 focused minutes protect your streak ⚠️`];
+  return pool[h % pool.length];
+}
+
 function atTime(dayOffset, { hour, minute }) {
   const d = new Date();
   d.setDate(d.getDate() + dayOffset);
@@ -216,7 +228,7 @@ function nagTimes(prefs) {
 // ---------------------------------------------------------------- smart study notifications
 // Built on the device from the student's own numbers (weekly target, learning path, tasks, cards, exams, marks).
 // IDs: 6000+ weekly target, 6100+ learning path, 6200+ other study nudges. Rest days from Weekly target stay quiet.
-const SM_WEEK_ID = 6000, SM_PATH_ID = 6100, SM_MIX_ID = 6200;
+const SM_WEEK_ID = 6000, SM_PATH_ID = 6100, SM_MIX_ID = 6200, SM_SOCIAL_ID = 6300;
 function hashOf(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 const fmtMinText = (m) => { m = Math.max(0, Math.round(m)); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} min` : `${h} h`; };
 const clockText = (h) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? " am" : " pm"}`;
@@ -275,6 +287,29 @@ function smartItems(prefs, state, push) {
       push(SM_PATH_ID + i, at, title, `${hi}up next in ${s.subject}: "${s.title.length > 40 ? s.title.slice(0, 38) + "…" : s.title}" (${fmtMinText(s.min)}). ${s.why || ""}`.trim());
     }
   }
+  // Friends' race (Duolingo style): "Aina is beating you in the Bronze League. Can you catch up?" Built from the League list the app last saw.
+  const so = sm.social;
+  if (so && prefs.social !== false) {
+    const tier = so.tier || "Bronze";
+    for (let i = 0; i < 3; i += 1) {
+      const at = atTime(i, { hour: i === 0 ? 17 : 18, minute: 20 + i * 9 });
+      if (isRestDay(at) && i > 0) continue;
+      const dk = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+      const h = hashOf("soc" + dk);
+      const opts = [];
+      if (so.ahead) {
+        opts.push([so.ahead.name, `${so.ahead.name} is beating you in the ${tier} League! Can you catch up? 🏃💨`]);
+        if (so.ahead.gap <= 60) opts.push([so.ahead.name, `Only ${so.ahead.gap} XP to pass ${so.ahead.name} in the ${tier} League. One focus session does it! 🚀`]);
+      }
+      if (so.behind) opts.push([so.behind.name, `${so.behind.name} is only ${so.behind.gap} XP behind you in the ${tier} League. Keep your spot! 🛡️`]);
+      if (so.demo) opts.push([`${tier} League`, `You are in the demotion zone. ${so.need} XP gets you out ⚠️`]);
+      if (so.lead) opts.push([`${tier} League`, `You are #1 in the ${tier} League! Stay ahead 👑`]);
+      if (!opts.length) break;
+      const [title, body] = opts[h % opts.length];
+      push(SM_SOCIAL_ID + i, at, title, body);
+    }
+  }
+
   // Other study nudges, a different time each day, only on some days, chosen from what is true for this student right now.
   const SLOTS = [[10, 30], [12, 40], [16, 20], [19, 40], [20, 50]];
   for (let i = 0; i < 7; i += 1) {
@@ -336,6 +371,17 @@ function buildPlan(prefs, { streak, studiedToday }) {
     push(STREAK_ID, at, title, body);
   }
 
+  // The red live countdown to midnight: "2:08:24 / 1 focus session = safe streak!". The phone ticks it by itself once it is shown.
+  if (prefs.streakLive !== false && streak > 0) {
+    const t = parseTime(prefs.streakLiveTime, [21, 30]);
+    for (let i = 0; i < 7; i += 1) {
+      if (i === 0 && studiedToday) continue;
+      const at = atTime(i, t);
+      if (at.getTime() <= now) continue;
+      items.push({ id: STREAK_RISK_ID + i, at, title: "Your streak is at risk", body: streakRiskLine(streak, i, dayKey(at)), tag: `studyos-${STREAK_RISK_ID + i}`, kind: "streakrisk", endAt: endOfDay(at) });
+    }
+  }
+
   // Heads-up reminders: 30, 25, 20, 15, 10 and 5 minutes before the study time, every day, so the student is ready when it starts.
   if (prefs.lead && prefs.lead.on) {
     const t = parseTime(prefs.lead.time, [18, 0]);
@@ -392,6 +438,7 @@ function buildPlan(prefs, { streak, studiedToday }) {
 
 // Every notification gets a friendly mascot face and an emoji, chosen from what kind of nudge it is.
 function moodFor(id) {
+  if (id >= 6300 && id < 6400) return "excited";
   if (id >= 6200) return "motivated";
   if (id >= 6100) return "happy";
   if (id >= 6000) return "excited";
@@ -404,6 +451,7 @@ function moodFor(id) {
 const EMO = ["🔥", "📚", "✨", "🎯", "💪", "⏰", "🌟", "🚀"];
 function withEmoji(title, id) {
   const t = String(title || "StudyOS");
+  if (id >= 6300 && id < 6400) return t; // a friend's name stays clean
   if (/\p{Extended_Pictographic}/u.test(t)) return t;
   const e = id >= 2001 && id < 3000 ? "🔥" : id >= 6000 && id < 6100 ? "🎯" : id >= 6100 && id < 6200 ? "🚀" : EMO[Math.abs(id) % EMO.length];
   return `${e} ${t}`;
@@ -422,12 +470,35 @@ async function syncNative(prefs, state) {
   try {
     const status = await getNotifyStatus();
     if (!status || !status.enabled) return; // not allowed (yet): nothing to schedule
-    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: withEmoji(p.title, p.id), body: p.body, mood: moodFor(p.id) }));
+    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: p.kind === "streakrisk" ? p.title : withEmoji(p.title, p.id), body: p.body, mood: p.kind === "streakrisk" ? "worried" : (p.mood || moodFor(p.id)), kind: p.kind || "", endAt: p.endAt || 0 }));
     // Always replace the whole list (an empty list cancels everything).
     await native(StudyNotify.scheduleReminders({ items }));
+    await streakLiveNow(prefs, state);
   } catch (err) {
     console.warn("Could not schedule reminders:", err && err.message);
   }
+}
+
+// Shows the red countdown at once when the app is opened late in the evening with the streak still unsaved (once a day),
+// and takes it away the moment the student has studied today.
+async function streakLiveNow(prefs, state) {
+  try {
+    if (!StudyNotify) return;
+    if (state.studiedToday || !(state.streak > 0) || prefs.streakLive === false) {
+      if (state.studiedToday) await native(StudyNotify.cancelOne({ id: STREAK_RISK_ID }), 4000);
+      return;
+    }
+    const now = new Date();
+    const start = atTime(0, parseTime(prefs.streakLiveTime, [21, 30])).getTime();
+    const end = endOfDay(now);
+    if (now.getTime() < start || now.getTime() > end - 60000) return;
+    const key = localDayKey(now);
+    let seen = "";
+    try { seen = localStorage.getItem("studyos.sr.shown") || ""; } catch { /* ignore */ }
+    if (seen === key) return;
+    try { localStorage.setItem("studyos.sr.shown", key); } catch { /* ignore */ }
+    await native(StudyNotify.showStreakRisk({ endAt: end, body: streakRiskLine(state.streak, 0, key), mood: "worried" }), 5000);
+  } catch { /* the reminder alarms still work */ }
 }
 
 // ---------------------------------------------------------------- Browser

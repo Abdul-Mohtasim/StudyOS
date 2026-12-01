@@ -63,6 +63,8 @@ const studentSchema = new mongoose.Schema(
       d3: { type: Date, default: null }, d7: { type: Date, default: null }, d14: { type: Date, default: null }, d30: { type: Date, default: null },
       d60: { type: Date, default: null }, d100: { type: Date, default: null }, d180: { type: Date, default: null }, d365: { type: Date, default: null },
     },
+    // When this student last sent their gem gifts to the gift circle (one batch every 24 hours, see routes/gifts.js).
+    giftSentAt: { type: Date, default: null },
     // Mega chests earned in the weekly league and not opened yet (see services/league.js and services/shop.js).
     leagueChests: { type: Number, default: 0, min: 0, max: 50 },
     // XP boosts won in chests: while one is running, focus minutes and finished tasks give mult x XP in the league.

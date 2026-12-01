@@ -43,7 +43,9 @@ async function groupOf(me) {
 // Every source has a daily cap, so one busy day can not decide a whole week.
 const RULES = {
   focus: { xp: 1 },                  // per minute of focus
-  tasks: { xp: 10, cap: 10 },        // per finished task, up to 10 a day
+  // A finished task is worth more when it is bigger: 5 + 1 XP per 5 minutes (10 min = 7, 25 min = 10, 60 min = 17, 120 min = 29),
+  // never more than 40 for one task, and up to 150 task XP a day. The app shows the same number (see taskXp in engine.js).
+  tasks: { xp: 10, cap: 10, dayCap: 150 },
   planner: { xp: 5, cap: 7 },        // per finished study-plan task, up to 7 a day
   notes: { xp: 5, cap: 5 },          // per note written, up to 5 a day
   cards: { xp: 2, cap: 10 },         // per flashcard made, up to 10 a day
@@ -53,6 +55,10 @@ const RULES = {
   boost: { xp: 1 },                  // extra XP from a chest XP boost (focus minutes and finished tasks count x2 or x3 while it runs)
   goal: { xp: 20 },                  // every day you reach your daily focus goal
 };
+const TASK_XP_EXPR = {
+  $min: [40, { $max: [5, { $floor: { $add: [5, { $multiply: [{ $ifNull: ["$duration", 25] }, 0.2] }, 0.5] } }] }],
+};
+const taskXpOf = (minutes) => Math.max(5, Math.min(40, Math.floor(5 + (Number(minutes) || 25) * 0.2 + 0.5)));
 const dayOf = (f) => ({ $dateToString: { format: "%Y-%m-%d", date: "$" + f } });
 // How many documents of a kind each person made on each day inside the round.
 function perDay(Model, ids, field, extra, from, to) {
@@ -70,7 +76,10 @@ async function scoresFor(ids, from, to) {
       { $match: { student: { $in: oids }, completedAt: { $gte: from, $lt: to } } },
       { $group: { _id: { s: "$student", d: dayOf("completedAt") }, minutes: { $sum: "$durationMinutes" }, subjects: { $addToSet: "$subject" } } },
     ]),
-    perDay(Task, oids, "completedAt", { completed: true, deletedAt: null }, from, to),
+    Task.aggregate([
+      { $match: { student: { $in: oids }, completed: true, deletedAt: null, completedAt: { $gte: from, $lt: to } } },
+      { $group: { _id: { s: "$student", d: dayOf("completedAt") }, n: { $sum: 1 }, x: { $sum: TASK_XP_EXPR } } },
+    ]),
     perDay(PlannerTask, oids, "updatedAt", { completed: true }, from, to).catch(() => []),
     perDay(Note, oids, "createdAt", {}, from, to).catch(() => []),
     perDay(Flashcard, oids, "createdAt", {}, from, to).catch(() => []),
@@ -102,7 +111,13 @@ async function scoresFor(ids, from, to) {
       if (countIt) { o.tasks += r.n; o._days.add(r._id.d); }
     }
   };
-  add(tasks, "tasks", true);
+  for (const r of tasks) {
+    const o = out.get(String(r._id.s));
+    if (!o) continue;
+    o.b.tasks += Math.min(r.x || 0, RULES.tasks.dayCap);
+    o.tasks += r.n;
+    o._days.add(r._id.d);
+  }
   add(planner, "planner");
   add(notes, "notes");
   add(cardsNew, "cards");
@@ -121,9 +136,9 @@ async function scoresFor(ids, from, to) {
         const win = { $gte: new Date(f), $lt: new Date(u) };
         const [mins, tcount] = await Promise.all([
           FocusSession.aggregate([{ $match: { student: st._id, completedAt: win } }, { $group: { _id: null, m: { $sum: "$durationMinutes" } } }]),
-          Task.countDocuments({ student: st._id, completed: true, deletedAt: null, completedAt: win }),
+          Task.aggregate([{ $match: { student: st._id, completed: true, deletedAt: null, completedAt: win } }, { $group: { _id: null, x: { $sum: TASK_XP_EXPR } } }]),
         ]);
-        o.b.boost += Math.round(((mins[0] && mins[0].m) || 0) * RULES.focus.xp * (bw.mult - 1) + tcount * RULES.tasks.xp * (bw.mult - 1));
+        o.b.boost += Math.round(((mins[0] && mins[0].m) || 0) * RULES.focus.xp * (bw.mult - 1) + Math.min((tcount[0] && tcount[0].x) || 0, RULES.tasks.dayCap * 3) * (bw.mult - 1));
       }
     }
   } catch (e) { /* boosts are a bonus: the league still works without them */ }

@@ -150,6 +150,25 @@ public class StudyNotifyPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void showStreakRisk(PluginCall call) {
+        Double end = call.getDouble("endAt", 0.0);
+        ReminderScheduler.showStreakRisk(
+            getContext(),
+            ReminderScheduler.STREAK_RISK_ID,
+            end == null ? 0L : end.longValue(),
+            call.getString("body", ""),
+            call.getString("mood", "worried"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void cancelOne(PluginCall call) {
+        Integer id = call.getInt("id", ReminderScheduler.STREAK_RISK_ID);
+        ReminderScheduler.cancelOne(getContext(), id == null ? ReminderScheduler.STREAK_RISK_ID : id);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void focusClear(PluginCall call) {
         ReminderScheduler.focusClear(getContext());
         call.resolve();
