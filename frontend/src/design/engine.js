@@ -15,7 +15,7 @@ import { createStreakFire } from './streakfire.js';
 import { createChestFx, chestCue as CUE } from './chestfx.js';
 import { STATUS, statusSvg, cleanStatus } from './status.js';
 import chestBaseMega from './assets/chest_base_mega.png';
-import { playSfx, preloadSfx, loopStart, loopStop, loopPlaying, sfxReady, sfxWake } from './sfx.js';
+import { playSfx, preloadSfx, loopStart, loopStop, loopPlaying, sfxReady, sfxWake, dreadStart, dreadStop, dreadActive } from './sfx.js';
 import chestGreyUrl from './assets/chest_grey.png';
 import potionUrl from './assets/potion.png'
 import goalBirdUrl from './assets/goal_bird.png';
@@ -153,7 +153,7 @@ const NAVI={
 // The last tab is "More". It opens a small menu with Shop and Profile, so the Profile page lights up "More" too.
 const NB_ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 3h5v8H19l-7 9-7-9h4.500z" fill="#ff4b4b" stroke="var(--navbg)" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/></svg>';
 // What a tab can be flagged for. Each flag has ids: a tab shows its red mark only for ids the student has not yet "seen" by opening that tab.
-const NB_PAGE={Home:'home',Tasks:'tasks',Study:'study',League:'league'};
+const NB_PAGE={Home:'home',Tasks:'tasks',Study:'study',League:'league',Feed:'feed'};
 const nbKey=()=>'studyos.nbseen.v1:'+(D.email||'me');
 const nbRead=()=>{try{return JSON.parse(localStorage.getItem(nbKey())||'{}')||{}}catch(_){return {}}};
 const nbWrite=o=>{try{localStorage.setItem(nbKey(),JSON.stringify(o))}catch(_){}};
@@ -164,6 +164,7 @@ const nbItems=k=>{
     if(k==='league')return (DZ.lgDemo&&DZ.lgDemo())?{kind:'arrow',ids:['dem-'+DZ.lgDemo()]}:null;
     if(k==='tasks'){const ids=(D.tasks||[]).filter(t=>!t.done&&(t.when==='overdue'||t.when==='today')).map(t=>'t'+t.id);return ids.length?{kind:'dot',ids}:null}
     if(k==='home')return (D.streak>0&&D.streakToday===false&&hr>=12)?{kind:'dot',ids:['s'+(D.dayKey||new Date().toDateString())]}:null;
+    if(k==='feed'){const ids=(DZ.fdUnread?DZ.fdUnread():[]).map(x=>'a'+x);return ids.length?{kind:'dot',ids}:null}
     if(k==='study'){const n=Math.min(200,D.cardsDue||0);return n>0?{kind:'dot',ids:Array.from({length:n},(_,i)=>'c'+i)}:null}
   }catch(_){}
   return null;
@@ -1263,16 +1264,17 @@ function tick(){
   if(!F.running)return;
   F.left=Math.max(0,(F.end-Date.now())/1000);
   if(F.left<=0){finish();return}
+  if(F.left<=10.2&&F.left>0.4&&!dreadActive())dreadStart(F.left);
   if(onFocusScreen())paintTimer();
   else if(typeof miniPaint==='function')miniPaint();
 }
-function start(){if(F.running)return;F.running=true;F.end=Date.now()+F.left*1000;clearInterval(tickId);tickId=setInterval(tick,250);
-  if(CB.timerAlert){const foc=F.mode==='focus';CB.timerAlert({at:F.end,title:tr(foc?'Focus round complete':'Break over'),body:tr(foc?'Great work! Take a '+(F.round>=roundsN()?longMin():shortMin())+' minute break.':'Ready for your next focus round?')})}
+function start(){if(F.running)return;preloadSfx('timerEnd');F.running=true;F.end=Date.now()+F.left*1000;clearInterval(tickId);tickId=setInterval(tick,250);
+  if(CB.timerAlert){const foc=F.mode==='focus';CB.timerAlert({at:F.end+1200,title:tr(foc?'Focus round complete':'Break over'),body:tr(foc?'Great work! Take a '+(F.round>=roundsN()?longMin():shortMin())+' minute break.':'Ready for your next focus round?')})}
   syncSound()}
-function pause(){F.left=Math.max(0,(F.end-Date.now())/1000);F.running=false;clearInterval(tickId);if(CB.timerCancel)CB.timerCancel();syncSound()}
-function stop(){MINI_OFF=false;clearInterval(tickId);F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound()}
+function pause(){F.left=Math.max(0,(F.end-Date.now())/1000);F.running=false;clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();syncSound()}
+function stop(){MINI_OFF=false;clearInterval(tickId);dreadStop();F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound()}
 function finish(){
-  clearInterval(tickId);F.running=false;if(CB.timerCancel)CB.timerCancel();emitFocus();MINI_OFF=false;
+  clearInterval(tickId);dreadStop();try{playSfx('timerEnd',1)}catch(_){}F.running=false;if(CB.timerCancel)CB.timerCancel();emitFocus();MINI_OFF=false;
   const was=F.mode;
   hap('success');
   if(was==='focus'){
@@ -1319,7 +1321,7 @@ function fxLocked(name){
 const focusHtml=()=>{
   if(!F.running){
     if(DZ.preFocusSubj){F.subj=DZ.preFocusSubj;DZ.preFocusSubj='';if(!DZ.preFocusTask){F.task=''}}
-    if(DZ.preFocusTask){const t=(D.tasks||[]).find(x=>String(x.id)===String(DZ.preFocusTask));DZ.preFocusTask='';if(t&&!t.done){F.task=String(t.id);if(t.subject)F.subj=t.subject;const m=Math.max(5,Math.min(180,Math.round(t.minutes||25)));if(!isIdle()||F.mode!=='focus'){clearInterval(tickId);if(CB.timerCancel)CB.timerCancel();}F.len=m;setMode('focus',m);F.edit=false;F.subSheet=false;F.taskSheet=false}}
+    if(DZ.preFocusTask){const t=(D.tasks||[]).find(x=>String(x.id)===String(DZ.preFocusTask));DZ.preFocusTask='';if(t&&!t.done){F.task=String(t.id);if(t.subject)F.subj=t.subject;const m=Math.max(5,Math.min(180,Math.round(t.minutes||25)));if(!isIdle()||F.mode!=='focus'){clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();}F.len=m;setMode('focus',m);F.edit=false;F.subSheet=false;F.taskSheet=false}}
   }
   if(F.task){const t=(D.tasks||[]).find(x=>String(x.id)===String(F.task));if(!t||t.done)F.task=''}
   return focusHtml0();
@@ -4261,7 +4263,26 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   const fdMin=n=>{n=Math.round(n);if(n<60)return T2x(n===1?'{0} minute':'{0} minutes',n);const h=Math.floor(n/60),m=n%60;return m?T2x('{0}h {1}m',h,m):T2x(h===1?'{0} hour':'{0} hours',h)};
   const fdText=it=>{if(it.kind==='focus')return T2x('Studied for {0}!',fdMin(it.n));if(it.kind==='tasks')return it.n===1?tr('Finished a task!'):T2x('Finished {0} tasks!',it.n);if(it.kind==='goal')return T2x('Completed a {0} day streak!',it.n);return T2x('Reached a {0} day streak!',it.n)};
   const fdFace=p=>p&&p.me?DZ.pfFace('me',D.avatar,D.picture):DZ.pfFace(p?p.id:'',p?p.avatar:'',p?p.picture:'');
-  const fdBtn=it=>`<button type="button" class="fd-lk${it.liked?' on':''}" data-fdlk aria-pressed="${it.liked?'true':'false'}" aria-label="${esc(tr('Like'))}"><span class="fd-h">${HRT}</span><span class="fd-n">${it.likes>0?`<b>${it.likes}</b>`:''}</span></button>`;
+  const RX={
+    heart:{c:'#ff4b6e',n:'Love',s:HRT},
+    fire:{c:'#ff8a1c',n:'Fire',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.9 3.800 5.500 5.500 5.500 10.300A5.500 5.500 0 0 1 12 18a5.500 5.500 0 0 1-5.500-5.700c0-2.100.9-3.500 2.100-4.600.1 1.800.9 2.800 1.900 3.100C10 7.400 10.800 4 12 2zM12 22a4 4 0 0 1-4-3.400c1 .8 2.300 1.200 4 1.200s3-.4 4-1.200A4 4 0 0 1 12 22z"/></svg>'},
+    star:{c:'#ffc83d',n:'Star',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.300l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.100l-5.900 3.200 1.200-6.500L2.500 9.200l6.600-.9z" stroke-linejoin="round"/></svg>'},
+    bolt:{c:'#3aa8ff',n:'Energy',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.600 1.800L4.800 13.400h6L9.800 22.200l9.400-12.300h-6.300z" stroke-linejoin="round"/></svg>'},
+    smile:{c:'#ffb02e',n:'Happy',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="8.600" cy="10" r="1.400" fill="#2a1a00"/><circle cx="15.400" cy="10" r="1.400" fill="#2a1a00"/><path d="M7.400 14c.9 2.700 2.800 3.800 4.600 3.800s3.700-1.100 4.600-3.800z" fill="#2a1a00"/></svg>'}
+  };
+  const RXK=['heart','fire','star','bolt','smile'];
+  const SMP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 12.500A8.500 8.500 0 1 1 11.500 3.500"/><path d="M8.500 14c.8 1.700 2 2.400 3.500 2.400s2.700-.7 3.500-2.400"/><path d="M9 9.500v.2M14.500 9.500v.2"/><path d="M18.500 2.500v5M16 5h5"/></svg>';
+  const CMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3h11A2.500 2.500 0 0 1 20 5.500v9a2.500 2.500 0 0 1-2.500 2.500H11l-4.200 3.800V17H6.500A2.500 2.500 0 0 1 4 14.500z"/><path d="M8.500 8.500h7M8.500 12h4.500"/></svg>';
+  const fdKind=it=>it.liked?(RX[it.mine]?it.mine:'heart'):'heart';
+  const fdChips=it=>{
+    const rx=it.rx||{},ks=RXK.filter(k=>rx[k]>0).sort((a,b)=>rx[b]-rx[a]);
+    if(!ks.length||(ks.length===1&&ks[0]==='heart'&&rx.heart<2&&false))return '';
+    return ks.map(k=>`<span class="fd-ch" style="--c:${RX[k].c}"><i>${RX[k].s}</i>${rx[k]}</span>`).join('');
+  };
+  const fdBtn=it=>{
+    const k=fdKind(it),ex=k!=='heart';
+    return `<div class="fd-acts" data-fdacts><button type="button" class="fd-lk${it.liked?' on':''}${ex?' ex':''}" style="--rc:${RX[k].c}" data-fdlk aria-pressed="${it.liked?'true':'false'}" aria-label="${esc(tr('Like'))}"><span class="fd-h${ex?' rx':''}"${ex?` style="color:${RX[k].c}"`:''}>${ex?RX[k].s:HRT}</span><span class="fd-n">${it.likes>0?`<b>${it.likes}</b>`:''}</span></button><button type="button" class="fd-sb" data-fdrxb aria-label="${esc(tr('React'))}">${SMP}</button><button type="button" class="fd-sb fd-cb" data-fdcm aria-label="${esc(tr('Comments'))}">${CMI}<b data-fdcn>${it.cm>0?it.cm:''}</b></button></div><div class="fd-rxs" data-fdrxs>${fdChips(it)}</div>`;
+  };
   const fdBy=it=>{
     if(!(it.likes>0))return `<span class="fd-nl">${esc(tr('Be the first to like this'))}</span>`;
     const L=(it.likers||[]).slice(0,3);
@@ -4350,15 +4371,15 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     nb.animate([{transform:`translateY(${dir>0?18:-18}px) scale(.8)`,opacity:0},{transform:'translateY(0) scale(1.18)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.3,1.2)'});
   };
   const fdPart=(layer,x,y,html,cls)=>{const p=document.createElement('i');p.className=cls;p.innerHTML=html||'';p.style.left=x+'px';p.style.top=y+'px';layer.appendChild(p);return p};
-  // the heart pop: ring, little hearts and sparkles flying out, one big heart floating up, the picture hops
-  const fdBurst=(card,btn,on)=>{
-    const reduce=SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // the reaction pop: ring, little icons and sparkles flying out, one big icon floating up, the picture hops
+  const fdBurst=(card,btn,on,kind)=>{
+    const rxd=RX[kind]||RX.heart,reduce=SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
     hap(on?'cta':'light');
     try{if(on){CUE.pop();setTimeout(()=>{try{CUE.ping()}catch(_){}},110)}else CUE.tap()}catch(_){}
     if(on)setTimeout(()=>hap('success'),160);
     const h=$('.fd-h',btn);
     btn.classList.remove('pulse');
-    if(on){void btn.offsetWidth;btn.classList.add('pulse');setTimeout(()=>btn.classList.remove('pulse'),800)}
+    if(on){btn.style.setProperty('--rc',rxd.c);void btn.offsetWidth;btn.classList.add('pulse');setTimeout(()=>btn.classList.remove('pulse'),800)}
     if(h&&h.animate)h.animate(on
       ?[{transform:'scale(1) rotate(0)'},{transform:'scale(.55) rotate(-12deg)',offset:.18},{transform:'scale(1.6) rotate(9deg)',offset:.5},{transform:'scale(.9) rotate(-4deg)',offset:.74},{transform:'scale(1.12)',offset:.88},{transform:'scale(1) rotate(0)'}]
       :[{transform:'scale(1)'},{transform:'scale(.6)',offset:.35},{transform:'scale(1.08)',offset:.7},{transform:'scale(1)'}],
@@ -4370,22 +4391,21 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     const cx=hr.left+hr.width/2-cr.left,cy=hr.top+hr.height/2-cr.top;
     let layer=$('.fd-fx',card);if(!layer){layer=document.createElement('div');layer.className='fd-fx';card.appendChild(layer)}
     FD.anim++;
-    let alive=0;const done=()=>{alive--;if(alive<=0&&layer.childElementCount===0){}};
-    const fly=(el,frames,opt)=>{alive++;const a=el.animate(frames,opt);a.onfinish=()=>{el.remove();done()};return a};
+    const fly=(el,frames,opt)=>{const a=el.animate(frames,opt);a.onfinish=()=>el.remove();return a};
     if(on){
-      const rg=fdPart(layer,cx,cy,'','fd-rp');
+      const rg=fdPart(layer,cx,cy,'','fd-rp');rg.style.borderColor=rxd.c;
       fly(rg,[{transform:'translate(-50%,-50%) scale(.3)',opacity:.95},{transform:'translate(-50%,-50%) scale(3.1)',opacity:0}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
       const rg2=fdPart(layer,cx,cy,'','fd-rp b');
       fly(rg2,[{transform:'translate(-50%,-50%) scale(.2)',opacity:.8},{transform:'translate(-50%,-50%) scale(2.2)',opacity:0}],{duration:520,delay:90,easing:'ease-out',fill:'forwards'});
-      const COL=['#ff4b6e','#ff8fab','#ffd23f','#ffffff','#7fd0ff','#b88cff','#ff9f1c'];
+      const COL=[rxd.c,rxd.c,'#ffd23f','#ffffff','#7fd0ff','#b88cff','#ff9f1c'];
       for(let i=0;i<16;i++){
-        const heart=i%2===0,a=(i/16)*Math.PI*2+(Math.random()-.5)*.5,r=44+Math.random()*44,sz=heart?10+Math.random()*9:4+Math.random()*4;
-        const p=fdPart(layer,cx,cy,heart?HRT:'',heart?'fd-ph':'fd-pd');
-        p.style.width=p.style.height=sz+'px';p.style.color=COL[i%COL.length];if(!heart)p.style.background=COL[(i+2)%COL.length];
+        const ic=i%2===0,a=(i/16)*Math.PI*2+(Math.random()-.5)*.5,r=44+Math.random()*44,sz=ic?10+Math.random()*9:4+Math.random()*4;
+        const p=fdPart(layer,cx,cy,ic?rxd.s:'',ic?'fd-ph':'fd-pd');
+        p.style.width=p.style.height=sz+'px';p.style.color=ic?rxd.c:COL[i%COL.length];if(!ic)p.style.background=COL[(i+2)%COL.length];
         const tx=Math.cos(a)*r,ty=Math.sin(a)*r-8;
         fly(p,[{transform:'translate(-50%,-50%) scale(.2) rotate(0)',opacity:1},{transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(1.1) rotate(${(Math.random()-.5)*80}deg)`,opacity:1,offset:.55},{transform:`translate(calc(-50% + ${tx*1.15}px),calc(-50% + ${ty+22}px)) scale(.4) rotate(${(Math.random()-.5)*140}deg)`,opacity:0}],{duration:640+Math.random()*320,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
       }
-      const big=fdPart(layer,cx,cy,HRT,'fd-fh');
+      const big=fdPart(layer,cx,cy,rxd.s,'fd-fh');big.style.color=rxd.c;
       fly(big,[{transform:'translate(-50%,-50%) scale(.5)',opacity:0},{transform:'translate(-50%,calc(-50% - 26px)) scale(1.5)',opacity:1,offset:.25},{transform:'translate(calc(-50% + 10px),calc(-50% - 62px)) scale(1.9)',opacity:.9,offset:.6},{transform:'translate(calc(-50% - 6px),calc(-50% - 104px)) scale(1.4)',opacity:0}],{duration:1050,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
     }else{
       for(let i=0;i<6;i++){
@@ -4396,16 +4416,25 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     }
     setTimeout(()=>{FD.anim=Math.max(0,FD.anim-1);if(layer.parentNode&&!layer.childElementCount)layer.remove();if(FD.anim===0&&FD.dirty)fdRepaint()},on?1250:600);
   };
-  // update one card in place from the item (never replaces the heart button, so a running animation is not cut)
+  // the icon in the like button follows your reaction
+  const fdIcon=(b,it)=>{
+    const h=$('.fd-h',b);if(!h)return;const k=fdKind(it),ex=k!=='heart';
+    h.classList.toggle('rx',ex);h.style.color=ex?RX[k].c:'';b.style.setProperty('--rc',ex?RX[k].c:'#ff4b6e');
+    const want=ex?RX[k].s:HRT;if(h.dataset.k!==k){h.innerHTML=want;h.dataset.k=k}
+  };
+  const fdCmCount=it=>{const el=fdCardEl(it.key),n=el&&$('[data-fdcn]',el);if(n)n.textContent=it.cm>0?String(it.cm):''};
+  // update one card in place from the item (never replaces the buttons, so a running animation is not cut)
   const fdPaintSoft=it=>{
     const el=fdCardEl(it.key);if(!el)return;
     const b=$('[data-fdlk]',el);
     if(b){
-      b.classList.toggle('on',!!it.liked);b.setAttribute('aria-pressed',it.liked?'true':'false');
+      b.classList.toggle('on',!!it.liked);b.classList.toggle('ex',fdKind(it)!=='heart');b.setAttribute('aria-pressed',it.liked?'true':'false');fdIcon(b,it);
       const w=$('.fd-n',b);
       if(w&&w.children.length<2&&w.textContent.trim()!==(it.likes>0?String(it.likes):''))w.innerHTML=it.likes>0?`<b>${it.likes}</b>`:'';
     }
     const by=$('[data-fdby]',el);if(by){const h=fdBy(it);if(by.innerHTML!==h)by.innerHTML=h}
+    const cs=$('[data-fdrxs]',el);if(cs){const h=fdChips(it);if(cs.innerHTML!==h)cs.innerHTML=h}
+    fdCmCount(it);
   };
   const fdSync=async it=>{
     if(it._busy){it._dirty=true;return}
@@ -4413,50 +4442,207 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     try{
       do{
         it._dirty=false;
-        const want=!!it.liked;let r=null;
-        try{r=CB.feedLike?await CB.feedLike(it.key,want):null}catch(_){r=null}
+        const want=!!it.liked,kind=it.mine||'heart';let r=null;
+        try{r=CB.feedLike?await CB.feedLike(it.key,want,kind):null}catch(_){r=null}
         if(it._dirty)continue;
         if(r&&r.ok&&r.data&&typeof r.data.likes==='number'){
-          it.likes=r.data.likes;it.liked=!!r.data.liked;
+          it.likes=r.data.likes;it.liked=!!r.data.liked;it.mine=r.data.mine||'';it.rx=r.data.rx||{};
+          if(typeof r.data.cm==='number')it.cm=r.data.cm;
           if(Array.isArray(r.data.likers))it.likers=r.data.likers;
           it._base=null;fdPaintSoft(it);
         }else{
           const b=it._base;it._base=null;
-          if(b){it.liked=b.liked;it.likes=b.likes;it.likers=b.likers;fdPaintSoft(it)}
+          if(b){it.liked=b.liked;it.likes=b.likes;it.likers=b.likers;it.mine=b.mine;it.rx=b.rx;fdPaintSoft(it)}
           hap('buzz');toast((r&&r.message)||tr('Could not save your like. Try again.'));
         }
       }while(it._dirty);
     }finally{it._busy=false;fdSave()}
   };
-  const fdToggle=it=>{
-    if(!it._base)it._base={liked:!!it.liked,likes:it.likes||0,likers:(it.likers||[]).slice()};
-    const on=!it.liked;
-    it.liked=on;it.likes=Math.max(0,(it.likes||0)+(on?1:-1));
-    const meL={id:'me',name:D.first||'You',me:true,avatar:D.avatar||'',picture:D.picture||''};
-    it.likers=on?[meL,...(it.likers||[]).filter(p=>!p.me)].slice(0,3):(it.likers||[]).filter(p=>!p.me);
-    const el=fdCardEl(it.key),b=el&&$('[data-fdlk]',el);
+  // kind = a reaction name, or null to take your reaction back
+  const fdReact=(it,kind)=>{
+    const had=!!it.liked,old=it.mine||'heart',before=it.likes||0;
+    if(!it._base)it._base={liked:had,likes:before,likers:(it.likers||[]).slice(),mine:it.mine||'',rx:Object.assign({},it.rx||{})};
+    const rx=it.rx=Object.assign({},it.rx||{});
+    if(kind===null){
+      if(had){it.likes=Math.max(0,before-1);rx[old]=Math.max(0,(rx[old]||1)-1)}
+      it.liked=false;it.mine='';it.likers=(it.likers||[]).filter(p=>!p.me);
+    }else{
+      if(!had)it.likes=before+1;else rx[old]=Math.max(0,(rx[old]||1)-1);
+      rx[kind]=(rx[kind]||0)+1;it.liked=true;it.mine=kind;
+      const meL={id:'me',name:D.first||'You',me:true,avatar:D.avatar||'',picture:D.picture||'',kind};
+      it.likers=[meL,...(it.likers||[]).filter(p=>!p.me)].slice(0,3);
+    }
+    const on=kind!==null,el=fdCardEl(it.key),b=el&&$('[data-fdlk]',el);
     if(b){
-      b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
-      fdRoll(b,it.likes,on?1:-1);
+      b.classList.toggle('on',on);b.classList.toggle('ex',on&&kind!=='heart');b.setAttribute('aria-pressed',on?'true':'false');
+      fdIcon(b,it);
+      if(it.likes!==before)fdRoll(b,it.likes,it.likes>before?1:-1);
       const by=$('[data-fdby]',el);
-      if(by){by.innerHTML=fdBy(it);const f=$('.fd-lf',by);if(on&&f&&f.animate&&!SOFT)f.animate([{transform:'translateX(-18px) scale(.3)',opacity:0},{transform:'translateX(3px) scale(1.15)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)'})}
-      fdBurst(el,b,on);
+      if(by){by.innerHTML=fdBy(it);const f=$('.fd-lf',by);if(on&&!had&&f&&f.animate&&!SOFT)f.animate([{transform:'translateX(-18px) scale(.3)',opacity:0},{transform:'translateX(3px) scale(1.15)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)'})}
+      const cs=$('[data-fdrxs]',el);if(cs)cs.innerHTML=fdChips(it);
+      fdBurst(el,b,on,kind||old);
     }
     fdSync(it);
   };
+  /* ---- the reaction bar (hold the heart, or tap the smiley) ---- */
+  const fdPkClose=now=>{const p=R&&R.isConnected?$('.fd-pk',R):null;if(!p)return;if(now||SOFT)p.remove();else{p.classList.add('out');setTimeout(()=>{if(p.parentNode)p.remove()},170)}};
+  const fdPkOpen=card=>{
+    const a=card&&$('[data-fdacts]',card);if(!a)return;
+    fdPkClose(true);
+    a.insertAdjacentHTML('beforeend',`<div class="fd-pk" role="menu" aria-label="${esc(tr('React'))}">${RXK.map((k,i)=>`<button type="button" class="fd-pb" role="menuitem" data-fdrx="${k}" style="--i:${i};--c:${RX[k].c}" aria-label="${esc(tr(RX[k].n))}"><span>${RX[k].s}</span></button>`).join('')}</div>`);
+    hap('press');try{CUE.pop()}catch(_){}
+  };
+  /* ---- comments sheet ---- */
+  const FC={key:'',items:null,loading:false,open:false,err:'',sending:false};
+  const fdCmRow=c=>`<div class="fd-cr${c._tmp?' tmp':''}" data-fdcid="${esc(c.id)}"><span class="fd-ca">${fdFace(c.user)}</span><div class="fd-cx"><div class="fd-cn"><b>${esc(c.user&&c.user.me?tr('You'):((c.user&&c.user.name)||tr('Friend')))}</b><small>${esc(fdAgo(c.at))}</small></div><p>${esc(c.text)}</p></div>${c.canDelete&&!c._tmp?`<button type="button" class="fd-cd" data-fdcdel="${esc(c.id)}" aria-label="${esc(tr('Delete'))}">${XX}</button>`:''}</div>`;
+  const fdCmListHtml=()=>{
+    if(!FC.items){
+      if(FC.err)return `<div class="fd-ce"><p>${esc(FC.err)}</p><button type="button" class="fd-bt" data-fdcretry>${esc(tr('TRY AGAIN'))}</button></div>`;
+      return `<div class="fd-cks" aria-hidden="true">${[0,1,2].map(i=>`<div class="fd-ck" style="--k:${i}"><i></i><span><i></i><i></i></span></div>`).join('')}</div>`;
+    }
+    if(!FC.items.length)return `<div class="fd-ce"><b>${esc(tr('No comments yet'))}</b><p>${esc(tr('Say something kind. Your friend gets a notification.'))}</p></div>`;
+    return FC.items.map(fdCmRow).join('');
+  };
+  const fdCmPaint=(toEnd)=>{const l=R&&R.isConnected?$('[data-fdcsl]',R):null;if(!l)return;const y=l.scrollTop,atEnd=l.scrollHeight-l.scrollTop-l.clientHeight<60;l.innerHTML=fdCmListHtml();l.scrollTop=(toEnd||atEnd)?l.scrollHeight:y};
+  const fdCmOpen=async key=>{
+    if(FC.open||!R)return;
+    const it=fdFind(key);if(!it)return;
+    FC.open=true;FC.key=key;FC.items=null;FC.err='';FC.sending=false;
+    fdPkClose(true);
+    R.insertAdjacentHTML('beforeend',`<div class="fd-cs-ov" data-fdcsov></div><div class="fd-cs" role="dialog" aria-label="${esc(tr('Comments'))}"><div class="fd-cs-g" aria-hidden="true"></div><div class="fd-cs-h"><b>${esc(tr('Comments'))}</b><button type="button" class="fd-cs-x" data-fdcsx aria-label="${esc(tr('Close'))}">${XX}</button></div><div class="fd-cs-l" data-fdcsl>${fdCmListHtml()}</div><div class="fd-cs-f"><input class="dz-in" data-fdcsin type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${esc(tr('Write a comment...'))}"><button type="button" class="fd-cs-s" data-fdcssend aria-label="${esc(tr('Send'))}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400L21 12 3.400 3.600l.1 6.500L15 12 3.500 13.900z"/></svg></button></div></div>`);
+    hap('light');
+    const inp=$('[data-fdcsin]',R);if(inp)inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fdCmSend()}});
+    let r=null;try{r=CB.feedComments?await CB.feedComments(key):null}catch(_){r=null}
+    if(!FC.open||FC.key!==key)return;
+    if(r&&r.ok&&r.data&&Array.isArray(r.data.comments)){FC.items=r.data.comments;it.cm=FC.items.length;fdCmCount(it)}
+    else FC.err=(r&&r.message)||tr('Could not load the comments.');
+    fdCmPaint(true);
+  };
+  const fdCmClose=()=>{
+    if(!FC.open)return false;
+    FC.open=false;
+    const ov=R&&R.isConnected?$('.fd-cs-ov',R):null,sh=R&&R.isConnected?$('.fd-cs',R):null;
+    try{const a=document.activeElement;if(a&&a.blur&&sh&&sh.contains(a))a.blur()}catch(_){}
+    const gone=()=>{if(ov&&ov.parentNode)ov.remove();if(sh&&sh.parentNode)sh.remove()};
+    if(SOFT||!sh||!sh.animate){gone();return true}
+    sh.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:240,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'}).onfinish=gone;
+    if(ov&&ov.animate)ov.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});
+    return true;
+  };
+  DZ.fdClose=()=>{const on=R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed';if(on&&FC.open)return fdCmClose();return false};
+  const fdCmSend=async()=>{
+    const inp=R&&R.isConnected?$('[data-fdcsin]',R):null;if(!inp||FC.sending||!FC.open)return;
+    const text=inp.value.replace(/\s+/g,' ').trim();if(!text)return;
+    if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}
+    const it=fdFind(FC.key);if(!it)return;
+    const key=FC.key,items=FC.items||(FC.items=[]);
+    FC.sending=true;
+    const tmp={id:'t'+Date.now(),text,at:Date.now(),user:{id:'me',me:true,name:D.first||'You',avatar:D.avatar||'',picture:D.picture||''},mine:true,canDelete:true,_tmp:true};
+    items.push(tmp);inp.value='';it.cm=items.length;fdCmCount(it);fdCmPaint(true);hap('tick');try{CUE.tap()}catch(_){}
+    let r=null;try{r=CB.feedComment?await CB.feedComment(key,text):null}catch(_){r=null}
+    FC.sending=false;
+    if(FC.key!==key||FC.items!==items)return;
+    const at=items.indexOf(tmp);
+    if(r&&r.ok&&r.data&&r.data.comment){
+      if(at>=0)items[at]=r.data.comment;
+      if(typeof r.data.cm==='number')it.cm=r.data.cm;
+      hap('success');try{CUE.ping()}catch(_){}
+    }else{
+      if(at>=0)items.splice(at,1);
+      it.cm=items.length;hap('buzz');toast((r&&r.message)||tr('Could not post your comment.'));
+      const i2=$('[data-fdcsin]',R);if(i2&&!i2.value)i2.value=text;
+    }
+    fdCmCount(it);fdCmPaint(false);fdSave();
+  };
+  const fdCmDel=async id=>{
+    const items=FC.items;if(!items)return;const at=items.findIndex(c=>c.id===id);if(at<0)return;
+    const it=fdFind(FC.key),gone=items[at],key=FC.key;
+    items.splice(at,1);if(it){it.cm=items.length;fdCmCount(it)}fdCmPaint(false);hap('tick');
+    let r=null;try{r=CB.feedCommentDel?await CB.feedCommentDel(id):null}catch(_){r=null}
+    if(!(r&&r.ok)&&FC.key===key&&FC.items===items){items.splice(Math.min(at,items.length),0,gone);if(it){it.cm=items.length;fdCmCount(it)}fdCmPaint(false);hap('buzz');toast((r&&r.message)||tr('Could not remove that comment.'))}
+  };
+  /* ---- reactions and comments from your friends: a dot on the Feed tab and a phone notification ---- */
+  FD.act={ids:[]};
+  DZ.fdUnread=()=>FD.act.ids;
+  const FDAK=()=>'studyos.feedact.at:'+(D.email||'me');
+  const fdOnFeed=()=>!!(R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed');
+  const fdSeen=()=>{FD.act.ids=[];try{if(CB.feedSeen)CB.feedSeen()}catch(_){}};
+  const fdActPoll=async()=>{
+    if(D.guest||!D.email&&!D.first||!CB.feedActivity||(document.visibilityState==='hidden'&&false))return;
+    let r=null;try{r=await CB.feedActivity()}catch(_){r=null}
+    if(!r||!r.ok||!r.data||!Array.isArray(r.data.items))return;
+    const items=r.data.items,unread=items.filter(x=>!x.read);
+    let at=0;try{at=+localStorage.getItem(FDAK())||0}catch(_){}
+    const newest=items.reduce((m,x)=>Math.max(m,x.at||0),0);
+    if(!at){at=newest||Date.now();try{localStorage.setItem(FDAK(),String(at))}catch(_){}}
+    const fresh=unread.filter(x=>(x.at||0)>at).sort((a,b)=>a.at-b.at);
+    if(newest>at){try{localStorage.setItem(FDAK(),String(newest))}catch(_){}}
+    if(fdOnFeed()&&document.visibilityState!=='hidden'){
+      if(unread.length){fdSeen();fdLoad(true);if(FC.open&&FC.key&&fresh.some(x=>x.key===FC.key)&&CB.feedComments){CB.feedComments(FC.key).then(rr=>{if(rr&&rr.ok&&rr.data&&Array.isArray(rr.data.comments)&&FC.open&&FC.items&&!FC.sending){FC.items=rr.data.comments;const it=fdFind(FC.key);if(it){it.cm=FC.items.length;fdCmCount(it)}fdCmPaint(false)}})}}
+    }else{
+      FD.act.ids=unread.map(x=>x.id);
+      if(fresh.length&&CB.notifyFeed){try{CB.notifyFeed(fresh.map(x=>({id:x.id,title:x.title,body:x.body})))}catch(_){}}
+    }
+    try{DZ.paintBadges&&DZ.paintBadges()}catch(_){}
+  };
+  DZ.fdActPoll=fdActPoll;
+  try{if(window.__fdActTm)clearInterval(window.__fdActTm);if(window.__fdActVis)document.removeEventListener('visibilitychange',window.__fdActVis)}catch(_){}
+  window.__fdActTm=setInterval(fdActPoll,40000);
+  window.__fdActVis=()=>{if(document.visibilityState==='visible')setTimeout(fdActPoll,600)};
+  document.addEventListener('visibilitychange',window.__fdActVis);
+  setTimeout(fdActPoll,6000);
+  const LP={t:0,fired:false,x:0,y:0};
   const fdPlay=()=>{
     enter();
     fdCacheLoad();gfCacheLoad();
     fdLoad(true);gfLoad(true);gfCount();fdSugLoad();
+    if(FD.act.ids.length||true)fdSeen();
+    R.onpointerdown=e=>{
+      const lk=e.target.closest&&e.target.closest('[data-fdlk]');
+      LP.fired=false;clearTimeout(LP.t);
+      if(!lk)return;
+      LP.x=e.clientX;LP.y=e.clientY;
+      LP.t=setTimeout(()=>{LP.fired=true;const c=lk.closest('[data-fdc]');if(c)fdPkOpen(c)},420);
+    };
+    const lpOff=()=>{clearTimeout(LP.t)};
+    R.onpointerup=lpOff;R.onpointercancel=lpOff;
+    R.onpointermove=e=>{if(LP.t&&(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10))lpOff()};
+    R.oncontextmenu=e=>{if(e.target.closest&&e.target.closest('[data-fdlk]'))e.preventDefault()};
     R.onclick=async e=>{
       if(await gfClick(e))return;
+      if(FC.open){
+        if(e.target.closest('[data-fdcsx]')||e.target.closest('[data-fdcsov]')){hap('light');fdCmClose();return}
+        if(e.target.closest('[data-fdcssend]')){fdCmSend();return}
+        const dl=e.target.closest('[data-fdcdel]');if(dl){fdCmDel(dl.dataset.fdcdel);return}
+        if(e.target.closest('[data-fdcretry]')){FC.err='';FC.items=null;fdCmPaint(false);const k=FC.key;FC.open=false;fdCmOpen(k);return}
+        if(e.target.closest('.fd-cs'))return;
+      }
+      if(LP.fired){LP.fired=false;return}
+      const rxp=e.target.closest('[data-fdrx]');
+      if(rxp){
+        const el=rxp.closest('[data-fdc]'),it=el&&fdFind(el.dataset.fdc);fdPkClose();
+        if(!it)return;
+        if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}
+        const k=rxp.dataset.fdrx;
+        fdReact(it,(it.liked&&(it.mine||'heart')===k)?null:k);return;
+      }
+      const openPk=R.querySelector('.fd-pk');
       const lk=e.target.closest('[data-fdlk]');
       if(lk){
+        if(openPk){fdPkClose();return}
         const el=lk.closest('[data-fdc]'),it=el&&fdFind(el.dataset.fdc);
         if(!it)return;
         if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}
-        fdToggle(it);return;
+        fdReact(it,it.liked?null:'heart');return;
       }
+      const rb=e.target.closest('[data-fdrxb]');
+      if(rb){
+        if(openPk){fdPkClose();return}
+        const el=rb.closest('[data-fdc]');if(el)fdPkOpen(el);return;
+      }
+      if(openPk)fdPkClose();
+      const cm=e.target.closest('[data-fdcm]');
+      if(cm){const el=cm.closest('[data-fdc]');if(el){if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}fdCmOpen(el.dataset.fdc)}return}
       if(e.target.closest('[data-fdfr]')){hap('light');DZ.frFrom='Feed';go('Friends');return}
       if(e.target.closest('[data-fdadd]')){hap('light');FADD=true;FMSG='';DZ.frFrom='Feed';go('Friends');return}
       const of=e.target.closest('[data-fdof]');if(of){hap('light');DZ.openFriend(of.dataset.fdof,'Feed');return}
@@ -4480,7 +4666,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
       }
     };
   };
-  SCREENS.push({t:'Feed',d:'Friends feed with hearts',spec:{m:'Cards rise in one by one. A heart bursts into little hearts when you like a card.',h:'Strong tap on a like, light tap on an un-like.',s:'Pop sound on a like.'},html:fdHtml,play:fdPlay});
+  SCREENS.push({t:'Feed',d:'Friends feed with reactions and comments',spec:{m:'Cards rise in one by one. Hold the heart or tap the smiley to pick a reaction. A burst plays when you react.',h:'Strong tap on a reaction, light tap when you take it back.',s:'Pop sound on a reaction.'},html:fdHtml,play:fdPlay});
   const k=IDX('Friends');if(k>=0){SCREENS[k].html=frHtml;SCREENS[k].play=frPlay}
 }
 
@@ -5044,6 +5230,7 @@ function back(soft){
   if(DZ.stClose&&DZ.stClose())return true;
   if(DZ.chestClose&&DZ.chestClose())return true;
   if(DZ.lqClose&&DZ.lqClose())return true;
+  if(DZ.fdClose&&DZ.fdClose())return true;
   if(closeMore())return true;
   if(t==='Home')return false;
   if(t==='Streak goal'){hap('buzz');try{toast(tr('Pick your next goal to continue'))}catch(_){}return true}

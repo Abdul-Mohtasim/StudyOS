@@ -153,6 +153,10 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Firebase push: icon and channel used when a message arrives while the app is closed -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_studyos" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="studyos-friends" />
+
         <!-- Study reminders: fired by AlarmManager, restored after a restart -->
         <receiver android:name=".ReminderReceiver" android:exported="false" />
 

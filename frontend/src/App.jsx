@@ -135,6 +135,7 @@ import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission
 import { loadProfile, reminderPrefsFor, blocksFor, loadStreakGoal, saveStreakGoal } from "./profile";
 import { learnTask } from "./brain";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { setLanguage, getLanguage } from "./i18n";
 import {
   PRIORITIES,
@@ -195,11 +196,11 @@ async function ensureTimerChannel() {
   if (timerChannelReady) return;
   try {
     await LocalNotifications.createChannel({
-      id: "studyos-timer",
+      id: "studyos-timer-v2",
       name: "Focus timer",
       description: "Tells you when a focus round or break ends",
       importance: 4,
-      sound: "studyos_notify.mp3",
+      sound: "studyos_timer_end.mp3",
       vibration: true,
       visibility: 1,
     });
@@ -223,7 +224,7 @@ async function scheduleTimerAlert({ at, title, body }) {
         id: TIMER_NOTIFY_ID,
         title,
         body,
-        channelId: "studyos-timer",
+        channelId: "studyos-timer-v2",
         smallIcon: "ic_stat_studyos",
         schedule: { at: new Date(at), allowWhileIdle: true },
       }],
@@ -238,6 +239,7 @@ async function scheduleTimerAlert({ at, title, body }) {
 let friendChannelReady = false;
 async function notifyFriendRequest(name, key) {
   if (!IS_NATIVE) return;
+  try { if (localStorage.getItem("studyos_push_live") === "1") return; } catch { /* ignore */ }
   try {
     if ((await reminderPermission()) !== "granted") return;
     if (!friendChannelReady) {
@@ -276,6 +278,56 @@ async function cancelTimerAlert() {
     await LocalNotifications.removeDeliveredNotifications({ notifications: [{ id: TIMER_NOTIFY_ID }] });
   } catch {
     /* nothing to cancel */
+  }
+}
+
+// Likes and comments from friends: a phone notification for each new one (shown while the app is open or just came back
+// to the front; one that arrives while the app is fully closed needs push from Firebase, which this project does not use yet).
+let feedChannelReady = false;
+async function notifyFeedActivity(items) {
+  if (!IS_NATIVE || !Array.isArray(items) || !items.length) return;
+  // When real push works for this phone, the server already sent these: do not show them twice.
+  try { if (localStorage.getItem("studyos_push_live") === "1") return; } catch { /* ignore */ }
+  try {
+    if ((await reminderPermission()) !== "granted") return;
+    if (!feedChannelReady) {
+      await LocalNotifications.createChannel({
+        id: "studyos-feed",
+        name: "Likes and comments",
+        description: "Tells you when a friend reacts to or comments on your Feed",
+        importance: 4,
+        sound: "studyos_notify.mp3",
+        vibration: true,
+        visibility: 1,
+      });
+      feedChannelReady = true;
+    }
+    const list = items.slice(-4);
+    const out = list.map((it, i) => {
+      let id = 0;
+      for (const ch of String(it.id)) id = (id * 31 + ch.charCodeAt(0)) % 800000;
+      return {
+        id: 1000000 + id,
+        title: String(it.title || "StudyOS").slice(0, 80),
+        body: String(it.body || "").slice(0, 160),
+        channelId: "studyos-feed",
+        smallIcon: "ic_stat_studyos",
+        schedule: { at: new Date(Date.now() + 400 + i * 300), allowWhileIdle: true },
+      };
+    });
+    if (items.length > list.length) {
+      out.push({
+        id: 1999999,
+        title: "StudyOS",
+        body: `${items.length - list.length} more likes and comments on your Feed`,
+        channelId: "studyos-feed",
+        smallIcon: "ic_stat_studyos",
+        schedule: { at: new Date(Date.now() + 400 + list.length * 300), allowWhileIdle: true },
+      });
+    }
+    await LocalNotifications.schedule({ notifications: out });
+  } catch {
+    /* the Feed still shows everything */
   }
 }
 
@@ -2671,7 +2723,12 @@ useEffect(() => {
   const giftInvite = (userId) => giftCall("/api/gifts/invite", "POST", { userId });
   const giftRespond = (userId, accept) => giftCall("/api/gifts/respond", "POST", { userId, accept: !!accept });
   const feedLoad = () => giftCall("/api/feed", "GET", null);
-  const feedLike = (key, on) => giftCall("/api/feed/like", "POST", { key, on: !!on });
+  const feedLike = (key, on, kind) => giftCall("/api/feed/like", "POST", { key, on: !!on, kind: kind || "heart" });
+  const feedComments = (key) => giftCall(`/api/feed/comments?key=${encodeURIComponent(key)}`, "GET", null);
+  const feedComment = (key, text) => giftCall("/api/feed/comment", "POST", { key, text });
+  const feedCommentDel = (id) => giftCall(`/api/feed/comment/${encodeURIComponent(id)}`, "DELETE", null);
+  const feedActivity = () => giftCall("/api/feed/activity", "GET", null);
+  const feedSeen = () => giftCall("/api/feed/seen", "POST", {});
   const giftSend = async () => {
     const r = await giftCall("/api/gifts/send", "POST", {});
     if (r.ok) loadSocial();
@@ -2818,6 +2875,40 @@ useEffect(() => {
     const onVisible = () => { if (document.visibilityState === "visible") check(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authToken, student?.guest]);
+
+  // Push notifications from Firebase: friends' likes, comments and requests reach the phone even when the app is closed.
+  // Needs android/app/google-services.json and VITE_PUSH=1 (see UPDATE_GUIDE_173.md).
+  useEffect(() => {
+    if (!IS_NATIVE || !authToken || student?.guest || import.meta.env.VITE_PUSH !== "1") return undefined;
+    let alive = true;
+    const handles = [];
+    (async () => {
+      try {
+        let perm = await PushNotifications.checkPermissions();
+        if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();
+        if (perm.receive !== "granted" || !alive) return;
+        for (const c of [
+          { id: "studyos-feed", name: "Likes and comments", description: "Tells you when a friend reacts to or comments on your Feed" },
+          { id: "studyos-friends", name: "Friend requests", description: "Tells you when someone wants to follow you" },
+        ]) {
+          try { await PushNotifications.createChannel({ ...c, importance: 4, sound: "studyos_notify.mp3", vibration: true, visibility: 1 }); } catch { /* the channel may already exist */ }
+        }
+        handles.push(await PushNotifications.addListener("registration", async (t) => {
+          if (!alive || !t?.value) return;
+          const { ok, data } = await nativeApi("/api/push/register", "POST", { token: t.value }, authToken);
+          try { localStorage.setItem("studyos_push_live", ok && data?.live ? "1" : "0"); } catch { /* ignore */ }
+        }));
+        handles.push(await PushNotifications.addListener("registrationError", () => {
+          try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
+        }));
+        await PushNotifications.register();
+      } catch {
+        try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
+      }
+    })();
+    return () => { alive = false; handles.forEach((h) => { try { h.remove(); } catch { /* ignore */ } }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authToken, student?.guest]);
 
@@ -5197,6 +5288,12 @@ async function undoDeleteTask() {
     giftSend,
     feedLoad,
     feedLike,
+    feedComments,
+    feedComment,
+    feedCommentDel,
+    feedActivity,
+    feedSeen,
+    notifyFeed: notifyFeedActivity,
     chestOpen,
     leagueLoad,
     achievementsLoad,

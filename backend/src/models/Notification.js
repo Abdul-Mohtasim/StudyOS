@@ -5,13 +5,15 @@ const notificationSchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     type: {
       type: String,
-      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "congrats", "gift", "system"],
+      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "congrats", "gift", "like", "comment", "system"],
       required: true,
     },
     title: { type: String, required: true, maxlength: 120 },
     body: { type: String, default: "", maxlength: 300 },
     // Student id of the person this is about (friend requests), so the app can show buttons.
     from: { type: mongoose.Schema.Types.ObjectId, ref: "Student", default: null },
+    // The Feed card this is about (likes and comments), so the same person is not announced twice.
+    ref: { type: String, default: "", maxlength: 80 },
     read: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false }
@@ -20,5 +22,14 @@ const notificationSchema = new mongoose.Schema(
 notificationSchema.index({ student: 1, createdAt: -1 });
 // Notifications disappear by themselves after 60 days.
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 });
+
+// Every new notification is also pushed to the person's phones (see services/push.js). Awaited, so it finishes
+// before a serverless host stops the request. It never throws.
+notificationSchema.post("save", async function (doc) {
+  try {
+    if (!doc || !doc.student || doc.read) return;
+    await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref });
+  } catch { /* the in-app notification is already saved */ }
+});
 
 module.exports = mongoose.models.Notification || mongoose.model("Notification", notificationSchema);

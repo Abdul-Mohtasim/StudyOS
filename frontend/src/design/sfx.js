@@ -6,8 +6,9 @@ import nudgeUrl from './assets/nudge.mp3';
 import leagueUrl from './assets/league_up.mp3';
 import lpLoopUrl from './assets/lp_loop.wav';
 import lpGoUrl from './assets/lp_go.wav';
+import timerEndUrl from './assets/timer_end.mp3';
 
-const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl };
+const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl, timerEnd: timerEndUrl };
 let AC = null;
 const BUF = {}, LOAD = {};
 const ctx = () => {
@@ -102,3 +103,86 @@ export function loopStop(fadeMs = 60) {
 }
 export function loopPlaying() { return !!(LOOP && !LOOP.stopping); }
 export function sfxReady(name) { return !!BUF[name]; }
+
+
+/* ---- Focus timer: the last 10 seconds ----
+   dreadStart(secondsLeft) schedules the whole countdown on the audio clock (so it stays exact even if the screen is busy):
+   a clock that ticks once a second, then faster and faster, under a dark growing drone and, in the last
+   3 seconds, a rising alarm siren. It ends the very moment the timer reaches zero. dreadStop() cuts it at once. */
+let DREAD = null, NOISE = null;
+const noiseBuf = (c) => {
+  if (NOISE && NOISE.sampleRate === c.sampleRate) return NOISE;
+  const n = Math.floor(c.sampleRate * 0.12), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  NOISE = b;
+  return b;
+};
+export function dreadActive() { const c = ctx(); return !!(DREAD && c && c.currentTime < DREAD.end + 0.15); }
+export function dreadStop() {
+  const D = DREAD; DREAD = null;
+  if (!D) return;
+  const c = ctx();
+  try {
+    const t = c.currentTime;
+    D.master.gain.cancelScheduledValues(t);
+    D.master.gain.setValueAtTime(D.master.gain.value, t);
+    D.master.gain.linearRampToValueAtTime(0, t + 0.04);
+    D.nodes.forEach((n) => { try { n.stop(t + 0.06); } catch (e) { /* ignore */ } });
+  } catch (e) { /* ignore */ }
+}
+export function dreadStart(left) {
+  const c = ctx();
+  if (!c || !(left > 0.4)) return;
+  try { if (c.state === 'suspended') c.resume(); } catch (e) { /* ignore */ }
+  dreadStop();
+  try {
+    const L = Math.min(10.2, left), t0 = c.currentTime + 0.03, end = t0 + L;
+    const master = c.createGain(), comp = c.createDynamicsCompressor();
+    master.gain.value = 0.9; master.connect(comp); comp.connect(c.destination);
+    const nodes = [];
+    const prog = (t) => Math.min(1, Math.max(0, 1 - (end - t) / 10)); // 0 at 10 s left, 1 at zero
+    // a clock tick or tock: a click of noise plus a short wooden knock
+    const tick = (t, k, strong) => {
+      const g = c.createGain();
+      g.gain.value = (0.32 + 0.68 * prog(t)) * (strong ? 1 : 0.7); g.connect(master);
+      const n = c.createBufferSource(); n.buffer = noiseBuf(c);
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = k ? 2400 : 1500; bp.Q.value = 2.2;
+      n.connect(bp); bp.connect(g); n.start(t); nodes.push(n);
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(k ? 220 : 150, t); o.frequency.exponentialRampToValueAtTime(k ? 110 : 70, t + 0.09);
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.9, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.14); nodes.push(o);
+    };
+    let i = 0;
+    for (let s = L; s > 0.12; ) {
+      const frac = s - Math.floor(s);
+      tick(end - s, i % 2, frac < 0.06 || frac > 0.94);
+      i++;
+      s -= s > 5 ? 1 : s > 3 ? 0.5 : 0.25; // faster and faster
+    }
+    // dark drone: slightly out-of-tune low saws that swell
+    const dg = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t0); lp.frequency.exponentialRampToValueAtTime(520, end);
+    dg.gain.setValueAtTime(0.0001, t0); dg.gain.exponentialRampToValueAtTime(0.5, end - 0.05);
+    lp.connect(dg); dg.connect(master);
+    [55, 58.3, 82.4].forEach((f, j) => {
+      const o = c.createOscillator(); o.type = j === 2 ? 'square' : 'sawtooth';
+      o.frequency.setValueAtTime(f, t0); o.frequency.linearRampToValueAtTime(f * 0.92, end);
+      const og = c.createGain(); og.gain.value = j === 2 ? 0.18 : 0.4;
+      o.connect(og); og.connect(lp); o.start(t0); o.stop(end + 0.05); nodes.push(o);
+    });
+    // the siren in the last 3 seconds
+    if (L > 0.9) {
+      const st = Math.max(t0, end - 3), si = c.createOscillator(), sg = c.createGain(), sw = c.createOscillator(), swg = c.createGain();
+      si.type = 'sawtooth'; si.frequency.setValueAtTime(380, st); si.frequency.exponentialRampToValueAtTime(1250, end);
+      sw.type = 'square'; sw.frequency.setValueAtTime(5, st); sw.frequency.linearRampToValueAtTime(14, end); swg.gain.value = 0.5;
+      sg.gain.setValueAtTime(0.0001, st); sg.gain.linearRampToValueAtTime(0.5, st + 0.4);
+      const am = c.createGain(); am.gain.value = 0.5; sw.connect(swg); swg.connect(am.gain);
+      const sl = c.createBiquadFilter(); sl.type = 'lowpass'; sl.frequency.value = 2600;
+      si.connect(am); am.connect(sg); sg.connect(sl); sl.connect(master);
+      si.start(st); si.stop(end + 0.05); sw.start(st); sw.stop(end + 0.05); nodes.push(si, sw);
+    }
+    master.gain.setValueAtTime(0.9, end - 0.02); master.gain.linearRampToValueAtTime(0.0001, end + 0.06);
+    DREAD = { master, nodes, end };
+  } catch (e) { DREAD = null; }
+}
