@@ -212,7 +212,105 @@ function nagTimes(prefs) {
   return out;
 }
 
+
+// ---------------------------------------------------------------- smart study notifications
+// Built on the device from the student's own numbers (weekly target, learning path, tasks, cards, exams, marks).
+// IDs: 6000+ weekly target, 6100+ learning path, 6200+ other study nudges. Rest days from Weekly target stay quiet.
+const SM_WEEK_ID = 6000, SM_PATH_ID = 6100, SM_MIX_ID = 6200;
+function hashOf(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+const fmtMinText = (m) => { m = Math.max(0, Math.round(m)); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} min` : `${h} h`; };
+const clockText = (h) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? " am" : " pm"}`;
+const GENERAL_TIPS = [
+  ["Study tip", "Test yourself instead of re-reading. Recalling an answer makes it stick far better."],
+  ["Study tip", "Work in 25 minute blocks with a 5 minute rest. It keeps your focus fresh."],
+  ["Study tip", "Start with the hardest subject while your mind is fresh."],
+  ["Study tip", "Sleep is part of studying. Memory locks in overnight."],
+  ["Study tip", "Write what you learned in your own words. If you can explain it, you know it."],
+  ["Small step", "Even 10 focused minutes today keeps the habit alive."],
+  ["You've got this", "Open your learning path and pick the next stop. Future you says thanks!"],
+  ["Quick win", "One tiny task done is better than a perfect plan. Tick one off now."],
+  ["Friendly nudge", "Your flame misses you. A short session brings it back to life."],
+  ["Brain break", "Stuck? Stand up, stretch, drink water, then try again for 10 minutes."],
+  ["Study tip", "Put your phone in another room for one session. Notice how much more you finish."],
+  ["Did you know?", "Spacing your revision over several days beats cramming the night before."],
+  ["Proud of you", "Every focused minute counts. Keep stacking them up."],
+  ["Plan it", "Add tomorrow's first task tonight. Starting is half the work."],
+];
+
+function smartItems(prefs, state, push) {
+  const sm = state && state.smart;
+  if (!sm || prefs.daily === false || prefs.smart === false) return;
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7;
+  const fallback = parseTime(prefs.time, [18, 0]);
+  const bestH = Number.isInteger(sm.bestHour) ? sm.bestHour : fallback.hour;
+  const bestM = Number.isInteger(sm.bestHour) ? 0 : fallback.minute;
+  const hi = sm.name ? `${sm.name}, ` : "";
+  const weekStartKey = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
+  const thisWeek = weekStartKey(now);
+  for (let i = 0; i < 7; i += 1) {
+    const at = atTime(i, { hour: bestH, minute: bestM });
+    if (isRestDay(at)) continue;
+    const dk = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+    const studiedToday = i === 0 && state.studiedToday;
+    const sameWeek = weekStartKey(at) === thisWeek;
+    const wantWeek = prefs.weekly !== false && sm.weekTarget > 0;
+    const wantPath = prefs.path !== false && sm.nextStop;
+    const preferWeek = i % 2 === 0;
+    const kind = preferWeek ? (wantWeek ? "week" : wantPath ? "path" : "") : (wantPath ? "path" : wantWeek ? "week" : "");
+    if (!kind || studiedToday) continue;
+    if (kind === "week") {
+      let title, body;
+      if (sameWeek && sm.weekLeft <= 0) { title = "Weekly target reached"; body = `${hi}you hit this week's target. Anything extra is a bonus.`; }
+      else if (sameWeek) {
+        title = ["Weekly target", "Your week so far", "Weekly check-in"][hashOf(dk) % 3];
+        body = i === 0 && sm.weekNeed > 0
+          ? `${hi}${fmtMinText(sm.weekLeft)} to go this week. About ${fmtMinText(sm.weekNeed)} today keeps you on track.`
+          : `${hi}your weekly target is ${sm.weekPct}% done with ${fmtMinText(sm.weekLeft)} still to go. One focused session helps.`;
+      } else { title = "New week, fresh target"; body = `${hi}this week's target is ${fmtMinText(sm.weekTarget)}. Start with ${fmtMinText(sm.goalMin)} today.`; }
+      push(SM_WEEK_ID + i, at, title, body);
+    } else {
+      const s = sm.nextStop;
+      const title = ["Next stop on your path", "Learning path", "Keep going"][hashOf(dk) % 3];
+      push(SM_PATH_ID + i, at, title, `${hi}up next in ${s.subject}: "${s.title.length > 40 ? s.title.slice(0, 38) + "…" : s.title}" (${fmtMinText(s.min)}). ${s.why || ""}`.trim());
+    }
+  }
+  // Other study nudges, a different time each day, only on some days, chosen from what is true for this student right now.
+  const SLOTS = [[10, 30], [12, 40], [16, 20], [19, 40], [20, 50]];
+  for (let i = 0; i < 7; i += 1) {
+    const base = atTime(i, { hour: 12, minute: 0 });
+    if (isRestDay(base)) continue;
+    const dk = `${base.getFullYear()}-${base.getMonth()}-${base.getDate()}`;
+    const h = hashOf("mix" + dk);
+    if (h % 10 >= 7) continue; // roughly 7 days out of 10
+    const free = SLOTS.filter(([sh, smin]) => Math.abs((sh * 60 + smin) - (bestH * 60 + bestM)) >= 75);
+    const [sh, smin] = free[h % free.length] || SLOTS[0];
+    const at = atTime(i, { hour: sh, minute: smin });
+    const opts = [];
+    const studied = i === 0 && state.studiedToday;
+    if (sm.cardsDue > 0) opts.push(["Flashcards are waiting", `${sm.cardsDue} card${sm.cardsDue === 1 ? " is" : "s are"} due. A quick review now beats forgetting later.`]);
+    if (sm.overdue > 0 && !studied) opts.push(["Overdue work", `${sm.overdue} task${sm.overdue === 1 ? " is" : "s are"} overdue. Clear the smallest one first.`]);
+    if (sm.exam) opts.push([`${sm.exam.subject} exam`, sm.exam.days === 0 ? `${sm.exam.subject} exam is today. You have got this.` : `${sm.exam.subject} exam in ${sm.exam.days} day${sm.exam.days === 1 ? "" : "s"}. 20 focused minutes today moves you closer.`]);
+    if (sm.weak) opts.push(["Raise your marks", `Your ${sm.weak.subject} average is ${sm.weak.avg}%. A short practice session can lift it.`]);
+    if (sm.streak >= 3 && !studied) opts.push(["Protect your streak", `${sm.streak} day streak. Do not let it end today.`]);
+    if (i === 0 && !studied && sm.goalMin > sm.todayMin) opts.push(["Daily goal", `${fmtMinText(sm.goalMin - sm.todayMin)} left to reach today's goal.`]);
+    if (Number.isInteger(sm.bestHour)) opts.push(["Your best time", `You study best around ${clockText(sm.bestHour)}. Plan your next session then.`]);
+    GENERAL_TIPS.forEach((t) => opts.push(t));
+    const [title, body] = opts[(h >>> 3) % opts.length];
+    push(SM_MIX_ID + i, at, title, hi && h % 3 === 0 && /^(You|Your|Even|A )/.test(body) ? `${hi}${body.charAt(0).toLowerCase()}${body.slice(1)}` : body);
+  }
+}
+
 // Every reminder that should exist from now on: [{ id, at: Date, title, body }]
+// Days the student marked as rest days in Weekly target (Mon..Sun mask like "1111100"). No study nudges on those days.
+function isRestDay(at) {
+  try {
+    const m = localStorage.getItem("studyos_wk_mask");
+    if (!m || !/^[01]{7}$/.test(m)) return false;
+    return m[(at.getDay() + 6) % 7] === "0";
+  } catch { return false; }
+}
+
 function buildPlan(prefs, { streak, studiedToday }) {
   const now = Date.now();
   const items = [];
@@ -225,6 +323,7 @@ function buildPlan(prefs, { streak, studiedToday }) {
     for (let i = 0; i < DAYS_AHEAD; i += 1) {
       if (i === 0 && studiedToday) continue;
       const at = atTime(i, t);
+      if (isRestDay(at)) continue;
       const [title, body] = pick(DAILY_POOL, `daily|${dayKey(at)}`);
       push(DAILY_ID + i, at, title, body);
     }
@@ -281,12 +380,33 @@ function buildPlan(prefs, { streak, studiedToday }) {
       if (i === 0 && studiedToday) continue; // already studied: no nagging today
       times.forEach((t, j) => {
         const at = atTime(i, t);
+        if (isRestDay(at)) return;
         const [title, body] = nagMessage(j, times.length, streak, pick, `nag|${dayKey(at)}|${j}`);
         push(NAG_ID + i * 20 + j, at, title, body);
       });
     }
   }
+  smartItems(prefs, state, push);
   return items;
+}
+
+// Every notification gets a friendly mascot face and an emoji, chosen from what kind of nudge it is.
+function moodFor(id) {
+  if (id >= 6200) return "motivated";
+  if (id >= 6100) return "happy";
+  if (id >= 6000) return "excited";
+  if (id >= 5000) return "motivated";
+  if (id >= 4000) return "excited";
+  if (id >= 3000) return "happy";
+  if (id >= 2001) return "worried";
+  return "motivated";
+}
+const EMO = ["🔥", "📚", "✨", "🎯", "💪", "⏰", "🌟", "🚀"];
+function withEmoji(title, id) {
+  const t = String(title || "StudyOS");
+  if (/\p{Extended_Pictographic}/u.test(t)) return t;
+  const e = id >= 2001 && id < 3000 ? "🔥" : id >= 6000 && id < 6100 ? "🎯" : id >= 6100 && id < 6200 ? "🚀" : EMO[Math.abs(id) % EMO.length];
+  return `${e} ${t}`;
 }
 
 // ---------------------------------------------------------------- Android
@@ -302,7 +422,7 @@ async function syncNative(prefs, state) {
   try {
     const status = await getNotifyStatus();
     if (!status || !status.enabled) return; // not allowed (yet): nothing to schedule
-    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: p.title, body: p.body }));
+    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: withEmoji(p.title, p.id), body: p.body, mood: moodFor(p.id) }));
     // Always replace the whole list (an empty list cancels everything).
     await native(StudyNotify.scheduleReminders({ items }));
   } catch (err) {
@@ -388,7 +508,7 @@ export async function sendTestReminder() {
       const before = await getNotifyStatus();
       if (!before || !before.enabled) return { ok: false, message: "Allow notifications first, then try again." };
       const [title, body] = makePicker()(TEST_POOL, Date.now());
-      await native(StudyNotify.showNow({ title, body }));
+      await native(StudyNotify.showNow({ title: withEmoji(title, 2900), body, mood: "celebrating" }));
       const status = await getNotifyStatus();
       const soundIssue = Boolean(status && status.channelExists && (!status.hasSound || status.importance < 3));
       return { ok: true, soundIssue };
@@ -437,4 +557,22 @@ export async function getDiagnostics() {
   add(st.canExact !== false, `Exact timing ("Alarms & reminders"): ${st.canExact === false ? "not allowed, reminders may be a few minutes late" : "allowed"}`);
   add(true, `Reminders currently scheduled: ${st.scheduled ?? 0}`);
   return lines;
+}
+
+
+// ---------------------------------------------------------------- live focus timer in the notification shade
+// state: { show, running, endAt (ms), leftSec, title, body }. show=false removes it.
+export async function focusLive(state) {
+  if (!isNative() || !StudyNotify) return;
+  try {
+    if (!state || !state.show) { await native(StudyNotify.focusClear(), 4000); return; }
+    await native(StudyNotify.focusLive({
+      running: !!state.running,
+      endAt: Number(state.endAt) || 0,
+      leftSec: Math.max(0, Math.round(Number(state.leftSec) || 0)),
+      title: String(state.title || "Focus session").slice(0, 80),
+      body: String(state.body || "").slice(0, 120),
+      mood: state.running ? "motivated" : "sleeping",
+    }), 4000);
+  } catch { /* the in-app timer still works */ }
 }

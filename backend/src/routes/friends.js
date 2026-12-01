@@ -7,6 +7,7 @@ const Friendship = require("../models/Friendship");
 const Notification = require("../models/Notification");
 const Block = require("../models/Block");
 const Report = require("../models/Report");
+const crypto = require("crypto");
 const FocusSession = require("../models/FocusSession");
 const Task = require("../models/Task");
 const StudentSettings = require("../models/StudentSettings");
@@ -316,7 +317,8 @@ router.get("/:userId/profile", async (req, res) => {
 
 // GET /api/friends/achievements -> what friends did lately, for the celebration sheet on Home.
 //   [{ key, friendId, name, picture, avatar, kind, n, text }]  (newest first, at most 6, nothing you already congratulated)
-// kinds: streak (a milestone day streak), league (moved up a trophy), focus (2+ hours today), tasks (5+ tasks today)
+// kinds: streak (a milestone day streak), league (moved up a trophy), focus (1+ hour today), tasks (2+ tasks today),
+//        path (finished every task of a subject), week (studied on 5+ of the last 7 days)
 const STREAK_MARKS = [3, 7, 14, 30, 50, 100, 150, 200, 250, 365];
 const TIER_NAMES = ["Bronze", "Silver", "Gold", "Sapphire", "Ruby", "Emerald", "Amethyst", "Pearl", "Obsidian", "Diamond"];
 router.get("/achievements", async (req, res) => {
@@ -329,7 +331,7 @@ router.get("/achievements", async (req, res) => {
     const todayK = new Date().toISOString().slice(0, 10);
     const dayStart = new Date(todayK + "T00:00:00.000Z");
     const since90 = new Date(Date.now() - 120 * DAY_MS);
-    const [people, sessionDays, taskDays, todayMin, todayTasks, settings, done] = await Promise.all([
+    const [people, sessionDays, taskDays, todayMin, todayTasks, settings, done, subjAgg] = await Promise.all([
       Student.find({ _id: { $in: oids } }).select("name displayName picture league protectedDays").lean(),
       FocusSession.aggregate([
         { $match: { student: { $in: oids }, completedAt: { $gte: since90 } } },
@@ -349,6 +351,10 @@ router.get("/achievements", async (req, res) => {
       ]),
       StudentSettings.find({ student: { $in: oids } }).select("student prefs.avatar").lean(),
       Notification.find({ from: me, type: "congrats", createdAt: { $gte: new Date(Date.now() - 4 * DAY_MS) } }).select("body").lean(),
+      Task.aggregate([
+        { $match: { student: { $in: oids }, deletedAt: null, subject: { $type: "string", $ne: "" } } },
+        { $group: { _id: { s: "$student", sub: "$subject" }, total: { $sum: 1 }, done: { $sum: { $cond: ["$completed", 1, 0] } }, last: { $max: "$completedAt" } } },
+      ]),
     ]);
     const dayMap = new Map();
     const add = (id, day) => { if (!dayMap.has(id)) dayMap.set(id, new Set()); dayMap.get(id).add(day); };
@@ -368,9 +374,21 @@ router.get("/achievements", async (req, res) => {
       const last = p.league && p.league.last;
       if (last && last.up && Date.now() - Number(last.at) < 3 * DAY_MS) out.push({ ...base, key: `${id}:league:${last.to}`, kind: "league", n: last.to, tier: TIER_NAMES[Math.min(9, Math.max(0, last.to))], at: 3 });
       const m = minOf.get(id) || 0;
-      if (m >= 120) out.push({ ...base, key: `${id}:focus:${todayK}`, kind: "focus", n: Math.round(m / 6) / 10, at: 2 });
+      if (m >= 60) out.push({ ...base, key: `${id}:focus:${todayK}`, kind: "focus", n: Math.round(m / 6) / 10, at: 2 });
       const tk = taskOf.get(id) || 0;
-      if (tk >= 5) out.push({ ...base, key: `${id}:tasks:${todayK}`, kind: "tasks", n: tk, at: 1 });
+      if (tk >= 2) out.push({ ...base, key: `${id}:tasks:${todayK}`, kind: "tasks", n: tk, at: 1 });
+      // finished a whole subject (2+ tasks, all done, the last one in the past 2 days)
+      for (const r of subjAgg) {
+        if (String(r._id.s) !== id || r.total < 2 || r.done !== r.total || !r.last) continue;
+        if (Date.now() - new Date(r.last).getTime() > 2 * DAY_MS) continue;
+        const h = crypto.createHash("md5").update(`${r._id.sub}|${new Date(r.last).toISOString().slice(0, 10)}`).digest("hex").slice(0, 10);
+        out.push({ ...base, key: `${id}:path:${h}`, kind: "path", n: r.total, subject: String(r._id.sub).slice(0, 40), at: 3 });
+        break;
+      }
+      // studied on 5 or more of the last 7 days
+      let wk = 0;
+      for (let k = 0; k < 7; k += 1) if (ds.has(new Date(Date.now() - k * DAY_MS).toISOString().slice(0, 10))) wk += 1;
+      if (wk >= 5 && ds.has(todayK)) out.push({ ...base, key: `${id}:week:${todayK}`, kind: "week", n: wk, at: 1 });
     }
     const items = out.filter((x) => !sentKeys.has(x.key)).sort((a, b) => b.at - a.at).slice(0, 6).map(({ at, ...rest }) => rest);
     res.json({ items });
@@ -386,7 +404,7 @@ router.post("/congrats", async (req, res) => {
     const me = req.student._id;
     const friendId = String(req.body?.friendId || "");
     const key = String(req.body?.key || "").slice(0, 80);
-    if (!mongoose.isValidObjectId(friendId) || !/^[a-f0-9]{24}:(streak|league|focus|tasks):[\w-]{1,12}$/.test(key) || !key.startsWith(friendId + ":")) {
+    if (!mongoose.isValidObjectId(friendId) || !/^[a-f0-9]{24}:(streak|league|focus|tasks|path|week):[\w-]{1,12}$/.test(key) || !key.startsWith(friendId + ":")) {
       return res.status(400).json({ message: "Pick a friend to congratulate." });
     }
     const link = await Friendship.findOne({ status: "accepted", $or: [{ requester: me, recipient: friendId }, { requester: friendId, recipient: me }] }).select("_id").lean();
@@ -394,7 +412,7 @@ router.post("/congrats", async (req, res) => {
     const again = await Notification.exists({ from: me, student: friendId, type: "congrats", body: new RegExp("^" + key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\|") });
     if (again) return res.json({ ok: true, already: true });
     const kind = key.split(":")[1];
-    const line = { streak: "Congratulations on your streak!", league: "Congratulations on moving up in the league!", focus: "Congratulations on a great study day!", tasks: "Congratulations on finishing so many tasks!" }[kind];
+    const line = { streak: "Congratulations on your streak!", league: "Congratulations on moving up in the league!", focus: "Congratulations on a great study day!", tasks: "Congratulations on finishing so many tasks!", path: "Congratulations on finishing a whole subject!", week: "Congratulations on studying almost every day this week!" }[kind];
     await Notification.create({ student: friendId, type: "congrats", title: `${displayOf(req.student)} congratulated you`, body: `${key}|${line}`.slice(0, 300), from: me });
     res.json({ ok: true });
   } catch (error) {

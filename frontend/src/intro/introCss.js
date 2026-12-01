@@ -228,7 +228,7 @@ export const INTRO_CSS = `.ix{position:absolute;inset:0;overflow:hidden;backgrou
 
 /* v158: clear gap between Get started and Sign in, and a big safe tap area for Sign in */
 .ix-bot{gap:0}
-.ix-bot .ix-cta.ix-big{margin-bottom:clamp(14px,4.6cqw,26px)}
-.ix-sign{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:clamp(46px,13cqw,60px);padding:0 4cqw;margin-bottom:clamp(2px,1.6cqw,10px)}
+.ix-bot .ix-cta.ix-big{margin-bottom:clamp(6px,1.8cqw,11px)}
+.ix-sign{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:clamp(42px,11.5cqw,52px);padding:0 4cqw;margin-bottom:clamp(2px,1.6cqw,10px)}
 .ix-sign u{display:inline-flex;align-items:center;min-height:clamp(44px,12cqw,56px);padding:0 2.4cqw;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 `;

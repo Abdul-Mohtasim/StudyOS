@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Flame } from "./design/FlameIcon.jsx";
 import { flameInner, FLAME_PAL } from "./design/flameicon.js";
 import { GoogleSignIn } from "@capawesome/capacitor-google-sign-in";
+import { buildSmartState } from "./smartPlan.js";
 import { haptic, isHapticsEnabled, setHapticsEnabled } from "./haptics";
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { STUDYOS_LOGO_SVG, STUDYOS_LOGO_SRC } from "./brand";
@@ -130,7 +131,7 @@ import { App as CapApp } from "@capacitor/app";
 import { Contacts } from "@capacitor-community/contacts";
 import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
-import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission } from "./reminders";
+import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, focusLive as focusLiveNative } from "./reminders";
 import { loadProfile, reminderPrefsFor, blocksFor, loadStreakGoal, saveStreakGoal } from "./profile";
 import { learnTask } from "./brain";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -2281,7 +2282,7 @@ useEffect(() => {
     try {
       const prefs = {
         subjects: (prof.subjects || []).slice(0, 40).map((name) => ({ name: String(name).slice(0, 100), color: "" })),
-        profMode: prof.mode, profWhy: String(prof.why || "").slice(0, 100), profBest: prof.bestTime || "", profCustom: prof.customTime || "", profHorizon: prof.horizonPick || 0, profStreak: (loadStreakGoal() || {}).days || 0,
+        profMode: prof.mode, profWhy: String(prof.why || "").slice(0, 100), profBest: prof.bestTime || "", profCustom: prof.customTime || "", profHorizon: prof.horizonPick || 0, profDays: prof.studyDays || 0, profStreak: (loadStreakGoal() || {}).days || 0,
         profWant: (prof.wants || []).join(", ").slice(0, 100),
       };
       const body = { prefs };
@@ -2380,6 +2381,7 @@ useEffect(() => {
 
   // ---------- Native app: gems and friends (stored on the server) ----------
   const [accountPrefs, setAccountPrefs] = useState({});
+  const [prePick, setPrePick] = useState("");
   // A streak goal chosen on another phone is remembered here too.
   useEffect(() => {
     const n = Number(accountPrefs.profStreak) || 0;
@@ -3145,8 +3147,12 @@ useEffect(() => {
   useEffect(() => {
     if (!authToken) return;
     saveReminderPrefs(reminderPrefs);
-    syncReminders(reminderPrefs, { streak: studyStreak, studiedToday });
-  }, [authToken, reminderPrefs, studyStreak, studiedToday]);
+    let smart = null;
+    try {
+      smart = buildSmartState({ tasks, cards: flashcards?.cards || [], sessions: focusSessions, goal: dailyGoalMinutes, todayMin: todayFocusMinutes, streak: studyStreak, exams, grades: gradeTracker?.grades || [], name: getGreetingName(student) });
+    } catch { smart = null; }
+    syncReminders(reminderPrefs, { streak: studyStreak, studiedToday, smart });
+  }, [authToken, reminderPrefs, studyStreak, studiedToday, tasks, flashcards?.cards, focusSessions, dailyGoalMinutes, Math.round(todayFocusMinutes / 5), exams]);
 
   // The best streak ever reached on this phone, so streak badges stay earned after a streak ends.
   useEffect(() => {
@@ -4951,11 +4957,28 @@ async function undoDeleteTask() {
       planGoalMin: (userProfile && userProfile.goalMin) || 0,
       goalManual: (() => { try { return localStorage.getItem("studyos_goal_manual") === "1"; } catch { return false; } })(),
       last14Min: focusSessions.reduce((n, s) => { const at = new Date(s.completedAt).getTime(); return Number.isFinite(at) && Date.now() - at < 14 * 86400000 ? n + (Number(s.durationMinutes) || 0) : n; }, 0),
+      wkMask: (() => { try { const m = localStorage.getItem("studyos_wk_mask"); if (m && /^[01]{7}$/.test(m)) return m; } catch { /* ignore */ } return /^[01]{7}$/.test(String(accountPrefs.wkMask || "")) ? accountPrefs.wkMask : ""; })(),
+      weekCal: (() => {
+        const now = new Date();
+        const mon0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)).getTime();
+        const cal = [0, 0, 0, 0, 0, 0, 0];
+        const hist = [0, 0, 0, 0];
+        focusSessions.forEach((s) => {
+          const at = new Date(s.completedAt).getTime();
+          if (!Number.isFinite(at)) return;
+          const wkIdx = Math.floor((mon0 - new Date(new Date(at).getFullYear(), new Date(at).getMonth(), new Date(at).getDate()).getTime()) / (7 * 864e5));
+          const mins = Number(s.durationMinutes) || 0;
+          if (at >= mon0) { const di = Math.min(6, Math.floor((at - mon0) / 864e5)); cal[di] += mins; hist[3] += mins; }
+          else { const back = Math.ceil((mon0 - at) / (7 * 864e5)); if (back >= 1 && back <= 3) hist[3 - back] += mins; }
+          void wkIdx;
+        });
+        return { cal, hist };
+      })(),
       sessionTimes: focusSessions.map((s) => s.completedAt).filter(Boolean).sort().reverse().slice(0, 40),
       examsOn: (() => { try { const o = localStorage.getItem("studyos_exams_override"); if (o === "1") return true; if (o === "0") return false; } catch { /* ignore */ } if (accountPrefs.examsOn === true) return true; if (accountPrefs.examsOn === false) return false; return userProfile ? userProfile.examsOn !== false : (accountPrefs.profMode ? accountPrefs.profMode === "exam" : true); })(),
       grades: (gradeTracker?.grades || []).slice(0, 200).map((g) => ({ subject: g.subject, percent: g.percent, date: g.date })),
       todayMin: todayFocusMinutes,
-      profile: userProfile || (accountPrefs.profMode ? { mode: accountPrefs.profMode, examsOn: accountPrefs.profMode === "exam", why: accountPrefs.profWhy || "", goalMin: dailyGoalMinutes, subjects: [], wants: String(accountPrefs.profWant || "").split(", ").filter(Boolean), bestTime: accountPrefs.profBest || "", customTime: accountPrefs.profCustom || "", horizonDays: Number(accountPrefs.profHorizon) || 0, name: "" } : null),
+      profile: userProfile || (accountPrefs.profMode ? { mode: accountPrefs.profMode, studyDays: Number(accountPrefs.profDays) || 7, examsOn: accountPrefs.profMode === "exam", why: accountPrefs.profWhy || "", goalMin: dailyGoalMinutes, subjects: [], wants: String(accountPrefs.profWant || "").split(", ").filter(Boolean), bestTime: accountPrefs.profBest || "", customTime: accountPrefs.profCustom || "", horizonDays: Number(accountPrefs.profHorizon) || 0, name: "" } : null),
       exam: ex ? { subject: ex.subject, days: ex.countdown.days, ready, dateLabel: new Date(`${ex.date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) } : null,
       // Exam Mode Pro: every upcoming exam with its daily study target.
       // Target = the minutes of the subject's open tasks spread over the days left (today counts), rounded up to 5 min, between 20 and 180 min a day.
@@ -4988,6 +5011,7 @@ async function undoDeleteTask() {
       // Times of the latest finished focus sessions (for the Early Bird and Night Owl chests).
       sessionTimes: focusSessions.slice(0, 40).map((x) => x.completedAt).filter(Boolean),
       flashcardCount: Array.isArray(flashcards?.cards) ? flashcards.cards.length : 0,
+      cardsDue: Array.isArray(flashcards?.cards) ? flashcards.cards.filter((c) => !c.dueAt || new Date(c.dueAt).getTime() <= Date.now()).length : 0,
       gradeCount: Array.isArray(gradeTracker?.grades) ? gradeTracker.grades.length : 0,
       tasksDone: tasks.filter((t) => t.completed).length,
       hours: Math.round(totalFocusMinutes / 60),
@@ -5317,6 +5341,26 @@ async function undoDeleteTask() {
         return false;
       }
     },
+    setWeekTarget: (mask, minutes) => {
+      if (!/^[01]{7}$/.test(String(mask)) || !String(mask).includes("1")) return false;
+      try { localStorage.setItem("studyos_wk_mask", mask); } catch { /* ignore */ }
+      setAccountPrefs((cur) => ({ ...cur, wkMask: mask }));
+      if (authToken && !student?.guest) {
+        fetch(`${API_BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` }, body: JSON.stringify({ prefs: { wkMask: mask } }) }).catch(() => {});
+      }
+      if (minutes) {
+        const m = Math.round(Number(minutes));
+        if (m >= 5 && m <= 720) {
+          try { localStorage.setItem("studyos-daily-goal-minutes", String(m)); localStorage.setItem("studyos_goal_manual", "1"); } catch { /* ignore */ }
+          setDailyGoalMinutes(m); setGoalDraft(String(m));
+          if (authToken && !student?.guest) {
+            fetch(`${API_BASE_URL}/api/settings`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` }, body: JSON.stringify({ dailyGoalMinutes: m }) }).catch(() => {});
+          }
+        }
+      }
+      setReminderPrefs((cur) => ({ ...cur }));
+      return true;
+    },
     setGoal: (minutes) => {
       const m = Math.round(Number(minutes));
       if (!(m >= 5 && m <= 720)) return false;
@@ -5362,7 +5406,7 @@ async function undoDeleteTask() {
     },
     addFriend: (email) => addFriendByEmail(email),
     respond: (id, accept) => respondToFriend(id, accept),
-    open: (key) => goTab(key),
+    open: (key, sub) => { setPrePick(sub || ""); goTab(key); },
     share: async (text) => {
       try { await Share.share({ title: "StudyOS", text, dialogTitle: "Share" }); } catch { /* cancelled */ }
     },
@@ -5473,6 +5517,7 @@ async function undoDeleteTask() {
     },
     timerAlert: scheduleTimerAlert,
     timerCancel: cancelTimerAlert,
+    focusLive: (s) => focusLiveNative(s),
     toggleTheme: () => saveSettings({ theme: settingsTheme === "dark" ? "light" : "dark" }),
     setTheme: (mode) => {
       if (mode === "dark" || mode === "light") {
@@ -8247,10 +8292,10 @@ async function undoDeleteTask() {
         </footer>
       </main>
       {IS_NATIVE && activeSection === "flashcards" && (
-        <NativeFlashcards dark={settingsTheme === "dark"} fc={flashcards} notes={subjectNotes} subjects={subjects.map((x) => x.name)} onBack={goBackSection} setNotice={setNotice} />
+        <NativeFlashcards initSubject={prePick} dark={settingsTheme === "dark"} fc={flashcards} notes={subjectNotes} subjects={subjects.map((x) => x.name)} onBack={goBackSection} setNotice={setNotice} />
       )}
       {IS_NATIVE && activeSection === "grades" && (
-        <NativeGrades dark={settingsTheme === "dark"} gr={gradeTracker} subjects={subjects.map((x) => x.name)} tasks={designData ? designData.tasks.map((t) => ({ ...t, completed: t.done })) : []} onBack={goBackSection} setNotice={setNotice} />
+        <NativeGrades initSubject={prePick} dark={settingsTheme === "dark"} gr={gradeTracker} subjects={subjects.map((x) => x.name)} tasks={designData ? designData.tasks.map((t) => ({ ...t, completed: t.done })) : []} onBack={goBackSection} setNotice={setNotice} />
       )}
       {IS_NATIVE && activeSection === "subjects" && (
         <NativeNotes dark={settingsTheme === "dark"} loading={notesLoading} notes={subjectNotes} setNotes={setSubjectNotes} subjects={subjects.map((x) => x.name)} tasks={tasks} exams={exams} setExams={setExams} api={nativeApi} normalizeNote={normalizeNote} normalizeExam={normalizeExam} onBack={goBackSection} setNotice={setNotice} examsOn={designData ? designData.examsOn : true} fc={flashcards} grades={designData ? designData.grades : []} onAddSubject={designActions ? designActions.addSubject : null} />

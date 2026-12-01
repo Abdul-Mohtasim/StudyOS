@@ -79,6 +79,7 @@ export function buildProfile(raw = {}, now = new Date()) {
   const mode = why ? modeOf(why) : "exam";
   const subjects = Array.from(new Set((raw.subjects || []).map(clean).filter((s) => s && s.toLowerCase() !== "other")));
   const goalMin = Math.max(0, Math.round(Number(raw.goalMin) || 0));
+  const studyDays = Math.max(1, Math.min(7, Math.round(Number(raw.studyDays) || 7)));
   let timeKey = clean(raw.bestTime).toLowerCase();
   if (timeKey === "custom") { if (!setCustomTime(raw.customTime)) timeKey = ""; }
   const window = TIME_WINDOWS[timeKey] ? timeKey : "";
@@ -96,6 +97,7 @@ export function buildProfile(raw = {}, now = new Date()) {
     examIso: mode === "exam" && examDays !== null && examDays >= 0 ? raw.examIso : "",
     focus: mode === "general" ? clean(raw.focus) : "",
     goalMin,
+    studyDays,
     bestTime: window,
     customTime: window === "custom" ? TIME_WINDOWS.custom.time : "",
     horizonPick: Math.max(0, Math.min(365, Math.round(Number(raw.horizonDays) || 0))),
@@ -110,7 +112,7 @@ export function buildProfile(raw = {}, now = new Date()) {
 
 // ---- weekly numbers (exact: goal x 7 days, split over the subjects) ----
 export function weekPlan(p) {
-  const goal = p.goalMin || 0, total = goal * 7;
+  const goal = p.goalMin || 0, total = goal * Math.max(1, Math.min(7, p.studyDays || 7));
   const n = p.subjects?.length || 0;
   const each = n ? Math.round(total / n / 5) * 5 : 0;
   return {

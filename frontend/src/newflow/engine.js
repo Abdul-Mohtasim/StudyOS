@@ -120,10 +120,10 @@ const CALIC='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
 // Exam students are asked about their exam date. College and self-learning students get a goal question instead (no exams).
 const EXAMP={k:'chips',m:2,at:56,say:'When is your next exam?',id:'exam',opts:EXOPTS,date:1};
 const FOCUSP={k:'list',m:2,at:56,say:'What do you want to move forward?',id:'focus',opts:[['Keep up with classes','Lectures and assignments'],['Finish a course or project','Work toward a finish line'],['Learn a new skill','Build it step by step'],['Remember what I learn','Review before I forget']]};
-const NAMED={why:1,heard:1,subj:1,want:1,exam:1,focus:1,goal:1,time:1,s1:1,s2:1,week:1,gain:1,ready:1};
+const NAMED={why:1,heard:1,subj:1,want:1,exam:1,focus:1,goal:1,days:1,time:1,s1:1,s2:1,week:1,gain:1,ready:1};
 const IPG=[
 {k:'say',m:0,at:0,say:"Hi there! I'm Flame!"},
-{k:'say',m:1,at:4,say:'Just 8 quick questions before we plan your first day!'},
+{k:'say',m:1,at:4,say:'Just 9 quick questions before we plan your first day!'},
 {k:'name',m:3,at:8.5,say:'First, what should I call you?',id:'name'},
 {k:'list',m:4,at:12.5,say:'What are you studying for?',id:'why',opts:[['School exams','Class 9 to 12'],['College','Degree courses'],['Entrance exams','Competitive tests'],['Self learning','At my own pace']]},
 {k:'list',m:5,at:21.5,say:'How did you hear about StudyOS?',id:'heard',opts:[['Friends or family'],['Instagram or TikTok'],['YouTube'],['Google search'],['App store'],['School or teacher'],['Other']]},
@@ -133,6 +133,7 @@ const IPG=[
 {k:'say',m:5,at:51.5,id:'s2',say:"Let's set up your study routine!"},
 EXAMP,
 {k:'list',m:3,at:61,say:"What's your daily study goal?",id:'goal',right:1,cta:"I'M COMMITTED",opts:[['30 min / day','Casual'],['60 min / day','Regular'],['90 min / day','Serious'],['2 hours / day','Intense']]},
+{k:'list',m:2,at:63.5,say:'How many days a week will you study?',id:'days',right:1,cta:"THAT'S MY PLAN",opts:[['Every day','Daily habit'],['5 days','Weekdays'],['4 days','Balanced'],['3 days','Light'],['2 days','Minimum']]},
 {k:'say',m:1,at:66,id:'week',say:"That's 7 hours in your first week!",hl:'7 hours'},
 {k:'chips',m:5,at:68,say:'When do you study best?',id:'time',opts:['Morning','Afternoon','Evening','Night']},
 {k:'remind',m:2,at:72,say:"I'll remind you to study from your home screen!",cta:"I'M IN"},
@@ -145,10 +146,11 @@ const T=(tpl,...v)=>tr(tpl).replace(/\{(\d)\}/g,(_m,i)=>v[+i]===undefined?'':v[+
 let PROF=null;
 function gAns(id){const k=IPG.findIndex(x=>x.id===id),p=IPG[k];return k<0?[]:(U.sel[k]||[]).map(j=>j===99?(id==='time'?'Custom':undefined):Array.isArray(p.opts[j])?p.opts[j][0]:p.opts[j]).filter(v=>v!==undefined)}
 function rawNow(){
+  const dTxt=gAns('days')[0]||'';const studyDays=/every/i.test(dTxt)?7:(parseInt(dTxt,10)||7);
   const goalTxt=gAns('goal')[0]||'';let goalMin=0;if(goalTxt)goalMin=/hour/i.test(goalTxt)?(parseFloat(goalTxt)||2)*60:parseInt(goalTxt,10)||0;
   const exK=IPG.findIndex(x=>x.id==='exam');let examIso='';
   if(exK>=0){const j=(U.sel[exK]||[])[0];if(j===99)examIso=U.examDate||'';else if(j!==undefined&&j<4)examIso=isoOf(EXD[j])}
-  return {name:U.name,why:gAns('why')[0]||'',heard:gAns('heard')[0]||'',subjects:gAns('subj'),wants:gAns('want'),examIso,focus:gAns('focus')[0]||'',goalMin,bestTime:gAns('time')[0]||'',customTime:U.customTime||'',horizonDays:U.horizonDays||0,accuracy:(typeof X!=='undefined'&&X.accF)||0};
+  return {name:U.name,why:gAns('why')[0]||'',heard:gAns('heard')[0]||'',subjects:gAns('subj'),wants:gAns('want'),examIso,focus:gAns('focus')[0]||'',goalMin,studyDays,bestTime:gAns('time')[0]||'',customTime:U.customTime||'',horizonDays:U.horizonDays||0,accuracy:(typeof X!=='undefined'&&X.accF)||0};
 }
 // Every answer is saved on the phone the moment it is picked, so the app already knows the student before sign-in.
 function persist(){try{PROF=saveDraft(rawNow())}catch(e){}return PROF||{}}
@@ -178,12 +180,12 @@ function wkHtml(){
   const max=Math.max(1,...sub.map(x=>x.min)),mt=m=>fmtMinT(m,tr);
   return `<div class="v2wk">
    <div class="v2eq">
-    <div class="v2eqi"><small>${tr('Daily goal')}</small><b>${esc0(mt(pr.goalMin))}</b><em>${tr('every day')}</em></div>
-    <div class="v2eqx"><i>x</i><b>7</b><em>${tr('days')}</em></div>
+    <div class="v2eqi"><small>${tr('Daily goal')}</small><b>${esc0(mt(pr.goalMin))}</b><em>${tr((pr.studyDays||7)<7?'on study days':'every day')}</em></div>
+    <div class="v2eqx"><i>x</i><b>${pr.studyDays||7}</b><em>${tr('days')}</em></div>
     <div class="v2eqi hot"><small>${tr('First week')}</small><b>${esc0(fmtHoursT(wk.totalMin,tr))}</b><em>${esc0(T('{0} min in total',wk.totalMin))}</em></div>
    </div>
    ${sub.length?`<div class="v2sub"><h4>${tr('Your week by subject')}</h4>${sub.slice(0,5).map((x,i)=>`<div class="v2sr" style="--i:${i}"><span>${esc0(tr(x.name))}</span><div class="v2sbar"><i style="width:${Math.round(x.min/max*100)}%"></i></div><b>${esc0(mt(x.min))}</b></div>`).join('')}${sub.length>5?`<small>${esc0(T('+ {0} more subjects',sub.length-5))}</small>`:''}</div>`:''}
-   <p class="v2wn">${tr('That is a full week of study. Skip a day and the total drops, so aim for all seven.')}</p>
+   <p class="v2wn">${(pr.studyDays||7)<7?T('Your week has {0} study days and {1} rest days. You can change this any time in Weekly target.',pr.studyDays,7-pr.studyDays):tr('That is a full week of study. Skip a day and the total drops, so aim for all seven.')}</p>
   </div>`;
 }
 function readyHtml(){

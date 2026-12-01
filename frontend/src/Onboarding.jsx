@@ -13,6 +13,7 @@ export default function Onboarding({ onLogin, onRegister, onGetStarted }) {
   const hostRef = useRef(null);
   const apiRef = useRef(null);
   const backRef = useRef(null);
+  const langRef = useRef(null);
   const cb = useRef({});
   cb.current = { onLogin, onRegister, onGetStarted };
   const [page, setPage] = useState(0);
@@ -52,6 +53,27 @@ export default function Onboarding({ onLogin, onRegister, onGetStarted }) {
     };
   }, []);
 
+  // The language button sits level with the StudyOS name: its middle is placed on the middle of the logo row.
+  useEffect(() => {
+    if (page !== 0) return undefined;
+    const align = () => {
+      const btn = langRef.current;
+      const host = hostRef.current;
+      if (!btn || !host) return;
+      const brand = host.querySelector(".ix-p1 .ix-brand") || host.querySelector(".ix-brand");
+      const frame = btn.offsetParent || host.parentElement;
+      if (!brand || !frame) return;
+      const fb = frame.getBoundingClientRect();
+      const bb = brand.getBoundingClientRect();
+      if (!bb.height) return;
+      btn.style.top = `${Math.round(bb.top + bb.height / 2 - fb.top - btn.offsetHeight / 2)}px`;
+    };
+    align();
+    const timers = [60, 250, 600, 1100, 2000].map((ms) => setTimeout(align, ms));
+    window.addEventListener("resize", align);
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", align); };
+  }, [page]);
+
   // the pages hold still while the popup is open
   useEffect(() => {
     if (apiRef.current) apiRef.current.pause(langOpen);
@@ -62,7 +84,7 @@ export default function Onboarding({ onLogin, onRegister, onGetStarted }) {
       <div className="ix-frame">
         <div className="ix" ref={hostRef} />
         {page === 0 && (
-          <button type="button" className="ob-lang ix-lang" data-notr aria-haspopup="dialog" aria-expanded={langOpen} aria-label="Select language" onClick={() => setLangOpen(true)}>
+          <button type="button" ref={langRef} className="ob-lang ix-lang" data-notr aria-haspopup="dialog" aria-expanded={langOpen} aria-label="Select language" onClick={() => setLangOpen(true)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z" /></svg>
             <span>{curNative}</span>
             <svg className="ix-chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>

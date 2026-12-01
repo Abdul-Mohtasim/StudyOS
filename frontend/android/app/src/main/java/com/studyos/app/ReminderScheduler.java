@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
+import android.graphics.Bitmap;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -65,7 +66,26 @@ public final class ReminderScheduler {
         manager.createNotificationChannel(channel);
     }
 
+    public static final String ACTION_SNOOZE = "com.studyos.app.REMINDER_SNOOZE";
+    public static final String FOCUS_CHANNEL = "studyos-focus-live-v1";
+    public static final int FOCUS_ID = 9100;
+    private static final long SNOOZE_MS = 30L * 60L * 1000L;
+
+    private static Bitmap mascot(Context context, String mood, int px) {
+        try {
+            String m = (mood == null || mood.isEmpty()) ? "happy" : mood;
+            return MascotRenderer.frame(context, m, 2, 0, 1, px, 1);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     public static void show(Context context, int id, String title, String body) {
+        show(context, id, title, body, null);
+    }
+
+    /** A friendly reminder: mascot picture on the right, a coloured accent and a "Remind me later" button. */
+    public static void show(Context context, int id, String title, String body, String mood) {
         ensureChannel(context);
         Intent open = new Intent(context, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -88,6 +108,20 @@ public final class ReminderScheduler {
             .setSound(soundUri(context))      // Android 7 and older; newer versions use the channel
             .setVibrate(new long[] {0, 250, 150, 250});
 
+        Bitmap big = mascot(context, mood, 256);
+        if (big != null) builder.setLargeIcon(big);
+        if (id < 9000) {
+            Intent later = new Intent(context, ReminderReceiver.class)
+                .setAction(ACTION_SNOOZE)
+                .putExtra("id", id)
+                .putExtra("title", safeTitle)
+                .putExtra("body", safeBody)
+                .putExtra("mood", mood == null ? "" : mood);
+            PendingIntent laterIntent = PendingIntent.getBroadcast(
+                context, 700000 + id, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            builder.addAction(0, "Remind me later", laterIntent);
+        }
+
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build());
         } catch (SecurityException ignored) {
@@ -98,10 +132,15 @@ public final class ReminderScheduler {
     // ---- alarms -------------------------------------------------------------------------
 
     private static PendingIntent pending(Context context, int id, String title, String body, int flags) {
+        return pending(context, id, title, body, "", flags);
+    }
+
+    private static PendingIntent pending(Context context, int id, String title, String body, String mood, int flags) {
         Intent intent = new Intent(context, ReminderReceiver.class)
             .putExtra("id", id)
             .putExtra("title", title)
-            .putExtra("body", body);
+            .putExtra("body", body)
+            .putExtra("mood", mood == null ? "" : mood);
         return PendingIntent.getBroadcast(context, id, intent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -121,7 +160,7 @@ public final class ReminderScheduler {
         int id = item.optInt("id");
         long at = item.optLong("at");
         PendingIntent pi = pending(context, id, item.optString("title"), item.optString("body"),
-            PendingIntent.FLAG_UPDATE_CURRENT);
+            item.optString("mood"), PendingIntent.FLAG_UPDATE_CURRENT);
         try {
             if (canScheduleExact(context)) {
                 manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -206,5 +245,86 @@ public final class ReminderScheduler {
             kept.put(item);
         }
         save(context, kept);
+    }
+
+    /** "Remind me later": the same reminder again in 30 minutes. */
+    public static void snooze(Context context, int id, String title, String body, String mood) {
+        try {
+            NotificationManagerCompat.from(context).cancel(id);
+            AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (manager == null) return;
+            long at = System.currentTimeMillis() + SNOOZE_MS;
+            PendingIntent pi = pending(context, 800000 + id, title, body, mood, PendingIntent.FLAG_UPDATE_CURRENT);
+            try {
+                if (canScheduleExact(context)) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } catch (SecurityException e) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            }
+        } catch (Exception ignored) {
+            // best effort
+        }
+    }
+
+    // ---- live focus timer in the notification shade ---------------------------------------
+
+    private static void ensureFocusChannel(Context context) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager manager =
+            (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null || manager.getNotificationChannel(FOCUS_CHANNEL) != null) return;
+        NotificationChannel channel = new NotificationChannel(
+            FOCUS_CHANNEL, "Focus session", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Shows your running focus session with a live countdown");
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        channel.setShowBadge(false);
+        manager.createNotificationChannel(channel);
+    }
+
+    /** Ongoing notification with a live countdown (or "paused") while a focus session is open. */
+    public static void focusLive(Context context, boolean running, long endAt, long leftSec,
+                                 String title, String body, String mood) {
+        ensureFocusChannel(context);
+        Intent open = new Intent(context, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+            context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String t = title == null || title.isEmpty() ? "Focus session" : title;
+        String b = body == null ? "" : body;
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, FOCUS_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_studyos)
+            .setColor(0xFFFF7A2F)
+            .setContentTitle(t)
+            .setContentText(b)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(contentIntent);
+        Bitmap big = mascot(context, mood, 192);
+        if (big != null) builder.setLargeIcon(big);
+        if (running && endAt > System.currentTimeMillis()) {
+            builder.setShowWhen(true).setWhen(endAt).setUsesChronometer(true);
+            if (Build.VERSION.SDK_INT >= 24) builder.getExtras().putBoolean("android.chronometerCountDown", true);
+            builder.setTimeoutAfter(Math.max(1000L, endAt - System.currentTimeMillis() + 2000L));
+        } else {
+            long m = Math.max(0, leftSec) / 60, s = Math.max(0, leftSec) % 60;
+            builder.setShowWhen(false).setContentText((b.isEmpty() ? "" : b + "  ") + "Paused  " + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s);
+        }
+        try {
+            NotificationManagerCompat.from(context).notify(FOCUS_ID, builder.build());
+        } catch (SecurityException ignored) {
+            // notification permission not granted
+        }
+    }
+
+    public static void focusClear(Context context) {
+        try {
+            NotificationManagerCompat.from(context).cancel(FOCUS_ID);
+        } catch (Exception ignored) {
+            // nothing to clear
+        }
     }
 }

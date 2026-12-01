@@ -129,7 +129,29 @@ public class StudyNotifyPlugin extends Plugin {
             getContext(),
             2900,
             call.getString("title", "StudyOS"),
-            call.getString("body", ""));
+            call.getString("body", ""),
+            call.getString("mood", "happy"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void focusLive(PluginCall call) {
+        Double end = call.getDouble("endAt", 0.0);
+        Integer left = call.getInt("leftSec", 0);
+        ReminderScheduler.focusLive(
+            getContext(),
+            Boolean.TRUE.equals(call.getBoolean("running", false)),
+            end == null ? 0L : end.longValue(),
+            left == null ? 0L : left.longValue(),
+            call.getString("title", "Focus session"),
+            call.getString("body", ""),
+            call.getString("mood", "motivated"));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void focusClear(PluginCall call) {
+        ReminderScheduler.focusClear(getContext());
         call.resolve();
     }
 

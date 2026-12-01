@@ -152,10 +152,10 @@ function Deck({ card, shown, setShown, onGrade, left }) {
   );
 }
 
-export function NativeFlashcards({ dark, fc, notes, subjects, onBack, setNotice }) {
+export function NativeFlashcards({ dark, fc, notes, subjects, initSubject = "", onBack, setNotice }) {
   const [tab, setTab] = useState("review");
   const [shown, setShown] = useState(false);
-  const [subject, setSubject] = useState("All");
+  const [subject, setSubject] = useState(initSubject || "All");
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const [cardSubject, setCardSubject] = useState(subjects[0] || "Personal");
@@ -304,9 +304,9 @@ function Spark({ pts, w = 96, h = 34 }) {
 }
 const feel = (p) => (p >= 85 ? "Excellent" : p >= 70 ? "Good" : p >= 55 ? "Okay" : "Needs work");
 
-export function NativeGrades({ dark, gr, subjects, tasks = [], onBack, setNotice }) {
-  const [adding, setAdding] = useState(false);
-  const [subject, setSubject] = useState(subjects[0] || "");
+export function NativeGrades({ dark, gr, subjects, tasks = [], initSubject = "", onBack, setNotice }) {
+  const [adding, setAdding] = useState(!!initSubject);
+  const [subject, setSubject] = useState(initSubject || subjects[0] || "");
   const [title, setTitle] = useState("");
   const [type, setType] = useState("quiz");
   const [score, setScore] = useState("");

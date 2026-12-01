@@ -4,14 +4,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Fires when a scheduled study reminder is due. */
+/** Fires when a scheduled study reminder is due, and handles the "Remind me later" button. */
 public class ReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        ReminderScheduler.show(
-            context,
-            intent.getIntExtra("id", 1),
-            intent.getStringExtra("title"),
-            intent.getStringExtra("body"));
+        int id = intent.getIntExtra("id", 1);
+        String title = intent.getStringExtra("title");
+        String body = intent.getStringExtra("body");
+        String mood = intent.getStringExtra("mood");
+        if (ReminderScheduler.ACTION_SNOOZE.equals(intent.getAction())) {
+            ReminderScheduler.snooze(context, id, title, body, mood);
+            return;
+        }
+        ReminderScheduler.show(context, id, title, body, mood);
     }
 }
