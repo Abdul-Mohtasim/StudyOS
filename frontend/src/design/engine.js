@@ -17,7 +17,8 @@ import { STATUS, statusSvg, cleanStatus } from './status.js';
 import chestBaseMega from './assets/chest_base_mega.png';
 import { playSfx, preloadSfx, loopStart, loopStop, loopPlaying, sfxReady, sfxWake } from './sfx.js';
 import chestGreyUrl from './assets/chest_grey.png';
-import potionUrl from './assets/potion.png';
+import potionUrl from './assets/potion.png'
+import goalBirdUrl from './assets/goal_bird.png';
 import { streakSoundReady, playStreakSound, preloadStreakSound } from './streakfiresound.js';
 import { fileToReal } from './streakpose.js';
 import { playStreakClip } from './streaksound.js';
@@ -66,7 +67,7 @@ const CB=opts.actions||{};
 const stkOn=()=>(D.streak||0)>0&&D.streakToday!==false;
 /* The winged flame with sunglasses: shown instead of the normal fire exactly on the day a Streak Goal (3, 7, 14, 30, 60, 100, 180, 365 days) is reached.
    The next day (one day past the goal) the normal fire comes back. */
-const GOAL_CHR=`<svg viewBox="0 0 200 176" aria-hidden="true" focusable="false"><g><path d="M92 74C76 56 44 40 8 40l10 14-12 10 18 8-8 16 26 2-2 14c26 0 48-10 60-30z" fill="#ffd400"/><path d="M92 74C78 62 52 54 24 56" fill="none" stroke="#ffbf00" stroke-width="3" stroke-linecap="round" opacity=".7"/></g><g transform="translate(200 0) scale(-1 1)"><path d="M92 74C76 56 44 40 8 40l10 14-12 10 18 8-8 16 26 2-2 14c26 0 48-10 60-30z" fill="#ffd400"/><path d="M92 74C78 62 52 54 24 56" fill="none" stroke="#ffbf00" stroke-width="3" stroke-linecap="round" opacity=".7"/></g><path d="M86 126L100 168L114 126z" fill="#ffd400"/><path d="M100 14C109 33 135 46 135 80C135 107 120 122 100 122C80 122 65 107 65 80C65 46 91 33 100 14z" fill="#ff8200"/><path d="M100 54C112 66 124 76 124 94C124 110 114 119 100 119C86 119 76 110 76 94C76 76 88 66 100 54z" fill="#ff9a1f"/><path d="M76 66h48l-3 20c-1 6-5 9-11 9-5 0-8-3-9-8l-2-6h-0l-2 6c-1 5-4 8-9 8-6 0-10-3-11-9z" fill="#8f3300"/><path d="M82 70h14l-4 18c-1 3-3 5-6 5-4 0-6-3-5-6z" fill="#fff3d6" opacity=".92"/><path d="M96 98h8l-4 6z" fill="#a85a12"/><path d="M90 108q10 5 20 0M93 114q7 3 14 0" fill="none" stroke="#c75a00" stroke-width="3" stroke-linecap="round"/><ellipse cx="76" cy="122" rx="9" ry="12" fill="#ffb02e" transform="rotate(-18 76 122)"/><ellipse cx="124" cy="122" rx="9" ry="12" fill="#ffb02e" transform="rotate(18 124 122)"/><circle cx="26" cy="22" r="5" fill="#ffc21a"/><circle cx="176" cy="30" r="4" fill="#ffd54a"/><circle cx="172" cy="140" r="5" fill="#ffb02e"/><circle cx="30" cy="136" r="4" fill="#ffb02e"/></svg>`;
+const GOAL_CHR=`<img class="gchr-i" src="${goalBirdUrl}" alt="" draggable="false" decoding="async">`;
 const goalDone=()=>!D.guest&&stkOn()&&[3,7,14,30,60,100,180,365].includes(D.streak||0);
 const goalChr=(w,h)=>`<span class="gchr" style="display:block;flex:none;width:${w}px;height:${h||Math.round(w*.88)}px">${GOAL_CHR}</span>`;
 /* "+10 XP", or "+30 XP (x3)" while a chest XP boost is running */
@@ -141,6 +142,7 @@ const ICO={
  bolt:'',
 };
 const NAVI={
+  feed:'<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 2.500h16a3.500 3.500 0 0 1 3.500 3.500v10a3.500 3.500 0 0 1-3.500 3.500h-5.200l-3.300 4-3.300-4H5A3.500 3.500 0 0 1 1.500 16V6A3.500 3.500 0 0 1 5 2.500z" fill="#ff8fc7"/><path d="M13 15.600c-3.600-2.800-5.200-4.600-5.200-6.700 0-1.500 1.100-2.600 2.500-2.600 1 0 1.900.5 2.700 1.600.8-1.100 1.700-1.600 2.700-1.600 1.400 0 2.500 1.100 2.500 2.600 0 2.100-1.600 3.900-5.200 6.700z" fill="#fff"/></svg>',
  home:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>',
  tasks:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="currentColor"/><path d="M7.5 12.500l3 3 6-6.500" fill="none" stroke="var(--cut)" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  focus:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="9.500" y="1.500" width="5" height="3" rx="1"/><circle cx="12" cy="13.500" r="8.500"/><path d="M12 8.500v5l2.800 2" fill="none" stroke="var(--cut)" stroke-width="2.200" stroke-linecap="round"/></svg>',
@@ -167,7 +169,8 @@ const nbItems=k=>{
   return null;
 };
 // kind to draw, or '' (nothing waiting, or the student already opened that tab for it)
-const navBd=k=>{
+const navBd=k0=>{
+  const k=k0==='more'?'study':k0;
   const it=nbItems(k),seen=nbRead();
   if(!it){if(seen[k]){delete seen[k];nbWrite(seen)}return ''}   // nothing waiting any more: forget, so the next one shows again
   const s=seen[k]||[];
@@ -176,7 +179,7 @@ const navBd=k=>{
 const nbMark=k=>{const it=nbItems(k);if(!it)return;const seen=nbRead();seen[k]=it.ids.slice(0,300);nbWrite(seen)};
 const nbHtml=k=>{const b=navBd(k);return b?`<s class="nb ${b}" aria-hidden="true">${b==='arrow'?NB_ARROW:''}</s>`:''};
 DZ.paintBadges=()=>{try{if(!R||!R.querySelectorAll)return;const cur=SCREENS[CUR]&&NB_PAGE[SCREENS[CUR].t];if(cur)nbMark(cur);R.querySelectorAll('.nav .nv[data-k]').forEach(n=>{const k=n.dataset.k,old=n.querySelector('.nb'),want=navBd(k);if(!want){if(old)old.remove();return}if(old&&old.classList.contains(want))return;if(old)old.remove();n.insertAdjacentHTML('beforeend',nbHtml(k))})}catch(_){}};
-const nav=a=>`<div class="nav"><i class="lamp" aria-hidden="true"></i>${[['home','Home'],['tasks','Tasks'],['focus','Focus'],['study','Study'],['league','League'],['more','More']].map(([k,l])=>`<div class="nv${k===a||(k==='more'&&a==='profile')?' on':''}" data-k="${k}"${k==='more'?' role="button" aria-haspopup="menu" aria-label="More: Shop and Profile"':''}>${k==='league'?`<img class="nvi" src="${NAV_LEAGUE}" alt="" draggable="false" decoding="async">`:NAVI[k]}${l}${nbHtml(k)}</div>`).join('')}</div>`;
+const nav=a=>`<div class="nav"><i class="lamp" aria-hidden="true"></i>${[['home','Home'],['tasks','Tasks'],['focus','Focus'],['feed','Feed'],['league','League'],['more','More']].map(([k,l])=>`<div class="nv${k===a||(k==='more'&&(a==='profile'||a==='study'))?' on':''}" data-k="${k}"${k==='more'?' role="button" aria-haspopup="menu" aria-label="More: Shop and Profile"':''}>${k==='league'?`<img class="nvi" src="${NAV_LEAGUE}" alt="" draggable="false" decoding="async">`:NAVI[k]}${l}${nbHtml(k)}</div>`).join('')}</div>`;
 const AVH=()=>avatarSvg(hasAv()?avDecode(D.avatar):Object.assign(avDecode(''),{chr:ZIP_CHR}),{view:'head',bg:true,style:'width:100%;height:100%;display:block'});
 const tb=()=>`<div class="tb"><div class="tbp" data-pfgo role="button" aria-label="Open my profile">${AVH()}</div><div data-stkopen role="button" aria-label="Open my streak" style="display:flex;align-items:center;gap:7px;cursor:pointer">${goalDone()?goalChr(32):FLM(stkOn()?'currentColor':'#5a666f','var(--pg)',24,28)}<span${stkOn()?' style="color:#ff4b5c"':''}>${D.streak||0}</span></div><div data-shopgo role="button" aria-label="Open the Gem Shop" style="display:flex;align-items:center;gap:7px;cursor:pointer"><div style="width:22px;height:22px">${CUBE}</div><span>${(D.gems||0).toLocaleString()}</span></div><div class="sp"></div>${ICO.search}</div>`;
 const ring=(sz,sw,pct,col,tr)=>{const r=(sz-sw)/2,c=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${tr}" stroke-width="${sw}"/><circle class="rp" data-c="${c}" data-p="${pct}" cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c} ${c}" stroke-dashoffset="${c*(1-pct)}"/></svg>`};
@@ -722,7 +725,7 @@ const homeClick=(e)=>{
   const cc=e.target.closest('[data-coach]');
   if(cc){hap('light');const id=cc.dataset.coach;if(e.target.closest('[data-cx]')){try{recordCoach(id,'dismiss')}catch(x){}CDIS[id]=1;go('Home');return}try{recordCoach(id,'tap')}catch(x){}coachGo(cc.dataset.cgo);return}
   if(e.target.closest('.fab')){hap('light');go('Quick add');return}
-  if(e.target.closest('[data-gfhome]')){hap('light');go('Friends');return}
+  if(e.target.closest('[data-gfhome]')){hap('light');go('Feed');return}
   if(e.target.closest('[data-seeall]')){hap('light');go('Tasks');return}
 };
 SCREENS[IDX('Home')].html=()=>wrapD(homeInnerReal());
@@ -2917,6 +2920,7 @@ ${q?`<svg x="90" y="90" width="460" height="460" viewBox="${q.vb}">${q.body}</sv
 let MOREON=false,MOREPREV=null,MOREADDED=false;
 const MORE_ICONS={
   shop:'',
+  study:'<svg viewBox="0 0 24 24"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500z" fill="#a98fa0"/><path d="M4 20.500A2.500 2.500 0 0 0 6.500 23H20v-3H6.500A2.500 2.500 0 0 0 4 20.500z" fill="#a98fa0" opacity=".6"/><path d="M9 8h7M9 11.500h5" stroke="#1b1e25" stroke-width="1.700" stroke-linecap="round"/></svg>',
   profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="4.500" fill="#a98fa0"/><path d="M3.500 21c0-4.500 3.800-7 8.500-7s8.500 2.500 8.500 7z" fill="#a98fa0"/></svg>'
 };
 function openMore(still){
@@ -2924,7 +2928,7 @@ function openMore(still){
   if(!nv)return false;
   R.querySelectorAll('.more-menu.out,.more-sc.out').forEach(x=>x.remove());
   if(R.querySelector('.more-menu'))return false;
-  R.insertAdjacentHTML('beforeend',`<div class="more-sc${still?' still':''}" data-moresc></div><div class="more-menu${still?' still':''}" role="menu" aria-label="More"><button type="button" class="more-row" role="menuitem" data-more="shop"><span class="mi">${DZ.gemSvg||MORE_ICONS.shop}</span>Shop</button><button type="button" class="more-row" role="menuitem" data-more="profile"><span class="mi">${MORE_ICONS.profile}</span>Profile</button></div>`);
+  R.insertAdjacentHTML('beforeend',`<div class="more-sc${still?' still':''}" data-moresc></div><div class="more-menu${still?' still':''}" role="menu" aria-label="More"><button type="button" class="more-row" role="menuitem" data-more="shop"><span class="mi">${DZ.gemSvg||MORE_ICONS.shop}</span>Shop</button><button type="button" class="more-row" role="menuitem" data-more="study"><span class="mi">${MORE_ICONS.study}</span>Study</button><button type="button" class="more-row" role="menuitem" data-more="profile"><span class="mi">${MORE_ICONS.profile}</span>Profile</button></div>`);
   if(!MOREON){const cur=R.querySelector('.nv.on');MOREADDED=!nv.classList.contains('on');MOREPREV=cur&&cur!==nv?cur:null}
   MOREON=true;
   if(MOREPREV)MOREPREV.classList.remove('on');
@@ -2953,6 +2957,7 @@ host.addEventListener('click',e=>{
     const which=mi.dataset.more,from=SCREENS[CUR]&&SCREENS[CUR].t;
     closeMore(true);
     if(which==='shop'){if(DZ.openShop)DZ.openShop(from||'Home')}
+    else if(which==='study'){if(opts.onTab)opts.onTab('study');if(from!=='Study')go('Study')}
     else{if(opts.onTab)opts.onTab('profile');if(from!=='Profile')go('Profile')}
     return;
   }
@@ -2961,11 +2966,12 @@ host.addEventListener('click',e=>{
   const k=n.dataset.k;hap('tick');
   if(k==='more'){e.stopPropagation();if(MOREON)closeMore();else openMore();return}
   if(k==='league'){if(MOREON)closeMore(true);if(SCREENS[CUR]&&SCREENS[CUR].t!=='League'&&!(DZ.slideTo&&DZ.slideTo('League')))go('League');return}
+  if(k==='feed'){if(MOREON)closeMore(true);if(SCREENS[CUR]&&SCREENS[CUR].t!=='Feed'&&!(DZ.slideTo&&DZ.slideTo('Feed')))go('Feed');return}
   if(MOREON)closeMore(true);
-  const tabName={home:'Home',tasks:'Tasks',focus:'Focus',study:'Study'}[k];
+  const tabName={home:'Home',tasks:'Tasks',focus:'Focus'}[k];
   if(tabName&&DZ.slideTo&&DZ.slideTo(tabName))return;
   if(opts.onTab)opts.onTab(k);
-  const m={home:'Home',tasks:'Tasks',focus:'Focus',study:'Study'}[k];
+  const m={home:'Home',tasks:'Tasks',focus:'Focus'}[k];
   if(m&&SCREENS[CUR].t!==m)go(m);
 },true);
 /* ---- Friend profile: a friend's real study numbers, opened from Profile or Friends ---- */
@@ -3276,7 +3282,7 @@ const TUNE={
   rubber:.26        // how far the page stretches past the first or last page (share of the finger's movement)
 };
 (function(){
-  const ORDER=['Home','Tasks','Focus','Study','League'],KEYOF={Home:'home',Tasks:'tasks',Focus:'focus',Study:'study',League:'league'};
+  const ORDER=['Home','Tasks','Focus','Feed','League'],KEYOF={Home:'home',Tasks:'tasks',Focus:'focus',Feed:'feed',League:'league'};
   const PAIR=['Streak','Streak friends'];
   let g=null,ACT=null;
   const PRE={R:null,els:{},gen:-1};   // finished copies of the neighbouring pages, made while the phone is idle
@@ -3396,7 +3402,7 @@ const TUNE={
           if(gg.lamp&&gg.l1)LAMPX=gg.l1.x;
           tidy(gg);
           hap('tick');
-          if(opts.onTab&&k&&name!=='League')opts.onTab(k);
+          if(opts.onTab&&k&&name!=='League'&&name!=='Feed')opts.onTab(k);
           go(name,true);
         }else tidy(gg);
       }else{
@@ -3521,7 +3527,7 @@ function navOnly(active){
 
 // The lit pill ("lamp") behind the active tab. It glides from the old tab to the new one in the same
 // moment the page changes, so the two always agree. Colour comes from the theme (--mv) with a soft glow.
-const TABT=new Set(['Home','Tasks','Focus','Study','Profile','League']);
+const TABT=new Set(['Home','Tasks','Focus','Feed','Study','Profile','League']);
 function placeLamp(glide,again){
   const nav=R&&R.querySelector?R.querySelector('.nav'):null,lamp=nav&&nav.querySelector('.lamp'),on=nav&&nav.querySelector('.nv.on');
   if(!lamp||!on){LAMPX=null;return}
@@ -3569,7 +3575,7 @@ function go0(i,soft){
   if(SCREENS[i]&&SCREENS[i].t!=='Learning path')loopStop(60);
   RUN++;timers.forEach(clearTimeout);timers.length=0;
   const keepMore=!!soft&&MOREON;MOREON=false;MOREPREV=null;MOREADDED=false;
-  const prevT=CUR>=0&&SCREENS[CUR]?SCREENS[CUR].t:'';histNote(prevT,SCREENS[i].t);TABSW=!soft&&prevT!==SCREENS[i].t&&TABT.has(prevT)&&TABT.has(SCREENS[i].t);
+  const prevT=CUR>=0&&SCREENS[CUR]?SCREENS[CUR].t:'';histNote(prevT,SCREENS[i].t);if(SCREENS[i].t==='Friends'&&prevT!=='Feed'&&prevT!=='Friends'&&prevT!=='Friend profile'&&prevT!=='Friend share')DZ.frFrom='';TABSW=!soft&&prevT!==SCREENS[i].t&&TABT.has(prevT)&&TABT.has(SCREENS[i].t);
   let ksc=0,kst='';if(soft&&R&&R.querySelector){const q0=R.querySelector('[data-keepsc]');if(q0){ksc=q0.scrollTop;kst=SCREENS[CUR]?SCREENS[CUR].t:''}}
   CUR=i;{const nk=NB_PAGE[SCREENS[i].t];if(nk)nbMark(nk)}const H0=ltFix(qhFix(SCREENS[i].html()));stage.innerHTML=H0;LASTH=H0;LASTI=i;R=stage.firstElementChild;
   if(ksc&&SCREENS[i].t===kst){const q1=R.querySelector('[data-keepsc]');if(q1)q1.scrollTop=ksc}
@@ -4056,7 +4062,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const I=gfInfo();if(!I)return '';
     const B=gfBtn(I),gift=(DZ.SI&&DZ.SI.gift)||'';
     const inc=I.incoming.length?`<div class="gf-inc" role="status"><span>${BADGE.bell}</span>${esc(T2x(I.incoming.length===1?'{0} friend invited you':'{0} friends invited you',I.incoming.length))}</div>`:'';
-    return `<section class="gf" data-gf><div class="gf-bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    return `<section class="gf" data-gf>
 <h2 class="gf-t">${esc(tr('Send gems to your friends'))}</h2>${inc}
 <div class="gf-row" data-gfrow>${I.mem.slice(0,12).map((m,i)=>gfMember(m,i)).join('')}</div>
 <div class="gf-popw" data-gfpop>${gfPopHtml()}</div>
@@ -4064,7 +4070,8 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
 <small class="gf-n" data-gfnote>${esc(B.note)}</small></section>`;
   };
   const gfRepaint=()=>{
-    const old=$('[data-gf]',R);if(!old||GF.busy)return;
+    const old=$('[data-gf]',R);if(GF.busy)return;
+    if(!old){const h0=gfHtml(),lst=h0&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed'&&R?$('[data-fdlist]',R):null;if(lst)lst.insertAdjacentHTML('beforebegin',h0);return}
     const h=gfHtml();if(!h){old.remove();return}
     const t=document.createElement('div');t.innerHTML=h;const n=t.firstElementChild;n.classList.add('re');
     const sc=old.closest('.fx-pg'),y=sc?sc.scrollTop:0;
@@ -4077,7 +4084,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     if(r&&r.ok&&r.data&&Array.isArray(r.data.members)){
       GF.data=r.data;GF.at=Date.now();gfSave();DZ.preGen=(DZ.preGen||0)+1;
       const t=SCREENS[CUR]&&SCREENS[CUR].t;
-      if(t==='Friends')gfRepaint();else if(t==='Home')refresh();
+      if(t==='Feed')gfRepaint();else if(t==='Home')refresh();
     }
   };
   DZ.gfLoad=gfLoad;
@@ -4091,7 +4098,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   const gfCount=()=>{
     clearInterval(GF.tm);
     GF.tm=setInterval(()=>{
-      if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Friends'){clearInterval(GF.tm);return}
+      if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Feed'){clearInterval(GF.tm);return}
       if(GF.busy)return;
       const b=$('[data-gfsend]',R),l=$('[data-gflab]',R);if(!b||!l)return;
       const w=gfWait();
@@ -4155,13 +4162,13 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const r=await reqP;
     const t0=Date.now();while(landed<n&&Date.now()-t0<3500)await new Promise(res=>setTimeout(res,50));
     layer.remove();GF.busy=false;DZ.dragging=false;
-    const onFr=R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Friends';
+    const onFr=R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed';
     if(r&&r.ok){
       if(r.data&&Array.isArray(r.data.members)){GF.data=r.data;GF.at=Date.now();gfSave()}
       else if(GF.data){GF.data.nextAt=Date.now()+864e5;gfSave()}
       hap('success');try{CUE.cheer()}catch(_){}
       toast(T2x((r.data&&r.data.sent||n)===1?'{0} gift sent!':'{0} gifts sent!',(r.data&&r.data.sent)||n));
-      setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Friends')gfRepaint()},450);
+      setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Feed')gfRepaint()},450);
     }else{
       // it did not go through: the gems that flew were only a picture, nothing was taken
       hap('buzz');
@@ -4212,7 +4219,6 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const req=inc.map(u=>`<div class="fx-req" data-req="${esc(u.id)}">${face({n:u.name||'?',id:u.id,pic:u.picture||''})}<span class="fx-nm"><b>${esc(u.name||'Someone')}</b><small>Wants to follow you</small></span><span class="fx-rb"><button type="button" class="fx-ok" data-acc aria-label="Accept">Accept</button><button type="button" class="fx-no" data-dec aria-label="Decline">${XX}</button></span></div>`).join('');
     return `<div class="scr n nd fx3"><div class="fx-pg">
 <div class="fx-hd"><button type="button" class="fx-ib" data-frback aria-label="Back">${BK}</button><h1>Friends</h1><button type="button" class="fx-ib${FADD?' on':''}" data-fradd aria-label="${FADD?'Close':'Add a friend'}">${FADD?XX:PL}</button></div>
-${gfHtml()}
 <div class="fx-sum"><div><b>${fr.length}</b><small>${fr.length===1?'Friend':'Friends'}</small></div><div><b>#${rank}</b><small>Your rank</small></div><div><b>${(D.gems||0).toLocaleString()}</b><small>Your gems</small></div></div>
 ${FADD?`<div class="fx-add"><label for="fxmail">Add a friend by email</label><div class="fx-addr"><input id="fxmail" class="dz-in" data-femail type="email" inputmode="email" autocomplete="off" placeholder="friend@email.com"><button type="button" data-send>Send</button></div>${FMSG?`<p role="status">${esc(FMSG)}</p>`:''}</div>`:''}
 ${req?`<div class="fx-sec">Requests <span>${inc.length}</span></div>${req}`:''}
@@ -4222,13 +4228,11 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   };
   const frPlay=()=>{
     enter();hap('light');
-    gfCacheLoad();gfLoad(true);gfCount();
     if(!SOFT){$$('.fx-pd',R).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(26px) scale(.9)'},{opacity:1,transform:'none'}],{duration:460,delay:120+i*90,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'backwards'}));
       $$('.fx-pd .fx-st',R).forEach((el,i)=>el.animate([{transform:'scaleY(0)'},{transform:'none'}],{duration:520,delay:260+i*90,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'}));
       $$('.fx-row,.fx-req',R).forEach((el,i)=>el.animate([{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],{duration:360,delay:200+i*45,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'}))}
     R.onclick=async e=>{
-      if(await gfClick(e))return;
-      if(e.target.closest('[data-frback]')){hap('light');go('Profile');return}
+      if(e.target.closest('[data-frback]')){hap('light');go(DZ.frFrom==='Feed'?'Feed':'Profile');return}
       if(e.target.closest('[data-fradd]')){hap('light');FADD=!FADD;FMSG='';go('Friends');if(FADD){const i=$('[data-femail]',R);if(i)setTimeout(()=>i.focus(),60)}return}
       const rq=e.target.closest('[data-req]');
       if(rq&&e.target.closest('[data-acc]')){hap('success');rq.classList.add('done');if(CB.respond)CB.respond(rq.dataset.req,true);return}
@@ -4240,6 +4244,243 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     };
     const inp=$('[data-femail]',R);if(inp)inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const b=$('[data-send]',R);if(b)b.click()}});
   };
+
+  /* ==== v171 Feed: what you and your friends studied lately, a heart on every card, friend suggestions, the gift circle on top ==== */
+  const FD={items:null,at:0,loading:false,err:'',user:null,anim:0,dirty:false,sug:null,sugAt:0,sugBusy:false,sent:{}};
+  const FDK=()=>'studyos.feed.v1:'+(D.email||'me');
+  const fdCacheLoad=()=>{const u=D.email||'me';if(FD.user===u)return;FD.user=u;FD.items=null;FD.at=0;try{const j=JSON.parse(localStorage.getItem(FDK())||'null');if(j&&Array.isArray(j.items)){FD.items=j.items;FD.at=+j.at||0}}catch(_){}};
+  const fdSave=()=>{try{localStorage.setItem(FDK(),JSON.stringify({at:FD.at,items:(FD.items||[]).slice(0,40).map(x=>({key:x.key,owner:x.owner,kind:x.kind,n:x.n,at:x.at,likes:x.likes,liked:x.liked,likers:x.likers}))}))}catch(_){}};
+  const HRT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.700C5.600 15.700 2.700 12.500 2.700 8.700c0-2.700 2-4.700 4.500-4.700 1.800 0 3.400.9 4.800 2.800 1.400-1.900 3-2.800 4.800-2.800 2.500 0 4.500 2 4.500 4.700 0 3.800-2.900 7-9.300 12z"/></svg>';
+  const PPL2='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.400"/><path d="M2.500 20c.6-3.600 3.200-5.400 6.500-5.400s5.900 1.800 6.500 5.400M16 4.800a3.200 3.200 0 0 1 0 6.200M18.500 14.800c1.800.7 2.800 2.300 3 5.200"/></svg>';
+  const FDART={
+    focus:'<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="fdg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#3a7bff"/></linearGradient></defs><rect x="40" y="6" width="16" height="9" rx="3" fill="#2f5fd0"/><rect x="70" y="16" width="11" height="7" rx="3" fill="#2f5fd0" transform="rotate(40 75 19)"/><circle cx="48" cy="54" r="36" fill="url(#fdg1)"/><circle cx="48" cy="54" r="28" fill="#fff"/><path d="M48 54V35" stroke="#2f5fd0" stroke-width="5" stroke-linecap="round"/><path d="M48 54l13 8" stroke="#ff9f1c" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="54" r="4.500" fill="#2f5fd0"/><path d="M48 29v3M48 76v3M22 54h3M71 54h3" stroke="#9ab8ff" stroke-width="3" stroke-linecap="round"/></svg>',
+    tasks:'<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="16" y="12" width="64" height="78" rx="10" fill="#ffb020"/><rect x="24" y="24" width="48" height="58" rx="6" fill="#fff4dc"/><rect x="34" y="6" width="28" height="16" rx="6" fill="#e08a00"/><path d="M33 46l8 8 15-17" fill="none" stroke="#35c46b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 68h30" stroke="#e8c98a" stroke-width="5" stroke-linecap="round"/></svg>'
+  };
+  const fdArt=it=>it.kind==='goal'?goalChr(112,96):it.kind==='streak'?flameIconHtml(84,'red'):(FDART[it.kind]||'');
+  const fdAgo=ms=>{const m=Math.max(1,Math.round((Date.now()-ms)/6e4));if(m<60)return T2x(m===1?'{0} min':'{0} mins',m);const h=Math.round(m/60);if(h<24)return T2x(h===1?'{0} hour':'{0} hours',h);const d=Math.round(h/24);return T2x(d===1?'{0} day':'{0} days',d)};
+  const fdMin=n=>{n=Math.round(n);if(n<60)return T2x(n===1?'{0} minute':'{0} minutes',n);const h=Math.floor(n/60),m=n%60;return m?T2x('{0}h {1}m',h,m):T2x(h===1?'{0} hour':'{0} hours',h)};
+  const fdText=it=>{if(it.kind==='focus')return T2x('Studied for {0}!',fdMin(it.n));if(it.kind==='tasks')return it.n===1?tr('Finished a task!'):T2x('Finished {0} tasks!',it.n);if(it.kind==='goal')return T2x('Completed a {0} day streak!',it.n);return T2x('Reached a {0} day streak!',it.n)};
+  const fdFace=p=>p&&p.me?DZ.pfFace('me',D.avatar,D.picture):DZ.pfFace(p?p.id:'',p?p.avatar:'',p?p.picture:'');
+  const fdBtn=it=>`<button type="button" class="fd-lk${it.liked?' on':''}" data-fdlk aria-pressed="${it.liked?'true':'false'}" aria-label="${esc(tr('Like'))}"><span class="fd-h">${HRT}</span><span class="fd-n">${it.likes>0?`<b>${it.likes}</b>`:''}</span></button>`;
+  const fdBy=it=>{
+    if(!(it.likes>0))return `<span class="fd-nl">${esc(tr('Be the first to like this'))}</span>`;
+    const L=(it.likers||[]).slice(0,3);
+    const faces=L.map((p,j)=>`<span class="fd-lf" style="--j:${j}">${fdFace(p)}</span>`).join('');
+    const other=L.find(p=>!p.me),by=esc(tr('Liked by'));
+    let t;
+    if(it.liked)t=it.likes>1?`${by} <b>${esc(tr('you'))}</b> ${esc(tr('and others'))}`:`${by} <b>${esc(tr('you'))}</b>`;
+    else if(other)t=it.likes>1?`${by} <b>${esc(String(other.name||'').split(' ')[0])}</b> ${esc(tr('and others'))}`:`${by} <b>${esc(String(other.name||'').split(' ')[0])}</b>`;
+    else t=`${by} <b>${it.likes}</b>`;
+    return `<span class="fd-lfs">${faces}</span><span class="fd-lt">${t}</span>`;
+  };
+  const fdCard=(it,i)=>{
+    const o=it.owner||{},me=!!o.me,open=me?'':` data-fdof="${esc(o.id)}" role="button"`;
+    return `<article class="fd-c" data-fdc="${esc(it.key)}" style="--k:${Math.min(i,8)}"><div class="fd-top"><span class="fd-av"${open}>${fdFace(o)}</span><div class="fd-who"${open}><b>${esc(me?tr('You'):(o.name||tr('Friend')))}</b><small>${esc(fdAgo(it.at))}</small></div><span class="fd-art fd-k-${esc(it.kind)}">${fdArt(it)}</span></div><p class="fd-tx">${esc(fdText(it))}</p>${fdBtn(it)}<div class="fd-by" data-fdby>${fdBy(it)}</div></article>`;
+  };
+  const SGK='studyos.psg.v1',SHK='studyos.psg.hide.v1';
+  const fdHide=()=>{let m={};try{m=JSON.parse(localStorage.getItem(SHK)||'{}')||{}}catch(_){m={}}return m};
+  const fdSugList=()=>{
+    if(D.guest)return [];
+    if(!FD.sug){try{const j=JSON.parse(localStorage.getItem(SGK)||'null');if(j&&j.u===(D.email||'me')&&Array.isArray(j.list)){FD.sug=j.list;FD.sugAt=+j.t||0}}catch(_){}}
+    const h=fdHide(),fr=new Set((D.friends||[]).map(f=>String(f.id)));
+    return (FD.sug||[]).filter(p=>p&&p.id&&!h[p.id]&&!fr.has(String(p.id))&&p.relation!=='friends').slice(0,10);
+  };
+  const fdSugHtml=()=>{
+    const L=fdSugList();if(!L.length)return '';
+    return `<section class="fd-sg" data-fdsg><div class="fd-sh">${esc(tr('Friend suggestions'))}</div><div class="ff-scroll fd-sc">${L.map((p,i)=>{
+      const on=!!FD.sent[p.id]||p.relation==='sent';
+      const via=p.via?T2x('Followed by {0}',String(p.via).split(' ')[0]):(p.mutualCount?T2x('{0} friends in common',p.mutualCount):tr('You may know each other'));
+      return `<div class="ff-card" style="--k:${i}" data-fdsid="${esc(p.id)}"><button type="button" class="ff-x" data-fdsx="${esc(p.id)}" aria-label="${esc(tr('Hide this suggestion'))}">${XX}</button><span class="ff-av" style="--c:${DZ.fxCol?DZ.fxCol(p.name||'?'):'#c9b8c3'}">${DZ.pfFace(p.id,p.avatar,p.picture)}</span><b>${esc(p.name||'')}</b><small>${esc(via)}</small><button type="button" class="ff-fol${on?' on':''}" data-fdsf="${esc(p.id)}"${on?' disabled':''}>${esc(tr(on?'FOLLOWING':'FOLLOW'))}</button></div>`}).join('')}</div></section>`;
+  };
+  const fdListHtml=()=>{
+    fdCacheLoad();
+    const L=FD.items||[];
+    if(!L.length){
+      if(FD.loading||(!FD.err&&!FD.at))return `<div class="fd-skl" aria-hidden="true">${[0,1,2].map(i=>`<div class="fd-sk" style="--k:${i}"><i class="a"></i><i class="b"></i><i class="c"></i></div>`).join('')}</div>`;
+      if(FD.err)return `<div class="fd-em"><b>${esc(FD.err)}</b><button type="button" class="fd-bt" data-fdretry>${esc(tr('TRY AGAIN'))}</button></div>${fdSugHtml()}`;
+      return `<div class="fd-em"><div class="fd-ei">${DZ.pfFace('me',D.avatar,D.picture)}</div><b>${esc(tr('Nothing here yet'))}</b><p>${esc(tr('Study a little, finish a task or add a friend. Cards from you and your friends show up here.'))}</p><button type="button" class="fd-bt" data-invite>${esc(tr('Invite a friend'))}</button></div>${fdSugHtml()}`;
+    }
+    return L.map((it,i)=>fdCard(it,i)+(i===0?fdSugHtml():'')).join('')+(L.length<1?'':'');
+  };
+  const fdHtml=()=>{
+    fdCacheLoad();gfCacheLoad();
+    return wrapD(`<div class="pg pgs fd" data-fdsc><div class="fd-hd"><h1>${esc(tr('Feed'))}</h1><div class="fd-hb"><button type="button" class="fd-ib" data-fdfr aria-label="${esc(tr('Friends and leaderboard'))}">${PPL2}</button><button type="button" class="fd-ib" data-fdadd aria-label="${esc(tr('Add a friend'))}">${PL}</button></div></div>${gfHtml()}<div class="fd-list" data-fdlist>${fdListHtml()}</div><div class="fd-pad"></div></div>${nav('feed')}`);
+  };
+  const fdRepaint=()=>{
+    const box=R&&R.isConnected?$('[data-fdlist]',R):null;
+    if(!box||!SCREENS[CUR]||SCREENS[CUR].t!=='Feed')return;
+    if(FD.anim>0){FD.dirty=true;return}
+    FD.dirty=false;
+    const sc=$('[data-fdsc]',R),y=sc?sc.scrollTop:0;
+    box.innerHTML=fdListHtml();box.classList.add('re');
+    if(sc)sc.scrollTop=y;
+  };
+  const fdLoad=async force=>{
+    if(D.guest||!CB.feedLoad||FD.loading)return;
+    fdCacheLoad();
+    if(!force&&FD.items&&Date.now()-FD.at<25000)return;
+    FD.loading=true;let r=null;try{r=await CB.feedLoad()}catch(_){r=null}FD.loading=false;
+    if(r&&r.ok&&r.data&&Array.isArray(r.data.items)){
+      const mine=new Map((FD.items||[]).filter(x=>x._busy||x._dirty).map(x=>[x.key,x]));
+      FD.items=r.data.items.map(x=>mine.get(x.key)||x);FD.at=Date.now();FD.err='';fdSave();
+    }else if(!(FD.items&&FD.items.length))FD.err=(r&&r.message)||tr('Could not load your feed.');
+    fdRepaint();
+  };
+  const fdSugLoad=async()=>{
+    if(D.guest||!CB.friendSuggestions||FD.sugBusy)return;
+    fdSugList();
+    if(FD.sug&&FD.sugAt&&Date.now()-FD.sugAt<6*3600e3)return;
+    FD.sugBusy=true;let r=null;try{r=await CB.friendSuggestions()}catch(_){r=null}FD.sugBusy=false;
+    if(r&&r.ok){FD.sug=r.suggestions||[];FD.sugAt=Date.now();try{localStorage.setItem(SGK,JSON.stringify({u:D.email||'me',t:FD.sugAt,list:FD.sug.slice(0,30)}))}catch(_){}fdRepaint()}
+  };
+  const fdFind=key=>(FD.items||[]).find(x=>x.key===key);
+  const fdCardEl=key=>{if(!R)return null;const l=$$('[data-fdc]',R);for(let i=0;i<l.length;i++)if(l[i].dataset.fdc===key)return l[i];return null};
+  // the number under the heart: the old one slides out, the new one slides in
+  const fdRoll=(btn,n,dir)=>{
+    const w=$('.fd-n',btn);if(!w)return;
+    while(w.children.length>1)w.firstElementChild.remove();
+    const old=w.firstElementChild;
+    if(SOFT||!w.animate){w.innerHTML=n>0?`<b>${n}</b>`:'';return}
+    if(!(n>0)){if(old){const a=old.animate([{transform:'none',opacity:1},{transform:`translateY(${dir>0?-12:12}px) scale(.6)`,opacity:0}],{duration:170,easing:'ease-in',fill:'forwards'});a.onfinish=()=>{if(old.parentNode)old.remove()}}return}
+    const nb=document.createElement('b');nb.textContent=String(n);
+    if(!old){w.appendChild(nb);nb.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.3)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.3,1.2)'});return}
+    old.style.position='absolute';old.style.left='0';old.style.top='0';
+    w.appendChild(nb);
+    old.animate([{transform:'none',opacity:1},{transform:`translateY(${dir>0?-16:16}px)`,opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'}).onfinish=()=>{if(old.parentNode)old.remove()};
+    nb.animate([{transform:`translateY(${dir>0?18:-18}px) scale(.8)`,opacity:0},{transform:'translateY(0) scale(1.18)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.9,.3,1.2)'});
+  };
+  const fdPart=(layer,x,y,html,cls)=>{const p=document.createElement('i');p.className=cls;p.innerHTML=html||'';p.style.left=x+'px';p.style.top=y+'px';layer.appendChild(p);return p};
+  // the heart pop: ring, little hearts and sparkles flying out, one big heart floating up, the picture hops
+  const fdBurst=(card,btn,on)=>{
+    const reduce=SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+    hap(on?'cta':'light');
+    try{if(on){CUE.pop();setTimeout(()=>{try{CUE.ping()}catch(_){}},110)}else CUE.tap()}catch(_){}
+    if(on)setTimeout(()=>hap('success'),160);
+    const h=$('.fd-h',btn);
+    btn.classList.remove('pulse');
+    if(on){void btn.offsetWidth;btn.classList.add('pulse');setTimeout(()=>btn.classList.remove('pulse'),800)}
+    if(h&&h.animate)h.animate(on
+      ?[{transform:'scale(1) rotate(0)'},{transform:'scale(.55) rotate(-12deg)',offset:.18},{transform:'scale(1.6) rotate(9deg)',offset:.5},{transform:'scale(.9) rotate(-4deg)',offset:.74},{transform:'scale(1.12)',offset:.88},{transform:'scale(1) rotate(0)'}]
+      :[{transform:'scale(1)'},{transform:'scale(.6)',offset:.35},{transform:'scale(1.08)',offset:.7},{transform:'scale(1)'}],
+      {duration:on?680:360,easing:'cubic-bezier(.3,1.2,.5,1)'});
+    if(reduce||!card)return;
+    const art=$('.fd-art',card);
+    if(on&&art&&art.animate)art.animate([{transform:'none'},{transform:'translateY(-12px) scale(1.09) rotate(-5deg)',offset:.34},{transform:'translateY(2px) scale(.97) rotate(2deg)',offset:.7},{transform:'none'}],{duration:640,easing:'cubic-bezier(.2,.9,.3,1.2)'});
+    const cr=card.getBoundingClientRect(),hr=(h||btn).getBoundingClientRect();
+    const cx=hr.left+hr.width/2-cr.left,cy=hr.top+hr.height/2-cr.top;
+    let layer=$('.fd-fx',card);if(!layer){layer=document.createElement('div');layer.className='fd-fx';card.appendChild(layer)}
+    FD.anim++;
+    let alive=0;const done=()=>{alive--;if(alive<=0&&layer.childElementCount===0){}};
+    const fly=(el,frames,opt)=>{alive++;const a=el.animate(frames,opt);a.onfinish=()=>{el.remove();done()};return a};
+    if(on){
+      const rg=fdPart(layer,cx,cy,'','fd-rp');
+      fly(rg,[{transform:'translate(-50%,-50%) scale(.3)',opacity:.95},{transform:'translate(-50%,-50%) scale(3.1)',opacity:0}],{duration:620,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
+      const rg2=fdPart(layer,cx,cy,'','fd-rp b');
+      fly(rg2,[{transform:'translate(-50%,-50%) scale(.2)',opacity:.8},{transform:'translate(-50%,-50%) scale(2.2)',opacity:0}],{duration:520,delay:90,easing:'ease-out',fill:'forwards'});
+      const COL=['#ff4b6e','#ff8fab','#ffd23f','#ffffff','#7fd0ff','#b88cff','#ff9f1c'];
+      for(let i=0;i<16;i++){
+        const heart=i%2===0,a=(i/16)*Math.PI*2+(Math.random()-.5)*.5,r=44+Math.random()*44,sz=heart?10+Math.random()*9:4+Math.random()*4;
+        const p=fdPart(layer,cx,cy,heart?HRT:'',heart?'fd-ph':'fd-pd');
+        p.style.width=p.style.height=sz+'px';p.style.color=COL[i%COL.length];if(!heart)p.style.background=COL[(i+2)%COL.length];
+        const tx=Math.cos(a)*r,ty=Math.sin(a)*r-8;
+        fly(p,[{transform:'translate(-50%,-50%) scale(.2) rotate(0)',opacity:1},{transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(1.1) rotate(${(Math.random()-.5)*80}deg)`,opacity:1,offset:.55},{transform:`translate(calc(-50% + ${tx*1.15}px),calc(-50% + ${ty+22}px)) scale(.4) rotate(${(Math.random()-.5)*140}deg)`,opacity:0}],{duration:640+Math.random()*320,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
+      }
+      const big=fdPart(layer,cx,cy,HRT,'fd-fh');
+      fly(big,[{transform:'translate(-50%,-50%) scale(.5)',opacity:0},{transform:'translate(-50%,calc(-50% - 26px)) scale(1.5)',opacity:1,offset:.25},{transform:'translate(calc(-50% + 10px),calc(-50% - 62px)) scale(1.9)',opacity:.9,offset:.6},{transform:'translate(calc(-50% - 6px),calc(-50% - 104px)) scale(1.4)',opacity:0}],{duration:1050,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+    }else{
+      for(let i=0;i<6;i++){
+        const p=fdPart(layer,cx,cy,'','fd-pd');p.style.width=p.style.height='5px';p.style.background='color-mix(in srgb,var(--ink) 45%,transparent)';
+        const a=Math.PI*(.15+.7*i/5),tx=Math.cos(a)*(i%2?16:-16)*1.4,ty=Math.sin(a)*26+6;
+        fly(p,[{transform:'translate(-50%,-50%) scale(1)',opacity:.9},{transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(.3)`,opacity:0}],{duration:420,easing:'ease-out',fill:'forwards'});
+      }
+    }
+    setTimeout(()=>{FD.anim=Math.max(0,FD.anim-1);if(layer.parentNode&&!layer.childElementCount)layer.remove();if(FD.anim===0&&FD.dirty)fdRepaint()},on?1250:600);
+  };
+  // update one card in place from the item (never replaces the heart button, so a running animation is not cut)
+  const fdPaintSoft=it=>{
+    const el=fdCardEl(it.key);if(!el)return;
+    const b=$('[data-fdlk]',el);
+    if(b){
+      b.classList.toggle('on',!!it.liked);b.setAttribute('aria-pressed',it.liked?'true':'false');
+      const w=$('.fd-n',b);
+      if(w&&w.children.length<2&&w.textContent.trim()!==(it.likes>0?String(it.likes):''))w.innerHTML=it.likes>0?`<b>${it.likes}</b>`:'';
+    }
+    const by=$('[data-fdby]',el);if(by){const h=fdBy(it);if(by.innerHTML!==h)by.innerHTML=h}
+  };
+  const fdSync=async it=>{
+    if(it._busy){it._dirty=true;return}
+    it._busy=true;
+    try{
+      do{
+        it._dirty=false;
+        const want=!!it.liked;let r=null;
+        try{r=CB.feedLike?await CB.feedLike(it.key,want):null}catch(_){r=null}
+        if(it._dirty)continue;
+        if(r&&r.ok&&r.data&&typeof r.data.likes==='number'){
+          it.likes=r.data.likes;it.liked=!!r.data.liked;
+          if(Array.isArray(r.data.likers))it.likers=r.data.likers;
+          it._base=null;fdPaintSoft(it);
+        }else{
+          const b=it._base;it._base=null;
+          if(b){it.liked=b.liked;it.likes=b.likes;it.likers=b.likers;fdPaintSoft(it)}
+          hap('buzz');toast((r&&r.message)||tr('Could not save your like. Try again.'));
+        }
+      }while(it._dirty);
+    }finally{it._busy=false;fdSave()}
+  };
+  const fdToggle=it=>{
+    if(!it._base)it._base={liked:!!it.liked,likes:it.likes||0,likers:(it.likers||[]).slice()};
+    const on=!it.liked;
+    it.liked=on;it.likes=Math.max(0,(it.likes||0)+(on?1:-1));
+    const meL={id:'me',name:D.first||'You',me:true,avatar:D.avatar||'',picture:D.picture||''};
+    it.likers=on?[meL,...(it.likers||[]).filter(p=>!p.me)].slice(0,3):(it.likers||[]).filter(p=>!p.me);
+    const el=fdCardEl(it.key),b=el&&$('[data-fdlk]',el);
+    if(b){
+      b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+      fdRoll(b,it.likes,on?1:-1);
+      const by=$('[data-fdby]',el);
+      if(by){by.innerHTML=fdBy(it);const f=$('.fd-lf',by);if(on&&f&&f.animate&&!SOFT)f.animate([{transform:'translateX(-18px) scale(.3)',opacity:0},{transform:'translateX(3px) scale(1.15)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)'})}
+      fdBurst(el,b,on);
+    }
+    fdSync(it);
+  };
+  const fdPlay=()=>{
+    enter();
+    fdCacheLoad();gfCacheLoad();
+    fdLoad(true);gfLoad(true);gfCount();fdSugLoad();
+    R.onclick=async e=>{
+      if(await gfClick(e))return;
+      const lk=e.target.closest('[data-fdlk]');
+      if(lk){
+        const el=lk.closest('[data-fdc]'),it=el&&fdFind(el.dataset.fdc);
+        if(!it)return;
+        if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}
+        fdToggle(it);return;
+      }
+      if(e.target.closest('[data-fdfr]')){hap('light');DZ.frFrom='Feed';go('Friends');return}
+      if(e.target.closest('[data-fdadd]')){hap('light');FADD=true;FMSG='';DZ.frFrom='Feed';go('Friends');return}
+      const of=e.target.closest('[data-fdof]');if(of){hap('light');DZ.openFriend(of.dataset.fdof,'Feed');return}
+      if(e.target.closest('[data-fdretry]')){hap('light');FD.err='';fdLoad(true);fdRepaint();return}
+      if(e.target.closest('[data-invite]')){hap('light');if(CB.invite)CB.invite();return}
+      const sx=e.target.closest('[data-fdsx]');
+      if(sx){
+        hap('tick');const id=sx.dataset.fdsx,m=fdHide();m[id]=Date.now();try{localStorage.setItem(SHK,JSON.stringify(m))}catch(_){}
+        const card=sx.closest('.ff-card'),sec=sx.closest('[data-fdsg]');
+        if(card&&card.animate&&!SOFT)card.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.85) translateY(10px)'}],{duration:200,fill:'forwards'}).onfinish=()=>{card.remove();if(sec&&!sec.querySelector('.ff-card'))sec.remove()};
+        else{if(card)card.remove();if(sec&&!sec.querySelector('.ff-card'))sec.remove()}
+        return;
+      }
+      const sf=e.target.closest('[data-fdsf]');
+      if(sf){
+        if(sf.disabled)return;const id=sf.dataset.fdsf;sf.disabled=true;hap('press');FD.sent[id]=1;sf.classList.add('on');sf.textContent=tr('FOLLOWING');
+        let r=null;try{r=CB.sendRequest?await CB.sendRequest(id):null}catch(_){r=null}
+        if(r&&r.ok){hap('success');toast(r.status==='friends'?tr('You are now friends!'):tr('Follow request sent'))}
+        else{delete FD.sent[id];sf.disabled=false;sf.classList.remove('on');sf.textContent=tr('FOLLOW');hap('buzz');toast((r&&(r.error||r.message))||tr('Could not send the request.'))}
+        return;
+      }
+    };
+  };
+  SCREENS.push({t:'Feed',d:'Friends feed with hearts',spec:{m:'Cards rise in one by one. A heart bursts into little hearts when you like a card.',h:'Strong tap on a like, light tap on an un-like.',s:'Pop sound on a like.'},html:fdHtml,play:fdPlay});
   const k=IDX('Friends');if(k>=0){SCREENS[k].html=frHtml;SCREENS[k].play=frPlay}
 }
 
@@ -4774,7 +5015,8 @@ const RUN_DEAD=()=>!host.isConnected;
 function backDest(t,commit){
   const Q=['Add note','Planner','Add subject','Quiz','Progress','Achievement','Reminder','Upload file'];
   let to='Settings';
-  if(['Tasks','Focus','Study','Profile','Quick add','League'].includes(t))to='Home';
+  if(['Tasks','Focus','Feed','Study','Profile','Quick add','League'].includes(t))to='Home';
+  else if(t==='Friends')to=DZ.frFrom==='Feed'?'Feed':'Profile';
   else if(t==='Friend badges')to='Friend profile';
   else if(t==='Add task'){to=DZ.taskFrom||'Tasks';if(commit&&DZ.tpReset)DZ.tpReset()}
   else if(Q.includes(t))to='Quick add';

@@ -2670,6 +2670,8 @@ useEffect(() => {
   const giftLoad = () => giftCall("/api/gifts", "GET", null);
   const giftInvite = (userId) => giftCall("/api/gifts/invite", "POST", { userId });
   const giftRespond = (userId, accept) => giftCall("/api/gifts/respond", "POST", { userId, accept: !!accept });
+  const feedLoad = () => giftCall("/api/feed", "GET", null);
+  const feedLike = (key, on) => giftCall("/api/feed/like", "POST", { key, on: !!on });
   const giftSend = async () => {
     const r = await giftCall("/api/gifts/send", "POST", {});
     if (r.ok) loadSocial();
@@ -5193,6 +5195,8 @@ async function undoDeleteTask() {
     giftInvite,
     giftRespond,
     giftSend,
+    feedLoad,
+    feedLike,
     chestOpen,
     leagueLoad,
     achievementsLoad,
