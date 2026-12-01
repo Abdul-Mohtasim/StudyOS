@@ -225,4 +225,10 @@ export const INTRO_CSS = `.ix{position:absolute;inset:0;overflow:hidden;backgrou
 .ix .ix-ph .ix-skip:active{transform:scale(.94)}
 /* text rendering */
 .ix{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* v158: clear gap between Get started and Sign in, and a big safe tap area for Sign in */
+.ix-bot{gap:0}
+.ix-bot .ix-cta.ix-big{margin-bottom:clamp(14px,4.6cqw,26px)}
+.ix-sign{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:clamp(46px,13cqw,60px);padding:0 4cqw;margin-bottom:clamp(2px,1.6cqw,10px)}
+.ix-sign u{display:inline-flex;align-items:center;min-height:clamp(44px,12cqw,56px);padding:0 2.4cqw;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 `;

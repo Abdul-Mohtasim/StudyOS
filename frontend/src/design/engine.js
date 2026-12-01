@@ -392,7 +392,7 @@ const COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const SAVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const qrHtml=()=>profHtml().replace(/<\/div><\/div>$/,'')+`<div class="ov" style="z-index:5"></div><div class="qsh" style="z-index:6"><div class="qhd"></div><h2>Share your profile</h2><p>Friends scan this to add you on StudyOS.</p><div class="qcard"><div class="qimg">${qrSvg()}<div class="qlogo">${LOGO}</div></div><div class="qn">Aisha Rahman</div><div class="qhh">@aisha_rahman</div></div><div class="qsb"><button class="prm" type="button" data-sh>${SHARE}Share link</button><button type="button" data-sh>${COPY}Copy</button><button type="button" data-sh>${SAVE}Save</button></div><button class="cl" type="button" data-close2>Close</button></div></div></div>`;
 
-const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications','Sounds and haptics']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback']]];
+const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback']]];
 const setHtml=()=>`<div class="scr n nd" style="--pg:#181b22"><div class="ss"><div class="shd"><b>Settings</b><button type="button" data-done>DONE</button></div><div class="ssc">${SET.map(([h,a])=>`<h4>${h}</h4><div class="sgrp">${a.map(x=>`<div class="sit" data-it="${x}">${x}${CHV}</div>`).join('')}</div>`).join('')}<div class="sout" data-out>SIGN OUT</div><div class="slk"><span>TERMS</span><span>PRIVACY POLICY</span><span>ACKNOWLEDGEMENTS</span></div></div></div></div>`;
 
 const IDX=t=>SCREENS.findIndex(s=>s.t===t);
@@ -477,7 +477,7 @@ const IDX=t=>SCREENS.findIndex(s=>s.t===t);
 const LANGS=[['English','English','Hi! I am Flame. Let us study!','ltr'],['Español','Spanish','¡Hola! Soy Flame. ¡A estudiar!','ltr'],['Français','French','Salut ! Je suis Flame. On révise ?','ltr'],['Deutsch','German','Hallo! Ich bin Flame. Lass uns lernen!','ltr'],['العربية','Arabic','مرحبًا! أنا فليم. هيا نذاكر!','rtl']];
 const SP=[
 page('Edit profile','Avatar, name, username, password, email',()=>`<div class="pav${hasAv()?' pav2':''}">${AVU()}</div><span class="pcl" data-av>CHANGE AVATAR</span><div class="sfl">First name</div><input class="sin" value="Aisha"><div class="sfl">Last name</div><input class="sin" value="Rahman"><div class="sfl">Username</div><input class="sin" value="aisha_rahman"><div class="sfl">Password</div><input class="sin" type="password" value="studyos8"><div class="sfl">Email</div><input class="sin" value="aisha.rahman@gmail.com"><button class="sbtn" type="button" data-go="Export my data">EXPORT MY DATA</button><button class="sbtn red" type="button" data-del>DELETE ACCOUNT</button>`,'The fields rise in one after another. Change avatar and the export and delete buttons are tappable. Export my data opens the export page.'),
-page('Preferences','Study experience toggles',()=>`<h4 style="margin-top:14px">Study experience</h4><div class="sgrp">${[['Sound effects',1],['Haptic feedback',1],['Animations',1],['Motivational messages',1],['Streak celebrations',1],['Friend streaks',1],['Weekly report',0]].map(([t,o])=>row(t,'',o)).join('')}</div><h4 style="margin-top:18px">${tr('Study mode')}</h4><div class="sgrp"><div class="sit tgl rd" data-exsw role="switch" aria-checked="${D.examsOn===false?'false':'true'}"><div>${tr('Exam mode')}<small>${tr('Show exam countdowns, plans and readiness. Turn off if you are not preparing for exams.')}</small></div><div class="ptg${D.examsOn===false?' off':''}"><i></i></div></div></div>`,'The list rises in. Every row toggles on tap, with a tick sound and a light haptic.'),
+page('Preferences','Study experience toggles',()=>`<h4 style="margin-top:14px">Study experience</h4><div class="sgrp">${[['Sound effects',1],['Haptic feedback',1],['Animations',1],['Motivational messages',1],['Streak celebrations',1],['Friend streaks',1],['Weekly report',0]].map(([t,o])=>row(t,'',o)).join('')}</div><h4 style="margin-top:22px">${tr('Study mode')}</h4><div class="sgrp"><div class="exrow" data-exsw role="switch" tabindex="0" aria-checked="${D.examsOn===false?'false':'true'}"><div class="exrt"><b>${tr('Exam mode')}</b><small>${tr('Show exam countdowns, plans and readiness. Turn off if you are not preparing for exams.')}</small></div><div class="ptg xsw${D.examsOn===false?' off':''}"><i></i></div></div></div>`,'The list rises in. Every row toggles on tap, with a tick sound and a light haptic.'),
 page('Language','Five languages, device language, time and week',()=>`<div class="sill" style="margin-top:2px">${'<svg viewBox="0 0 220 120"><circle cx="110" cy="62" r="46" fill="#e3dbfa" stroke="#a99be2" stroke-width="5"/><path d="M64 62h92M110 16c-24 26-24 70 0 92M110 16c24 26 24 70 0 92M72 40c26 10 50 10 76 0M72 84c26-10 50-10 76 0" fill="none" stroke="#a99be2" stroke-width="3.600" stroke-linecap="round"/><rect x="146" y="20" width="44" height="28" rx="10" fill="#6a58d0"/><path d="M158 48l-2 10 10-10" fill="#6a58d0"/><text x="168" y="40" font-size="15" font-weight="800" text-anchor="middle" fill="#fff" font-family="Inter,Arial">Hi!</text><rect x="30" y="58" width="40" height="26" rx="9" fill="#c9b8c3"/><path d="M42 84l2 9 8-9" fill="#c9b8c3"/><text x="50" y="76" font-size="14" font-weight="800" text-anchor="middle" fill="#181b22" font-family="Inter,Arial">أ</text></svg>'}</div><div class="sh1">Choose your language</div><div class="sh2">Everything in StudyOS, including Flame, will speak it.</div>
 <div class="scd" style="margin-top:14px"><div class="tx"><b>Use device language</b><small>Follow your phone's language setting</small></div>${tgx(0)}</div>
 <div class="sgt">Languages</div><div class="sgrp" data-langs>${LANGS.map(([n,e,,d],i)=>`<div class="sit rd${i===0?' on':''}" data-lang="${i}"><div><span>${n}${d==='rtl'?'<span class="rtl">RTL</span>':''}</span><small>${e}</small></div><span class="rad"></span></div>`).join('')}</div>
@@ -639,13 +639,13 @@ const weeklyCardHtml=()=>{
   return `<div class="card" data-wk><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">WEEKLY TARGET</div><div class="rw"><b style="font:700 21px var(--display)">${esc(fmtMin2(m))} of ${esc(fmtMin2(g))}</b><b style="font:700 13px var(--body)">${pct}%</b></div><div class="bar2" style="margin-top:10px"><i style="width:${pct}%"></i></div><div class="mut" style="font:600 12.5px var(--body);margin-top:8px">${left?esc(fmtMin2(left))+' left this week':'Weekly target reached'}</div></div>`;
 };
 const coachHtml=()=>{
-  let L=[];try{L=coachFor(D.profile,D).filter(c=>!CDIS[c.id])}catch(e){}
+  let L=[];try{const exOff=(D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general'));L=coachFor(D.profile,D).filter(c=>!CDIS[c.id]&&!(exOff&&(c.go==='exam'||c.id==='exam'||c.id==='setexam')))}catch(e){}
   if(!L.length)return '';
   const c=L[0];if(!CSHOWN[c.id]){CSHOWN[c.id]=1;try{recordCoach(c.id,'shown')}catch(e){}}
   return `<div class="card coach" data-coach="${esc(c.id)}" data-cgo="${esc(c.go)}" style="margin-top:12px;cursor:pointer"><div class="rw"><div style="font:700 11px var(--body);letter-spacing:.1em;color:var(--mut)">FOR YOU</div><span data-cx class="mut" style="font:700 20px var(--body);padding:0 6px;line-height:1">×</span></div><b style="display:block;font:700 17px var(--display);margin-top:4px">${esc(c.title)}</b><div class="mut" style="font:600 13.5px/1.4 var(--body);margin-top:4px">${esc(c.text)}</div></div>`;
 };
 const coachGo=k=>{
-  if(k==='focus')go('Focus');else if(k==='tasks')go('Tasks');else if(k==='exam')go('Exam mode');else if(k==='report')go('Weekly report');
+  if(k==='focus')go('Focus');else if(k==='tasks')go('Tasks');else if(k==='exam'){if(D.examsOn===false)go('Study');else go('Exam mode')}else if(k==='report')go('Weekly report');
   else if(CB.open)CB.open(k==='flashcards'?'flashcards':k==='grades'?'grades':'subjects');
 };
 const homeInnerReal=()=>{
@@ -2167,7 +2167,7 @@ host.addEventListener('click',e=>{
   const row=(r,i,zone)=>{
     const col=DZ.fxCol?DZ.fxCol(r.name||'?'):'#c9b8c3';
     const face=DZ.pfFace?DZ.pfFace(r.me?'me':r.id,r.me?(D.avatar||r.avatar):r.avatar,r.me?(D.picture||r.picture||''):r.picture):'';
-    return `<div class="lq-r${r.me?' me':''}${zone?' zn':''}${LG.nf?' nf':''}" data-rid="${esc(r.id)}" data-xp="${r.xp|0}"${r.me?'':` data-fid="${esc(r.id)}" role="button"`} style="--k:${Math.min(i,12)}"><span class="lq-rk${zone?' red':''}">${i<3?medal(i+1):i+1}</span><span class="lq-avw"><span class="lq-av" style="background:${col}">${face}</span>${r.me&&!D.guest&&DZ.stButton?DZ.stButton():''}</span><span class="lq-nm"><b>${esc(r.name)}${r.me?'<em class="lq-you">You</em>':''}</b><small><span><i>${CUBE}</i>${nm(r.gems)}</span><span><i>${TSKI}</i>${nm(r.tasks)}</span><span><i>${SUBI}</i>${nm(r.subjects)}</span></small></span><span class="lq-xp"><u>${nm(r.xp)}</u> XP</span></div>`;
+    return `<div class="lq-r${r.me?' me':''}${zone?' zn':''}${LG.nf?' nf':''}" data-rid="${esc(r.id)}" data-xp="${r.xp|0}"${r.me?'':` data-fid="${esc(r.id)}" role="button"`} style="--k:${Math.min(i,12)}"><span class="lq-rk${zone?' red':''}">${i<3?medal(i+1):i+1}</span><span class="lq-avw"><span class="lq-av" style="background:${col}">${face}</span>${r.me?(!D.guest&&DZ.stButton?DZ.stButton():''):(DZ.stBadgeFor?DZ.stBadgeFor(r.id):'')}</span><span class="lq-nm"><b>${esc(r.name)}${r.me?'<em class="lq-you">You</em>':''}</b><small><span><i>${CUBE}</i>${nm(r.gems)}</span><span><i>${TSKI}</i>${nm(r.tasks)}</span><span><i>${SUBI}</i>${nm(r.subjects)}</span></small></span><span class="lq-xp"><u>${nm(r.xp)}</u> XP</span></div>`;
   };
   // loading screen: the real title, then soft grey shapes where the trophies and the friends will appear
   const sb=(w,h,x)=>`<i class="lq-sb" style="width:${w};height:${h};${x||''}"></i>`;
@@ -2214,11 +2214,11 @@ host.addEventListener('click',e=>{
     R.querySelectorAll('.lq-r[data-rid]').forEach(el=>{
       const o=old[el.dataset.rid];if(!o)return;
       const dy=(o.top-el.getBoundingClientRect().top)/K;
-      if(Math.abs(dy)>2){moved++;el.style.zIndex=el.classList.contains('me')?'2':'1';el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:680,easing:'cubic-bezier(.3,1.15,.4,1)'})}
+      if(Math.abs(dy)>6){moved++;el.style.zIndex=el.classList.contains('me')?'2':'1';el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:680,easing:'cubic-bezier(.3,1.15,.4,1)'})}
       const nx=+el.dataset.xp||0,u=el.querySelector('.lq-xp u');
       if(u&&nx!==o.xp){const t0=performance.now();const tk=(now)=>{const k=Math.min(1,(now-t0)/700),v=Math.round(o.xp+(nx-o.xp)*(1-Math.pow(1-k,3)));u.textContent=nm(v);if(k<1&&u.isConnected)requestAnimationFrame(tk)};requestAnimationFrame(tk)}
     });
-    if(moved){hap('medium');playSfx('league',.8)}
+    if(moved&&Date.now()-(LG.hapAt||0)>30000){const me=R.querySelector('.lq-r.me'),o=me&&old[me.dataset.rid];if(o&&Math.abs(o.top-me.getBoundingClientRect().top)>6){LG.hapAt=Date.now();hap('medium');playSfx('league',.8)}}
   };
   const lgCenter=()=>{const ts=R&&R.querySelector('[data-lgts]'),c=ts&&ts.querySelector('.lq-t.cur');if(!c)return;ts.scrollLeft=c.offsetLeft-(ts.clientWidth-c.offsetWidth)/2};
   const lgConfetti=()=>{const ts=R&&R.querySelector('[data-lgts]'),c=ts&&ts.querySelector('.lq-t.cur');if(!c)return;const cols=['#ffd23f','#ff7a45','#4fb3e8','#ff4a6d','#6bdc9a','#ffffff','#b18cff'];
@@ -3247,10 +3247,13 @@ function navOnly(active){
 // The lit pill ("lamp") behind the active tab. It glides from the old tab to the new one in the same
 // moment the page changes, so the two always agree. Colour comes from the theme (--mv) with a soft glow.
 const TABT=new Set(['Home','Tasks','Focus','Study','Profile','League']);
-function placeLamp(glide){
+function placeLamp(glide,again){
   const nav=R&&R.querySelector?R.querySelector('.nav'):null,lamp=nav&&nav.querySelector('.lamp'),on=nav&&nav.querySelector('.nv.on');
   if(!lamp||!on){LAMPX=null;return}
   const x=on.offsetLeft,w=on.offsetWidth;
+  // Not laid out yet (the page was just built): hide the pill for a frame and place it again, so it can never flash at the Home tab.
+  if(!w){lamp.style.visibility='hidden';if(!again)requestAnimationFrame(()=>{if(R&&R.isConnected)placeLamp(false,true)});return}
+  lamp.style.visibility='';
   lamp.style.width=w+'px';lamp.style.transform='translateX('+x+'px)';
   if(glide&&LAMPX!==null&&LAMPX!==x&&lamp.animate){
     try{lamp.animate([{transform:'translateX('+LAMPX+'px)'},{transform:'translateX('+x+'px)'}],{duration:260,easing:'cubic-bezier(.22,.9,.28,1)'})}catch(_){}
@@ -3334,9 +3337,9 @@ function refresh(){if(DZ.dragging){DZ.pend=true;return}
 function togKey(el,i){return 'dz_tg_'+(SCREENS[CUR]?SCREENS[CUR].t:'')+'_'+i}
 const TSEEN={};
 const sKey=k=>k.replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);
-function restoreToggles(){try{$$('.ptg,.rtg',R).forEach((el,i)=>{const k=togKey(el,i),sk=sKey(k);let v=D.prefs&&D.prefs[sk];if(typeof v!=='boolean'){const l=localStorage.getItem(k);v=l===null?undefined:l==='1'}
+function restoreToggles(){try{$$('.ptg:not(.xsw),.rtg',R).forEach((el,i)=>{const k=togKey(el,i),sk=sKey(k);let v=D.prefs&&D.prefs[sk];if(typeof v!=='boolean'){const l=localStorage.getItem(k);v=l===null?undefined:l==='1'}
   if(v===false)el.classList.add('off');else if(v===true)el.classList.remove('off');TSEEN[sk]=!el.classList.contains('off')})}catch(_){}}
-host.addEventListener('click',()=>{setTimeout(()=>{try{if(!R)return;$$('.ptg,.rtg',R).forEach((el,i)=>{const k=togKey(el,i),sk=sKey(k),on=!el.classList.contains('off');localStorage.setItem(k,on?'1':'0');if(TSEEN[sk]!==on){TSEEN[sk]=on;if(CB.savePref)CB.savePref(sk,on)}})}catch(_){}},60)},true);
+host.addEventListener('click',()=>{setTimeout(()=>{try{if(!R)return;$$('.ptg:not(.xsw),.rtg',R).forEach((el,i)=>{const k=togKey(el,i),sk=sKey(k),on=!el.classList.contains('off');localStorage.setItem(k,on?'1':'0');if(TSEEN[sk]!==on){TSEEN[sk]=on;if(CB.savePref)CB.savePref(sk,on)}})}catch(_){}},60)},true);
 
 /* ---- Streak page: flame ignites, the number rolls up, this week fills in ---- */
 {
@@ -3724,7 +3727,9 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const rank=rows.findIndex(r=>r.me)+1;
     const inc=(D.incoming||[]);
     const pod=rows.length>=2?[rows[1],rows[0],rows[2]].map((r,i)=>r?`<div class="fx-pd p${[2,1,3][i]}${r.me?' me':''}"${r.me?'':` data-fid="${esc(r.id)}" role="button" aria-label="Open ${esc(r.n)}'s profile"`} style="--k:${i}">${[2,1,3][i]===1?`<i class="fx-crown">${CRN}</i>`:''}${face(r,'lg')}<b>${esc(String(r.n).split(' ')[0])}${r.me?' (You)':''}</b><small><i>${GEM}</i>${r.m.toLocaleString()}</small><div class="fx-st"><span class="fx-rn">${[2,1,3][i]}</span></div></div>`:'<div class="fx-pd empty"></div>').join(''):'';
-    const list=rows.map((r,i)=>`<div class="fx-row${r.me?' me':''}"${r.me?'':` data-fid="${esc(r.id)}" role="button" aria-label="Open ${esc(r.n)}'s profile"`} style="--k:${i}"><span class="fx-rk${i<3?' t'+(i+1):''}">${i+1}</span>${face(r)}<span class="fx-nm"><b>${esc(r.n)}${r.me?' <em>You</em>':''}</b><small>${r.st?`<i>${FLG}</i>${r.st} day streak`:'Study friend'}</small></span><span class="fx-gm"><i>${GEM}</i>${r.m.toLocaleString()}</span>${r.me?'':`<span class="fx-chev">${CHV}</span>`}</div>`).join('');
+    const top=Math.max(1,rows[0]?rows[0].m:1);
+    const gapTxt=(r,i)=>{if(!r.me)return '';if(i===0)return rows[1]?'You lead by '+(r.m-rows[1].m).toLocaleString()+' gems':'You are first';const need=Math.max(1,rows[i-1].m-r.m+1);return need.toLocaleString()+' gems to reach #'+i};
+    const list=rows.map((r,i)=>`<div class="fx-row${r.me?' me':''}${i<3?' top'+(i+1):''}"${r.me?'':` data-fid="${esc(r.id)}" role="button" aria-label="Open ${esc(r.n)}'s profile"`} style="--k:${i}"><span class="fx-rk${i<3?' t'+(i+1):''}">${i+1}</span>${face(r)}<span class="fx-nm"><b>${esc(r.n)}${r.me?' <em>You</em>':''}</b><small>${r.st?`<span class="fx-chp"><i>${FLG}</i>${r.st} day streak</span>`:'<span class="fx-chp mut">Study friend</span>'}</small>${r.me?`<small class="fx-gap">${esc(gapTxt(r,i))}</small>`:''}<span class="fx-bar"><u style="width:${Math.max(3,Math.round(r.m/top*100))}%"></u></span></span><span class="fx-gm"><i>${GEM}</i>${r.m.toLocaleString()}</span>${r.me?'':`<span class="fx-chev">${CHV}</span>`}</div>`).join('');
     const req=inc.map(u=>`<div class="fx-req" data-req="${esc(u.id)}">${face({n:u.name||'?',id:u.id,pic:u.picture||''})}<span class="fx-nm"><b>${esc(u.name||'Someone')}</b><small>Wants to follow you</small></span><span class="fx-rb"><button type="button" class="fx-ok" data-acc aria-label="Accept">Accept</button><button type="button" class="fx-no" data-dec aria-label="Decline">${XX}</button></span></div>`).join('');
     return `<div class="scr n nd fx3"><div class="fx-pg">
 <div class="fx-hd"><button type="button" class="fx-ib" data-frback aria-label="Back">${BK}</button><h1>Friends</h1><button type="button" class="fx-ib${FADD?' on':''}" data-fradd aria-label="${FADD?'Close':'Add a friend'}">${FADD?XX:PL}</button></div>
@@ -4317,7 +4322,7 @@ function back(soft){
   };
   DZ.statusOf=stOf;
   const pf0=DZ.pfFace;DZ.pfRaw=pf0;
-  if(pf0)DZ.pfFace=(id,code,pic)=>{const f=pf0(id,code,pic),k=stOf(id);return k?f+`<i class="stb" role="img" aria-label="${esc(tr(STATUS.find(s=>s.k===k).n))}">${statusSvg(k)}</i>`:f};
+  DZ.stBadgeFor=id=>{const k=stOf(id);return k?`<i class="stb" role="img" aria-label="${esc(tr(STATUS.find(s=>s.k===k).n))}">${statusSvg(k)}</i>`:''};
   const ST={sel:'',sheet:null};
   const tapSnd=()=>{try{CUE.tap()}catch(_){}};
   DZ.stButton=()=>{const s=cleanStatus(D.status);return `<button type="button" class="stbn${s?' has':''}" data-stopen aria-label="${esc(tr('Set your status'))}">${s?statusSvg(s):SMILE}</button>`};
@@ -4570,7 +4575,7 @@ function back(soft){
   const tpEd=()=>{const id=DZ.editTask;return id?(D.tasks||[]).find(t=>String(t.id)===String(id))||null:null};
   const tpInit=()=>{
     const ed=tpEd(),key=ed?'e'+ed.id:'new';
-    if(TP.key===key)return;TP.key=key;
+    if(TP.key===key)return;TP.key=key;TP.durTouched=false;TP.remindShown=false;
     if(ed){
       TP.title=ed.title||'';TP.sub=ed.subject||SUBS()[0];TP.dur=ed.minutes||25;TP.autoDur=false;TP.pri=ed.priority||'medium';TP.notes=ed.notes||'';TP.newSub='';
       const dd=ed.dueDate;TP.date='';
@@ -4582,13 +4587,33 @@ function back(soft){
     }
   };
   // which subject needs attention most: close exam, overdue tasks, nothing finished for a week, no tasks yet
+  const EXON=()=>!(D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general'));
+  const TPMIN={'Revise notes':25,'Practice questions':30,'Past paper':60,'Summarise the chapter':30,'Make flashcards':20,'Fix weak spots':25,'Homework':45,'Read the chapter':30};
+  // Which task titles suit this subject RIGHT NOW. Built only from the student's own data: exam dates, grades, tasks they did before.
+  const tpSmart=sub=>{
+    const out=[],k=String(sub||'').toLowerCase(),tasks=(D.tasks||[]).filter(t=>String(t.subject||'').toLowerCase()===k);
+    const add=(t,why,min)=>{if(!out.some(x=>x.t.toLowerCase()===t.toLowerCase()))out.push({t,why:why||'',min:min||TPMIN[t]||25,rec:!!why})};
+    const est=tpEst(sub);
+    const ex=EXON()?(D.exams||[]).find(x=>String(x.subject).toLowerCase()===k):null;
+    if(ex&&ex.days<=21){add('Past paper',ex.days===0?tr('Exam today'):hxTr('Exam in {0} days',ex.days),60);add('Practice questions',hxTr('Exam in {0} days',ex.days),30)}
+    const gr=(D.grades||[]).filter(g=>String(g.subject||'').toLowerCase()===k&&Number.isFinite(+g.percent));
+    if(gr.length){const avg=Math.round(gr.reduce((a,g)=>a+(+g.percent),0)/gr.length);if(avg<70)add('Fix weak spots',hxTr('Your average here is {0}%',avg),25)}
+    if(!tasks.length)add('Summarise the chapter',tr('A fresh start for this subject'),30);
+    const freq={};tasks.forEach(t=>{const n=String(t.title||'').trim();if(n)freq[n]=(freq[n]||0)+1});
+    Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([n,c])=>{if(c>=2)add(n,hxTr('You did this {0} times',c),est.min)});
+    if(!tasks.some(t=>t.done&&t.completedAt&&Date.now()-new Date(t.completedAt).getTime()<7*864e5))add('Revise notes',tr('Not studied this week'),25);
+    TPL.forEach(x=>add(x,'',TPMIN[x]));
+    // a learned estimate for this student wins over the generic minutes
+    out.forEach(o=>{if(est.n>=2&&!TPMIN[o.t])o.min=est.min});
+    return out.slice(0,6);
+  };
   const tpRank=()=>{
     const tasks=D.tasks||[],now=Date.now();
     return SUBS().map(s=>{
       const k=String(s).toLowerCase(),mine=tasks.filter(t=>String(t.subject||'').toLowerCase()===k);
       const open=mine.filter(t=>!t.done),over=open.filter(t=>t.when==='overdue').length;
       const done7=mine.filter(t=>t.done&&t.completedAt&&now-new Date(t.completedAt).getTime()<7*864e5).length;
-      const ex=(D.exams||[]).find(x=>String(x.subject).toLowerCase()===k);
+      const ex=EXON()?(D.exams||[]).find(x=>String(x.subject).toLowerCase()===k):null;
       let score=0,why='';
       if(ex&&ex.days<=21){score+=6+(21-ex.days)/3;why=ex.days===0?tr('Exam today'):ex.days===1?tr('Exam tomorrow'):hxTr('Exam in {0} days',ex.days)}
       if(over){score+=4+over;why=why||hxTr(over===1?'{0} overdue task':'{0} overdue tasks',over)}
@@ -4634,7 +4659,10 @@ function back(soft){
       return `<button type="button" class="tp-b${x.k===dk?' on':''}" data-tpday="${x.k}" aria-label="${esc(dayName(x))}"><span class="tp-bar"><i style="height:${h}%"></i><u style="height:${add}%;bottom:${h}%"></u></span><small>${esc(x.i===0?tr('Today'):x.dt.toLocaleDateString(undefined,{weekday:'short'}))}</small></button>`}).join('');
     const sugH=sug.length?`<div class="tp-sg"><small>${tr('SUGGESTED FOR YOU')}</small>${sug.map(x=>`<button type="button" class="tp-sc${x.s===TP.sub?' on':''}" data-tpsub="${esc(x.s)}" style="--sc:${hxSubCol(x.s)}"><span class="tki">${subGlyph(x.s)}</span><span class="tp-st"><b>${esc(x.s)}</b><em>${esc(x.why)}</em></span></button>`).join('')}</div>`:'';
     const rest=subs.filter(s=>!sug.some(x=>x.s===s));
-    const tplH=TPL.slice(0,5).map(x=>`<button type="button" class="tp-tc" data-tptpl="${esc(x)}">${esc(tr(x))}</button>`).join('');
+    const smart=tpSmart(TP.sub);
+    const tplH=smart.map(x=>`<button type="button" class="tp-tc${x.rec?' rec':''}${TP.title&&TP.title.toLowerCase()===x.t.toLowerCase()?' on':''}" data-tptpl="${esc(x.t)}" data-tpmin="${x.min}">${x.rec?'<i class="tp-st1"></i>':''}${esc(tr(x.t))}</button>`).join('');
+    const recS=smart.find(x=>x.rec&&TP.title.toLowerCase()===x.t.toLowerCase())||smart.find(x=>x.rec);
+    const recH=recS?`<div class="tp-why"><b>${esc(tr('Suggested for you'))}:</b> ${esc(tr(recS.t))} · ${esc(recS.why)}</div>`:'';
     const pri=[['low','Low'],['medium','Medium'],['high','High']].map(([v,l])=>`<button type="button" class="tp-p ${v}${TP.pri===v?' on':''}" data-tppri="${v}"><i></i>${tr(l)}</button>`).join('');
     const isCu=!DURS.includes(TP.dur)||TP.cuOpen;
     const dur=DURS.map(m=>`<button type="button" class="tp-c${TP.dur===m&&!TP.cuOpen?' on':''}" data-tpdur="${m}">${esc(hxMin(m))}</button>`).join('')+`<button type="button" class="tp-c${isCu?' on':''}" data-tpcu>${esc(tr('Custom'))}</button>`+(isCu?`<div class="tp-cu"><input type="number" inputmode="numeric" min="1" max="720" data-tpcuin value="${TP.dur||''}" placeholder="${esc(tr('Minutes'))}"><span>${esc(tr('min'))}</span><button type="button" data-tpcuset>${esc(tr('SET'))}</button></div>`:'');
@@ -4642,12 +4670,12 @@ function back(soft){
     const extra=ed?`<div class="tp-ex"><button type="button" data-tpdone><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.500 12.500l4.500 4.500L18.500 7.500"/></svg><span>${tr(ed.done?'Mark as not done':'Mark as done')}</span></button><button type="button" data-tpfocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.500M9.500 3h5"/></svg><span>${tr('Start focus')}</span></button><button type="button" class="dl" data-tpdel><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 7h12l-1 14H7zM4 5h16v2H4zM9 2h6v2H9z"/></svg><span>${tr('Delete')}</span></button></div>`:'';
     return wrapD(`<div class="pg tp" data-keepsc>
 <div class="tp-hd"><button type="button" class="tp-x" data-tpback aria-label="${esc(tr('Close'))}">${X_ICO}</button><div class="tp-ht"><b>${tr(ed?'Edit task':'New task')}</b><small>${esc(tr(ed?'Change anything you like, then save.':'Plan it, then tick it off.'))}</small></div><button type="button" class="tp-ok" data-tpsave aria-label="${esc(tr('Save'))}">${OK_ICO}</button></div>
-<div class="tp-card"><label class="tp-l" for="tp-title">${tr('Task')}</label><textarea id="tp-title" class="tp-title" rows="2" maxlength="120" data-tptitle placeholder="${esc(tr('What do you need to do?'))}">${esc(TP.title)}</textarea><div class="tp-tpl">${tplH}</div></div>
-<div class="tp-card"><label class="tp-l">${tr('Subject')}</label>${sugH}<div class="tp-chips">${rest.map(s=>`<button type="button" class="tp-c sub${s===TP.sub?' on':''}" data-tpsub="${esc(s)}" style="--sc:${hxSubCol(s)}"><i></i>${esc(s)}</button>`).join('')}</div><div class="tp-new"><input type="text" class="tp-in" data-tpnew maxlength="40" placeholder="${esc(tr('Type another subject'))}" value="${esc(TP.newSub)}" autocomplete="off" enterkeyhint="done"><button type="button" data-tpadd aria-label="${esc(tr('Add'))}">${ICO.plus}</button></div></div>
+<div class="tp-card"><label class="tp-l" for="tp-title">${tr('Task')}</label><textarea id="tp-title" class="tp-title" rows="2" maxlength="120" data-tptitle placeholder="${esc(tr('Tap here and type your task, for example: Physics chapter 3 questions'))}">${esc(TP.title)}</textarea><div class="tp-tpl">${tplH}</div>${recH}</div>
+<div class="tp-card tp-subj"><label class="tp-l">${tr('Subject')}</label><div class="tp-new"><input type="text" class="tp-in" data-tpnew maxlength="40" placeholder="${esc(tr('Type a new subject'))}" value="${esc(TP.newSub)}" autocomplete="off" enterkeyhint="done"><button type="button" data-tpadd aria-label="${esc(tr('Add'))}">${ICO.plus}</button></div>${sugH}<div class="tp-chips">${rest.map(s=>`<button type="button" class="tp-c sub${s===TP.sub?' on':''}" data-tpsub="${esc(s)}" style="--sc:${hxSubCol(s)}"><i></i><span>${esc(s)}</span></button>`).join('')}</div></div>
 <div class="tp-card"><label class="tp-l">${tr('Time needed')}</label><div class="tp-chips">${dur}</div><div class="tp-step"><button type="button" data-tpstep="-5" aria-label="${esc(tr('Less time'))}">−</button><b>${esc(hxMin(TP.dur))}</b><button type="button" data-tpstep="5" aria-label="${esc(tr('More time'))}">+</button></div>${est.n||est.min!==TP.dur?`<div class="tp-hint">${est.n?esc(hxTr('You usually need about {0} for {1}.',hxMin(est.min),TP.sub)):esc(hxTr('A good start: {0}.',hxMin(est.min)))}${est.min!==TP.dur?` <button type="button" data-tpdur="${est.min}">${tr('USE IT')}</button>`:''}</div>`:''}</div>
 <div class="tp-card"><label class="tp-l">${tr('Priority')}</label><div class="tp-pr">${pri}</div></div>
 <div class="tp-card"><label class="tp-l">${tr('Due')}</label><div class="tp-chips">${dueB}</div><input class="tp-date" data-tpdate type="date" tabindex="-1" aria-hidden="true"><div class="tp-days">${bars}</div>${advice}</div>
-<div class="tp-card"><label class="tp-l" for="tp-notes">${tr('Notes')}</label><textarea id="tp-notes" class="tp-title tp-nt" rows="3" maxlength="500" data-tpnotes placeholder="${esc(tr('Pages, links, ideas...'))}">${esc(TP.notes)}</textarea><small class="tp-cnt" data-tpcnt>${TP.notes.length}/500</small></div>
+<div class="tp-card"><label class="tp-l" for="tp-notes">${tr('Notes')}</label><textarea id="tp-notes" class="tp-title tp-nt" rows="3" maxlength="500" data-tpnotes placeholder="${esc(tr('Tap here to add notes: pages, links, ideas, what to remember...'))}">${esc(TP.notes)}</textarea><small class="tp-cnt" data-tpcnt>${TP.notes.length}/500</small></div>
 ${extra}<div class="tp-pad"></div></div>
 <div class="tp-bt"><button type="button" class="tp-save" data-tpsave>${tr(ed?'Save changes':'Add task')}</button></div>`);
   };
@@ -4657,7 +4685,7 @@ ${extra}<div class="tp-pad"></div></div>
     const ti=$('[data-tptitle]',R),no=$('[data-tpnotes]',R);
     const grow=el=>{if(!el)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight,140)+'px'};
     grow(ti);grow(no);
-    {const ci=$('[data-tpcuin]',R);if(ci)ci.addEventListener('input',()=>{const v=Math.round(+ci.value);if(v>=1&&v<=720)TP.dur=v})}
+    {const ci=$('[data-tpcuin]',R);if(ci)ci.addEventListener('input',()=>{const v=Math.round(+ci.value);if(v>=1&&v<=720){TP.dur=v;TP.durTouched=true}})}
     if(ti)ti.addEventListener('input',()=>{TP.title=ti.value;grow(ti)});
     if(no)no.addEventListener('input',()=>{TP.notes=no.value;grow(no);const c=$('[data-tpcnt]',R);if(c)c.textContent=TP.notes.length+'/500'});
     const nw=$('[data-tpnew]',R);if(nw){nw.addEventListener('input',()=>{TP.newSub=nw.value});nw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub()}})}
@@ -4668,6 +4696,8 @@ ${extra}<div class="tp-pad"></div></div>
       const title=(ti?ti.value:TP.title).trim();
       if(!title){hap('buzz');toast(tr('Write a task first'));if(ti)ti.focus();return}
       if(D.guest){toast(tr('Create your profile to add tasks.'));return}
+      // Time was never chosen (new task): one friendly check before saving
+      if(!tpEd()&&!TP.durTouched&&!TP.remindShown){TP.remindShown=true;hap('light');timeNudge(title);return}
       const payload={title,subject:TP.sub||SUBS()[0],priority:TP.pri,dueDate:tpDueKey(),duration:TP.dur||25,notes:(no?no.value:TP.notes).trim()};
       hap('press');$$('[data-tpsave]',R).forEach(b=>b.disabled=true);
       const cur=tpEd();
@@ -4675,17 +4705,35 @@ ${extra}<div class="tp-pad"></div></div>
       $$('[data-tpsave]',R).forEach(b=>b.disabled=false);
       if(ok){hap('success');toast(tr(cur?'Task updated':'Task added'));leave()}else toast(tr(cur?'Could not save the changes. Try again.':'Could not add the task. Try again.'));
     };
+    const timeNudge=title=>{
+      const old=R.querySelector('.tp-nd');if(old)old.remove();
+      const el=document.createElement('div');el.className='tp-nd';el.setAttribute('role','alertdialog');
+      el.innerHTML=`<div class="tp-ndb"></div><div class="tp-ndc"><i class="tp-ndi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.600 1.500M9.500 3h5"/></svg></i><b>${esc(tr('Check the time first'))}</b><span>${esc(hxTr('"{0}" is set to {1}. Is that right for {2}?',title.length>34?title.slice(0,32)+'…':title,hxMin(TP.dur||25),TP.sub||''))}</span><div class="tp-ndr"><button type="button" class="a" data-nd="set">${esc(tr('SET TIME'))}</button><button type="button" class="b" data-nd="ok">${esc(tr('IT IS RIGHT, ADD'))}</button></div></div>`;
+      R.appendChild(el);
+      requestAnimationFrame(()=>el.classList.add('in'));
+      const close=()=>{el.classList.remove('in');setTimeout(()=>el.remove(),200)};
+      el.addEventListener('click',ev=>{
+        ev.stopPropagation();
+        const b=ev.target.closest('[data-nd]');
+        if(!b&&!ev.target.closest('.tp-ndb'))return;
+        if(b&&b.dataset.nd==='ok'){TP.durTouched=true;close();save();return}
+        close();hap('tick');
+        const dd0=R.querySelector('[data-tpdur]'),c=dd0?dd0.closest('.tp-card'):null;if(c)c.scrollIntoView({behavior:'smooth',block:'center'});
+        if(c){c.classList.add('tp-flash');setTimeout(()=>c.classList.remove('tp-flash'),1600)}
+      });
+    };
     R.onclick=async e=>{
       const t=e.target;
+      if(t.closest('.tp-nd'))return;
       if(t.closest('[data-tpback]')){hap('light');leave();return}
       if(t.closest('[data-tpsave]')){save();return}
       const sb=t.closest('[data-tpsub]');if(sb){TP.sub=sb.dataset.tpsub;if(TP.autoDur)TP.dur=0;hap('tick');redraw();return}
       if(t.closest('[data-tpadd]')){addSub();return}
-      const tp=t.closest('[data-tptpl]');if(tp){TP.title=tr(tp.dataset.tptpl);hap('tick');redraw();return}
+      const tp=t.closest('[data-tptpl]');if(tp){const nm=tr(tp.dataset.tptpl);TP.title=nm;if(ti)ti.value=nm;const mn=+tp.dataset.tpmin;if(!TP.durTouched&&mn>=5){TP.dur=mn;TP.autoDur=false}hap('tick');redraw();return}
       const cu0=t.closest('[data-tpcu]');if(cu0){TP.cuOpen=true;hap('tick');redraw();setTimeout(()=>{const i=R.querySelector('[data-tpcuin]');if(i){try{i.focus();i.select()}catch(_){}}},60);return}
-      const cu1=t.closest('[data-tpcuset]');if(cu1){const i=R.querySelector('[data-tpcuin]');const v=Math.round(+(i&&i.value));if(!(v>=1&&v<=720)){toast(tr('Enter 1 to 720 minutes'));return}TP.dur=v;TP.autoDur=false;TP.cuOpen=false;hap('tick');redraw();return}
-      const du=t.closest('[data-tpdur]');if(du){TP.dur=+du.dataset.tpdur;TP.autoDur=false;TP.cuOpen=false;hap('tick');redraw();return}
-      const st=t.closest('[data-tpstep]');if(st){TP.dur=Math.max(5,Math.min(720,(TP.dur||25)+(+st.dataset.tpstep)));TP.cuOpen=false;TP.autoDur=false;hap('tick');redraw();return}
+      const cu1=t.closest('[data-tpcuset]');if(cu1){const i=R.querySelector('[data-tpcuin]');const v=Math.round(+(i&&i.value));if(!(v>=1&&v<=720)){toast(tr('Enter 1 to 720 minutes'));return}TP.dur=v;TP.autoDur=false;TP.durTouched=true;TP.cuOpen=false;hap('tick');redraw();return}
+      const du=t.closest('[data-tpdur]');if(du){TP.dur=+du.dataset.tpdur;TP.autoDur=false;TP.durTouched=true;TP.cuOpen=false;hap('tick');redraw();return}
+      const st=t.closest('[data-tpstep]');if(st){TP.dur=Math.max(5,Math.min(720,(TP.dur||25)+(+st.dataset.tpstep)));TP.durTouched=true;TP.cuOpen=false;TP.autoDur=false;hap('tick');redraw();return}
       const pr=t.closest('[data-tppri]');if(pr){TP.pri=pr.dataset.tppri;hap('tick');redraw();return}
       const dd=t.closest('[data-tpdue]');
       if(dd){const v=dd.dataset.tpdue;
@@ -4702,15 +4750,17 @@ ${extra}<div class="tp-pad"></div></div>
   { const k=IDX('Add task');if(k>=0){SCREENS[k].html=tpHtml;SCREENS[k].play=tpPlay}}
 }
 
-/* v157: Settings > Preferences > Exam mode switch */
+/* v157/v158: Settings > Preferences > Exam mode switch (flips at once, nothing is re-drawn, so it can never snap back) */
 host.addEventListener('click',e=>{
   const sw=e.target.closest&&e.target.closest('[data-exsw]');if(!sw)return;
   e.stopPropagation();e.preventDefault();
   const on=D.examsOn===false;D.examsOn=on;
+  const tg=sw.querySelector('.ptg');if(tg)tg.classList.toggle('off',!on);
+  sw.setAttribute('aria-checked',on?'true':'false');
   try{localStorage.setItem('studyos_exams_override',on?'1':'0')}catch(_){}
   if(CB.savePref)CB.savePref('examsOn',on);
   hap('light');toast(on?tr('Exam mode on'):tr('Exam mode off'));
-  const t=SCREENS[CUR]&&SCREENS[CUR].t;if(t)go(t,true);
+  DZ.preGen=(DZ.preGen||0)+1;
 },true);
 
 const api={openShop(){DZ.openShop('Study')},startFocus(){go('Focus');if(!F.running&&F.mode==='focus'&&F.left>0){start();go('Focus',true)}},navOnly,refresh,go,back,screen:()=>SCREENS[CUR]&&SCREENS[CUR].t,names:()=>SCREENS.map(s=>s.t),
