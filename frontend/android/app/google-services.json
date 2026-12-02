@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "907283083901",
-    "project_id": "studyos-notifications-27049",
-    "storage_bucket": "studyos-notifications-27049.firebasestorage.app"
+    "project_number": "319161976612",
+    "project_id": "studyos-notifications",
+    "storage_bucket": "studyos-notifications.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:907283083901:android:bb2b7ed83329b833373714",
+        "mobilesdk_app_id": "1:319161976612:android:749f6fe8ed8e32abf655b1",
         "android_client_info": {
           "package_name": "com.studyos.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyD3JCFltAODBhGbxZ-8ZDrzYiY-ztIWL6M"
+          "current_key": "AIzaSyB58YuXOPHBjWx4FG1uKYsfjIvGPiGRcSg"
         }
       ],
       "services": {
