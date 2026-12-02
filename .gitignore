@@ -15,3 +15,5 @@ dist/
 # Local operating-system files
 .DS_Store
 Thumbs.db
+
+*firebase-adminsdk*.json
