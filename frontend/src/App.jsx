@@ -2882,10 +2882,14 @@ useEffect(() => {
   // Needs android/app/google-services.json and VITE_PUSH=1 (see UPDATE_GUIDE_173.md).
   useEffect(() => {
     if (!IS_NATIVE || !authToken || student?.guest || import.meta.env.VITE_PUSH !== "1") return undefined;
+    // Crash guard: if the app died while push was starting last time, push stays off on this phone instead of crashing again.
+    try { if (localStorage.getItem("studyos_push_try") === "1") { localStorage.setItem("studyos_push_try", "dead"); } } catch { /* ignore */ }
+    try { if (localStorage.getItem("studyos_push_try") === "dead") return undefined; } catch { /* ignore */ }
     let alive = true;
     const handles = [];
     (async () => {
       try {
+        try { localStorage.setItem("studyos_push_try", "1"); } catch { /* ignore */ }
         let perm = await PushNotifications.checkPermissions();
         if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();
         if (perm.receive !== "granted" || !alive) return;
@@ -2897,10 +2901,12 @@ useEffect(() => {
         }
         handles.push(await PushNotifications.addListener("registration", async (t) => {
           if (!alive || !t?.value) return;
+          try { localStorage.removeItem("studyos_push_try"); } catch { /* ignore */ }
           const { ok, data } = await nativeApi("/api/push/register", "POST", { token: t.value }, authToken);
           try { localStorage.setItem("studyos_push_live", ok && data?.live ? "1" : "0"); } catch { /* ignore */ }
         }));
         handles.push(await PushNotifications.addListener("registrationError", () => {
+          try { localStorage.removeItem("studyos_push_try"); } catch { /* ignore */ }
           try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
         }));
         await PushNotifications.register();
@@ -3232,17 +3238,41 @@ useEffect(() => {
   // Keep study reminders in step with the streak and today's progress.
   const studiedToday = sessionDateKeys.has(todayKey);
 
-  // First finished task or focus session of the day: ask the design to show the streak celebration, once per day.
+  // The streak celebration plays only when the student finishes a task or a focus session NOW, while the app is open and
+  // the data is fully loaded. Signing in (or opening the app) with today's work already on the account never plays it:
+  // that work is the starting point, not something new. Once per day and per account.
   const [streakPop, setStreakPop] = useState(0);
+  const popBaseRef = useRef({ k: "", studied: false, settleAt: 0 });
+  useEffect(() => { popBaseRef.current = { k: "", studied: false, settleAt: 0 }; setStreakPop(0); }, [authToken]);
   useEffect(() => {
-    if (!IS_NATIVE || !studiedToday || !authToken || student?.guest || newUserFlowOpen) return;
-    const key = `studyos-streak-pop:${student?.id || student?._id || "me"}`;
+    if (!IS_NATIVE || !authToken || student?.guest || newUserFlowOpen) return;
+    // wait until tasks and sessions are both loaded and the account is known
+    const uid = student ? String(student.id || student._id || "") : "";
+    if (!uid || tasksLoading || focusSessionsLoading || !firstLoadDoneRef.current) return;
+    const base = popBaseRef.current;
+    const k = `${uid}|${todayKey}`;
+    const key = `studyos-streak-pop:${uid}`;
+    const remember = () => { try { localStorage.setItem(key, todayKey); } catch { /* storage blocked */ } };
+    if (base.k !== k) {
+      // first look at this account today: whatever is already done counts as the starting point
+      popBaseRef.current = { k, studied: studiedToday, settleAt: Date.now() + 3000 };
+      if (studiedToday) remember();
+      return;
+    }
+    if (Date.now() < base.settleAt) {
+      // late data still arriving right after sign-in: keep it as the starting point
+      base.studied = base.studied || studiedToday;
+      if (studiedToday) remember();
+      return;
+    }
+    if (!studiedToday || base.studied) { base.studied = base.studied || studiedToday; return; }
+    base.studied = true;
     let last = "";
     try { last = localStorage.getItem(key) || ""; } catch { /* storage blocked */ }
     if (last === todayKey) return;
-    try { localStorage.setItem(key, todayKey); } catch { /* storage blocked */ }
+    remember();
     setStreakPop((n) => n + 1);
-  }, [studiedToday, todayKey, authToken, student?.guest, newUserFlowOpen, tasks.length, focusSessions.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [studiedToday, todayKey, authToken, student?.guest, student?.id, student?._id, newUserFlowOpen, tasksLoading, focusSessionsLoading, tasks.length, focusSessions.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A Streak Freeze covers one missed day: yesterday was missed but the day before was studied.
   const freezeBusy = useRef(false);
