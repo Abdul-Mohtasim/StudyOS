@@ -4581,7 +4581,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
       if(unread.length){fdSeen();fdLoad(true);if(FC.open&&FC.key&&fresh.some(x=>x.key===FC.key)&&CB.feedComments){CB.feedComments(FC.key).then(rr=>{if(rr&&rr.ok&&rr.data&&Array.isArray(rr.data.comments)&&FC.open&&FC.items&&!FC.sending){FC.items=rr.data.comments;const it=fdFind(FC.key);if(it){it.cm=FC.items.length;fdCmCount(it)}fdCmPaint(false)}})}}
     }else{
       FD.act.ids=unread.map(x=>x.id);
-      if(fresh.length&&CB.notifyFeed){try{CB.notifyFeed(fresh.map(x=>({id:x.id,title:x.title,body:x.body})))}catch(_){}}
+      const local=fresh.filter(x=>!x.pushed);if(local.length&&CB.notifyFeed){try{CB.notifyFeed(local.map(x=>({id:x.id,title:x.title,body:x.body})))}catch(_){}}
     }
     try{DZ.paintBadges&&DZ.paintBadges()}catch(_){}
   };
@@ -4643,6 +4643,20 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
       if(openPk)fdPkClose();
       const cm=e.target.closest('[data-fdcm]');
       if(cm){const el=cm.closest('[data-fdc]');if(el){if(D.guest){hap('buzz');toast(tr('Create your profile to like cards.'));return}fdCmOpen(el.dataset.fdc)}return}
+      const ttl=e.target.closest('.fd-hd h1');
+      if(ttl){
+        const now=Date.now();FD.tt=(FD.tt&&now-FD.tl<900)?FD.tt+1:1;FD.tl=now;
+        if(FD.tt>=5){
+          FD.tt=0;hap('press');toast('Testing push...');
+          let r=null;try{r=CB.pushTest?await CB.pushTest():null}catch(_){r=null}
+          const d=r&&r.data;
+          if(!r)toast('Update the app to test push.');
+          else if(!r.ok)toast(r.message||'Could not reach the server.');
+          else if(d&&d.sent>0)toast('Push sent. Look at your notification bar.');
+          else toast((d&&d.error)||'Push did not send.');
+        }
+        return;
+      }
       if(e.target.closest('[data-fdfr]')){hap('light');DZ.frFrom='Feed';go('Friends');return}
       if(e.target.closest('[data-fdadd]')){hap('light');FADD=true;FMSG='';DZ.frFrom='Feed';go('Friends');return}
       const of=e.target.closest('[data-fdof]');if(of){hap('light');DZ.openFriend(of.dataset.fdof,'Feed');return}

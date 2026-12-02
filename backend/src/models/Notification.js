@@ -14,6 +14,8 @@ const notificationSchema = new mongoose.Schema(
     from: { type: mongoose.Schema.Types.ObjectId, ref: "Student", default: null },
     // The Feed card this is about (likes and comments), so the same person is not announced twice.
     ref: { type: String, default: "", maxlength: 80 },
+    // True once a push reached at least one of the person's phones (the app then does not show its own copy).
+    pushed: { type: Boolean, default: false },
     read: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false }
@@ -28,7 +30,9 @@ notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 
 notificationSchema.post("save", async function (doc) {
   try {
     if (!doc || !doc.student || doc.read) return;
-    await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref });
+    const tag = doc.ref ? `${doc.type}:${require("crypto").createHash("md5").update(doc.ref).digest("hex").slice(0, 16)}` : "";
+    const r = await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref, tag });
+    if (r && r.sent > 0) await doc.constructor.updateOne({ _id: doc._id }, { $set: { pushed: true } });
   } catch { /* the in-app notification is already saved */ }
 });
 

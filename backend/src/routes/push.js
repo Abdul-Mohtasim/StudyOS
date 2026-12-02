@@ -5,7 +5,7 @@
 const express = require("express");
 const PushToken = require("../models/PushToken");
 const requireAuth = require("../middleware/auth");
-const { isLive } = require("../services/push");
+const { isLive, pushToUser } = require("../services/push");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -30,6 +30,17 @@ router.delete("/register", async (req, res) => {
   } catch (error) {
     req.log?.error?.(error);
     res.status(500).json({ message: "Could not remove this phone." });
+  }
+});
+
+// POST /api/push/test -> sends a test push to this account's phones and says what happened (for finding problems)
+router.post("/test", async (req, res) => {
+  try {
+    const out = await pushToUser(req.student._id, { title: "StudyOS test", body: "Push notifications work on this phone.", type: "comment", ref: "", tag: "test" });
+    res.json(out);
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not run the test." });
   }
 });
 

@@ -35,7 +35,7 @@ async function sendOne(token, msg, access) {
       data: Object.fromEntries(Object.entries(msg.data || {}).map(([k, v]) => [k, String(v)])),
       android: {
         priority: "HIGH",
-        notification: { channel_id: msg.channel || "studyos-friends", icon: "ic_stat_studyos", sound: "studyos_notify" },
+        notification: { channel_id: msg.channel || "studyos-friends", icon: "ic_stat_studyos", sound: "studyos_notify", ...(msg.tag ? { tag: String(msg.tag).slice(0, 60) } : {}) },
       },
     },
   };
@@ -44,36 +44,41 @@ async function sendOne(token, msg, access) {
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (res.ok) return "ok";
+  if (res.ok) return { r: "ok" };
   let text = "";
   try { text = await res.text(); } catch { /* ignore */ }
-  if (res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(text)) return "dead";
-  return "fail";
+  const why = `${res.status} ${text.replace(/\s+/g, " ").slice(0, 220)}`;
+  if (res.status === 404 || /UNREGISTERED/.test(text)) return { r: "dead", why };
+  return { r: "fail", why };
 }
 
-// Sends one message to every phone of one student. Never throws.
-async function pushToUser(userId, { title, body, type, ref }) {
+// Sends one message to every phone of one student. Never throws. Returns { live, tokens, sent, error }.
+// `tag` makes a newer message replace an older one of the same card, so "Aina and 2 others liked your streak" is one line.
+async function pushToUser(userId, { title, body, type, ref, tag }) {
+  const out = { live: false, tokens: 0, sent: 0, error: "" };
   try {
-    if (!load()) return 0;
+    if (!load()) { out.error = "FIREBASE_SERVICE_ACCOUNT is missing or not valid JSON on the server."; return out; }
+    out.live = true;
     const rows = await PushToken.find({ user: userId }).select("token").limit(8).lean();
-    if (!rows.length) return 0;
+    out.tokens = rows.length;
+    if (!rows.length) { out.error = "This account has no phone registered for push yet."; return out; }
     const client = await auth.getClient();
     const t = await client.getAccessToken();
     const access = t && (t.token || t);
-    if (!access) return 0;
-    let sent = 0;
+    if (!access) { out.error = "Could not get a Google access token with the service account."; return out; }
     const dead = [];
     await Promise.all(rows.map(async (r) => {
       try {
-        const out = await sendOne(r.token, { title: String(title || "StudyOS").slice(0, 120), body, channel: CHANNEL[type], data: { type: type || "", ref: ref || "" } }, access);
-        if (out === "ok") sent++;
-        else if (out === "dead") dead.push(r.token);
-      } catch { /* one phone failing must not stop the others */ }
+        const o = await sendOne(r.token, { title: String(title || "StudyOS").slice(0, 120), body, tag, channel: CHANNEL[type], data: { type: type || "", ref: ref || "" } }, access);
+        if (o.r === "ok") out.sent++;
+        else { out.error = o.why || "send failed"; if (o.r === "dead") dead.push(r.token); }
+      } catch (err) { out.error = String((err && err.message) || err).slice(0, 200); }
     }));
     if (dead.length) await PushToken.deleteMany({ token: { $in: dead } });
-    return sent;
-  } catch {
-    return 0;
+    return out;
+  } catch (err) {
+    out.error = String((err && err.message) || err).slice(0, 200);
+    return out;
   }
 }
 

@@ -173,7 +173,14 @@ router.post("/like", async (req, res) => {
     // tell the card's owner once per person and card (not for your own cards)
     if (on && fresh && p.owner !== String(me)) {
       const already = await Notification.exists({ student: oid(p.owner), from: me, type: "like", ref: key });
-      if (!already) await notify(oid(p.owner), me, "like", `${displayOf(req.student)} reacted ${EMOJI[kind]} to your ${WHAT[p.kind] || "card"}`, "Open your Feed to see it.", key);
+      if (!already) {
+        // "Aina liked your streak" or "Aina and 2 others liked your streak" (one line per card on the phone)
+        const total = await FeedLike.countDocuments({ key, user: { $ne: oid(p.owner) } });
+        const others = Math.max(0, total - 1);
+        const verb = kind === "heart" ? "liked" : `reacted ${EMOJI[kind]} to`;
+        const who = others ? `${displayOf(req.student)} and ${others} other${others > 1 ? "s" : ""}` : displayOf(req.student);
+        await notify(oid(p.owner), me, "like", `${who} ${verb} your ${WHAT[p.kind] || "card"}`, "Open your Feed to see it.", key);
+      }
     }
     const info = (await likersOf([key], me)).get(key);
     res.json({ key, ...info });
@@ -276,7 +283,7 @@ router.get("/activity", async (req, res) => {
     ]);
     res.json({
       unread,
-      items: rows.map((n) => ({ id: String(n._id), type: n.type, title: n.title, body: n.body, from: n.from ? String(n.from) : null, key: n.ref || "", read: !!n.read, at: new Date(n.createdAt).getTime() })),
+      items: rows.map((n) => ({ id: String(n._id), type: n.type, title: n.title, body: n.body, from: n.from ? String(n.from) : null, key: n.ref || "", read: !!n.read, pushed: !!n.pushed, at: new Date(n.createdAt).getTime() })),
     });
   } catch (error) {
     req.log?.error?.(error);

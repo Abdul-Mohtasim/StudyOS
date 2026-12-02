@@ -286,8 +286,7 @@ async function cancelTimerAlert() {
 let feedChannelReady = false;
 async function notifyFeedActivity(items) {
   if (!IS_NATIVE || !Array.isArray(items) || !items.length) return;
-  // When real push works for this phone, the server already sent these: do not show them twice.
-  try { if (localStorage.getItem("studyos_push_live") === "1") return; } catch { /* ignore */ }
+  // (The Feed only passes items the server could not push, so nothing is shown twice.)
   try {
     if ((await reminderPermission()) !== "granted") return;
     if (!feedChannelReady) {
@@ -2729,6 +2728,7 @@ useEffect(() => {
   const feedCommentDel = (id) => giftCall(`/api/feed/comment/${encodeURIComponent(id)}`, "DELETE", null);
   const feedActivity = () => giftCall("/api/feed/activity", "GET", null);
   const feedSeen = () => giftCall("/api/feed/seen", "POST", {});
+  const pushTest = () => giftCall("/api/push/test", "POST", {});
   const giftSend = async () => {
     const r = await giftCall("/api/gifts/send", "POST", {});
     if (r.ok) loadSocial();
@@ -2882,17 +2882,26 @@ useEffect(() => {
   // Needs android/app/google-services.json and VITE_PUSH=1 (see UPDATE_GUIDE_173.md).
   useEffect(() => {
     if (!IS_NATIVE || !authToken || student?.guest || import.meta.env.VITE_PUSH !== "1") return undefined;
-    // Crash guard: if the app died while push was starting last time, push stays off on this phone instead of crashing again.
-    try { if (localStorage.getItem("studyos_push_try") === "1") { localStorage.setItem("studyos_push_try", "dead"); } } catch { /* ignore */ }
-    try { if (localStorage.getItem("studyos_push_try") === "dead") return undefined; } catch { /* ignore */ }
+    // Crash guard: the flag is set only for the few moments the phone's own push code starts. If the app is killed in
+    // that window, push stays off for 24 hours instead of crashing again. Every normal outcome clears the flag.
+    const GK = "studyos_push_try2";
+    try {
+      const v = localStorage.getItem(GK) || "";
+      if (v === "1") { localStorage.setItem(GK, `dead:${Date.now()}`); return undefined; }
+      if (v.startsWith("dead:")) {
+        if (Date.now() - (Number(v.slice(5)) || 0) < 24 * 3600e3) return undefined;
+        localStorage.removeItem(GK);
+      }
+    } catch { /* ignore */ }
+    const clearGuard = () => { try { localStorage.removeItem(GK); } catch { /* ignore */ } };
     let alive = true;
     const handles = [];
     (async () => {
       try {
-        try { localStorage.setItem("studyos_push_try", "1"); } catch { /* ignore */ }
         let perm = await PushNotifications.checkPermissions();
         if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();
         if (perm.receive !== "granted" || !alive) return;
+        try { localStorage.setItem(GK, "1"); } catch { /* ignore */ }
         for (const c of [
           { id: "studyos-feed", name: "Likes and comments", description: "Tells you when a friend reacts to or comments on your Feed" },
           { id: "studyos-friends", name: "Friend requests", description: "Tells you when someone wants to follow you" },
@@ -2900,18 +2909,18 @@ useEffect(() => {
           try { await PushNotifications.createChannel({ ...c, importance: 4, sound: "studyos_notify.mp3", vibration: true, visibility: 1 }); } catch { /* the channel may already exist */ }
         }
         handles.push(await PushNotifications.addListener("registration", async (t) => {
-          if (!alive || !t?.value) return;
-          try { localStorage.removeItem("studyos_push_try"); } catch { /* ignore */ }
+          if (!t?.value) return;
           const { ok, data } = await nativeApi("/api/push/register", "POST", { token: t.value }, authToken);
           try { localStorage.setItem("studyos_push_live", ok && data?.live ? "1" : "0"); } catch { /* ignore */ }
         }));
         handles.push(await PushNotifications.addListener("registrationError", () => {
-          try { localStorage.removeItem("studyos_push_try"); } catch { /* ignore */ }
           try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
         }));
         await PushNotifications.register();
       } catch {
         try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
+      } finally {
+        clearGuard();
       }
     })();
     return () => { alive = false; handles.forEach((h) => { try { h.remove(); } catch { /* ignore */ } }); };
@@ -5324,6 +5333,7 @@ async function undoDeleteTask() {
     feedActivity,
     feedSeen,
     notifyFeed: notifyFeedActivity,
+    pushTest,
     chestOpen,
     leagueLoad,
     achievementsLoad,

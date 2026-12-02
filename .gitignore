@@ -1,19 +1,4 @@
-# Secrets and environment files
-.env
-.env.*
-!.env.example
 
-# Dependencies
-node_modules/
 
-# Build output
-dist/
-
-# Logs
-*.log
-
-# Local operating-system files
-.DS_Store
-Thumbs.db
-
+# Firebase admin keys must never be committed
 *firebase-adminsdk*.json
