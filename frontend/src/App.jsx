@@ -406,6 +406,8 @@ function normalizeTask(task) {
     priority: PRIORITIES.includes(task.priority) ? task.priority : "medium",
     dueDate: typeof task.dueDate === "string" ? task.dueDate : "",
     notes: typeof task.notes === "string" ? task.notes : "",
+    createdAt: task.createdAt || "",
+    archivedAt: task.archivedAt || "",
     // Tasks finished before completion times were stored fall back to updatedAt.
     completedAt:
       task.completedAt || (task.completed ? task.updatedAt : "") || "",
@@ -1083,6 +1085,8 @@ const [googleSignInReady, setGoogleSignInReady] = useState(false);
 const [hapticsOn, setHapticsOn] = useState(() => isHapticsEnabled());
 
 const [deletedTasks, setDeletedTasks] = useState([]);
+  const [archivedTasks, setArchivedTasks] = useState([]);
+  const [archiveState, setArchiveState] = useState("idle"); // idle | loading | ready | error
 // Notes: a deleted note waits 7 seconds before it is removed for good, so Undo can bring it back.
 const [pendingNoteDelete, setPendingNoteDelete] = useState(null);
 const pendingNoteTimer = useRef(null);
@@ -2424,6 +2428,8 @@ useEffect(() => {
     localStorage.removeItem("studyos_guest");
 
     // Clear authenticated student state.
+    setArchivedTasks([]);
+    setArchiveState("idle");
     setStudent(null);
     setAuthToken("");
     setAuthError("");
@@ -5249,6 +5255,18 @@ async function undoDeleteTask() {
           completedAt: t.completedAt || "",
         };
       }),
+      archived: archivedTasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        subject: t.subject,
+        done: t.completed,
+        priority: t.priority || "medium",
+        dueDate: t.dueDate ? String(t.dueDate).slice(0, 10) : "",
+        minutes: Number.parseInt(String(t.time || ""), 10) || 0,
+        completedAt: t.completedAt || "",
+        archivedAt: t.archivedAt || "",
+      })),
+      archiveState,
       friends: (social?.friends || []).map((u) => ({ id: u.id, name: u.name, gems: u.gems || 0, picture: u.picture || "", streak: u.streak || 0, today: typeof u.today === "boolean" ? u.today : undefined, avatar: typeof u.avatar === "string" ? u.avatar : "", status: typeof u.status === "string" ? u.status : "" })),
       incoming: (social?.incoming || []).map((u) => ({ id: u.id, name: u.name, picture: u.picture || "", avatar: typeof u.avatar === "string" ? u.avatar : "" })),
       // People you asked to follow who have not accepted yet (they count in Following, not in Followers).
@@ -5529,6 +5547,74 @@ async function undoDeleteTask() {
       } catch (error) {
         setNotice(error.message || "Could not restore the task.");
       }
+    },
+    // Archive: hide a task without deleting it. Restore brings it back. Permanent delete only works on archived tasks.
+    loadArchive: async () => {
+      if (!authToken) return false;
+      setArchiveState("loading");
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/tasks?archived=1`, { headers: { Authorization: `Bearer ${authToken}` } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || "Could not load the archive.");
+        setArchivedTasks(Array.isArray(data.tasks) ? data.tasks.map(normalizeTask) : []);
+        setArchiveState("ready");
+        return true;
+      } catch (error) {
+        setArchiveState("error");
+        return false;
+      }
+    },
+    archiveTask: async (id) => {
+      if (!authToken || !id) return false;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+          body: JSON.stringify({ archived: true }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.task) throw new Error(data.message || "Could not archive the task.");
+        const saved = normalizeTask(data.task);
+        setTasks((current) => current.filter((x) => x.id !== saved.id));
+        setArchivedTasks((current) => [saved, ...current.filter((x) => x.id !== saved.id)]);
+        haptic.success();
+        return true;
+      } catch (error) {
+        setNotice(error.message || "Could not archive the task.");
+        return false;
+      }
+    },
+    unarchiveTask: async (id) => {
+      if (!authToken || !id) return false;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+          body: JSON.stringify({ archived: false }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.task) throw new Error(data.message || "Could not restore the task.");
+        const saved = normalizeTask(data.task);
+        setArchivedTasks((current) => current.filter((x) => x.id !== saved.id));
+        setTasks((current) => [saved, ...current.filter((x) => x.id !== saved.id)]);
+        haptic.undo();
+        return true;
+      } catch (error) {
+        setNotice(error.message || "Could not restore the task.");
+        return false;
+      }
+    },
+    deleteArchived: async (ids) => {
+      if (!authToken || !Array.isArray(ids) || !ids.length) return false;
+      const gone = [];
+      for (const id of ids) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/tasks/${encodeURIComponent(id)}?permanent=1`, { method: "DELETE", headers: { Authorization: `Bearer ${authToken}` } });
+          if (response.ok) gone.push(id);
+        } catch { /* keep the rest */ }
+      }
+      setArchivedTasks((current) => current.filter((x) => !gone.includes(x.id)));
+      return gone.length === ids.length;
     },
     addTask: async ({ title, subject, priority, dueDate, duration, notes }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }

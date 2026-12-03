@@ -69,6 +69,7 @@ async function morningJobs(student, prefs, today, now, summary) {
       student: id,
       completed: false,
       deletedAt: null,
+      archivedAt: null,
       dueDate: { $ne: null, $lte: tomorrow },
     })
       .select("title subject dueDate")

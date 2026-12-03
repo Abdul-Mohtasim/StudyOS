@@ -13,9 +13,12 @@ router.use(requireAuth);
 // GET /api/tasks — get the logged-in student's active tasks.
 router.get("/", async (req, res, next) => {
   try {
+    // ?archived=1 returns only the archive; the normal list never includes archived tasks.
+    const wantArchive = req.query.archived === "1";
     const tasks = await Task.find({
       student: req.student._id,
       deletedAt: null,
+      archivedAt: wantArchive ? { $ne: null } : null,
     })
       .sort({ createdAt: -1 })
       .limit(2000)
@@ -142,6 +145,7 @@ router.patch("/:id", async (req, res, next) => {
       "priority",
       "dueDate",
       "notes",
+      "archived",
     ];
     const updates = {};
     const suppliedFields = Object.keys(req.body);
@@ -206,6 +210,13 @@ router.patch("/:id", async (req, res, next) => {
         updates.completed = value;
         // Remember when the task was finished (used by the weekly summary).
         updates.completedAt = value ? new Date() : null;
+      }
+
+      if (field === "archived") {
+        if (typeof value !== "boolean") {
+          return res.status(400).json({ message: "Archived must be true or false." });
+        }
+        updates.archivedAt = value ? new Date() : null;
       }
 
       if (field === "priority") {
@@ -278,6 +289,19 @@ router.delete("/:id", async (req, res, next) => {
       return res.status(400).json({
         message: "Invalid task ID.",
       });
+    }
+
+    // ?permanent=1 removes a task for good, but only one that is already archived (the app asks the student to confirm first).
+    if (req.query.permanent === "1") {
+      const gone = await Task.findOneAndDelete({
+        _id: id,
+        student: req.student._id,
+        archivedAt: { $ne: null },
+      });
+      if (!gone) {
+        return res.status(404).json({ message: "Archived task not found." });
+      }
+      return res.status(200).json({ message: "Task deleted permanently.", id });
     }
 
     const task = await Task.findOneAndUpdate(

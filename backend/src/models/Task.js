@@ -66,6 +66,12 @@ const taskSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Set when the student archives the task (hidden from the lists, never deleted). null = not archived.
+    archivedAt: {
+      type: Date,
+      default: null,
+    },
+
     // Supports temporarily deleting and restoring tasks.
     deletedAt: {
       type: Date,
