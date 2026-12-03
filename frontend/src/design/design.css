@@ -5057,3 +5057,97 @@ html[data-palette="mono"] .dz .scr.n.nd.lt{--mut:#4f4f4f}
 .dz .fd-dl-ok{background:#ff4b4b;color:#fff;box-shadow:0 3px 0 #d93a3a}
 .dz .fd-dl-b button:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
 @media (prefers-reduced-motion:reduce){.dz .fd-dl,.dz .fd-dl-ov{animation:none}}
+
+
+/* ==================== v189: Privacy page icons (one colour, one size) and the Study icon ==================== */
+/* big lock: the same box size as before (120 px), no frame, a sharp vector picture */
+.dz .ss .sill{margin-top:6px;margin-bottom:6px}
+.dz .ss .sill .pv-big{display:block;width:120px;height:120px;margin:0 auto}
+.dz .ss .sill .pv-big svg{width:100%!important;height:100%!important;display:block}
+/* the three small icons: same size, centred, lined up with their texts */
+.dz .ss .scd.pv-row{align-items:center}
+.dz .ss .scd .ci.pv-ci{width:40px;height:40px;display:grid;place-items:center;flex:none}
+.dz .ss .scd .ci.pv-ci .pv-i{width:32px;height:32px;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.dz .ss .scd.pv-row .tx{min-width:0}
+.dz .ss .scd.pv-row .tx b,.dz .ss .scd.pv-row .tx small{overflow-wrap:anywhere}
+
+
+/* ==================== v190: vector page icons (Language, Sync, Privacy, info) coloured by the theme ====================
+   Each icon takes ONE colour (--ic) from the theme variables below; the soft inside is made from that colour, so the
+   gradient stays visible in every palette and in light and dark. Default palette = the exact colours of your icons. */
+.dz .pic{display:block;width:100%;height:100%;overflow:visible}
+.dz .pic .s{fill:none;stroke:var(--ic);stroke-linecap:round;stroke-linejoin:round}
+.dz .pic .d{fill:var(--ic);stroke:none}
+.dz .pic .f{stroke:none}
+.dz .pic .w{fill:color-mix(in srgb,var(--ic) 6%,#fff)}
+.dz .pic .g0{stop-color:color-mix(in srgb,var(--ic) 4%,#fff)}
+.dz .pic .g1{stop-color:color-mix(in srgb,var(--ic) 42%,#fff)}
+.dz .pic-lang{--ic:var(--pi-lang)}
+.dz .pic-heart{--ic:var(--pi-sync)}
+.dz .pic-ok{--ic:var(--pi-ok)}
+.dz .pic-arrows{--ic:var(--pi-last)}
+.dz .pic-priv{--ic:var(--pi-priv)}
+.dz .pic-info{--ic:var(--pi-acc)}
+.dz .pic-info.pic-sync{--ic:var(--pi-info)}
+/* colours: default palette, dark */
+.dz .scr.n{--pi-lang:#fd7c12;--pi-sync:#fa2aab;--pi-ok:#15e46f;--pi-last:#2f9bfe;--pi-info:#2f9bfe;--pi-acc:#a99be2;--pi-priv:#14d0e4;--pi-on:#fff;--pi-hue:0deg;--pi-sat:1}
+html[data-palette="ocean"] .dz .scr.n{--pi-lang:#29a8ff;--pi-sync:#19c7d6;--pi-ok:#22d3a6;--pi-last:#5b9bff;--pi-info:#5b9bff;--pi-acc:#5eb4f0;--pi-priv:#29a8ff;--pi-hue:20deg}
+html[data-palette="forest"] .dz .scr.n{--pi-lang:#3fcf74;--pi-sync:#25c0a0;--pi-ok:#55d86b;--pi-last:#3fb38a;--pi-info:#3fb38a;--pi-acc:#62c98a;--pi-priv:#3fcf74;--pi-hue:-40deg}
+html[data-palette="sunset"] .dz .scr.n{--pi-lang:#ff8a4c;--pi-sync:#ff5c8a;--pi-ok:#ffc04a;--pi-last:#ff7a5c;--pi-info:#ff7a5c;--pi-acc:#ff9a6b;--pi-priv:#ff8a4c;--pi-hue:-165deg}
+html[data-palette="mono"] .dz .scr.n{--pi-lang:#c4c9d1;--pi-sync:#c4c9d1;--pi-ok:#c4c9d1;--pi-last:#c4c9d1;--pi-info:#c4c9d1;--pi-acc:#c4c9d1;--pi-priv:#c4c9d1;--pi-on:#1b1e25;--pi-sat:0}
+/* light theme: deeper colours so they stay clear on the light cards */
+.dz .scr.n.nd.lt,.dz .scr.n:not(.nd){--pi-lang:#f2680a;--pi-sync:#e81d96;--pi-ok:#0fbf5f;--pi-last:#1f84f0;--pi-info:#1f84f0;--pi-acc:#6c5ce0;--pi-priv:#0fb3c8;--pi-on:#fff}
+html[data-palette="ocean"] .dz .scr.n.nd.lt,html[data-palette="ocean"] .dz .scr.n:not(.nd){--pi-lang:#0b86d9;--pi-sync:#0aa3b5;--pi-ok:#0aa883;--pi-last:#2f6fe0;--pi-info:#2f6fe0;--pi-acc:#1f7fc0;--pi-priv:#0b86d9}
+html[data-palette="forest"] .dz .scr.n.nd.lt,html[data-palette="forest"] .dz .scr.n:not(.nd){--pi-lang:#1f9d4f;--pi-sync:#14917a;--pi-ok:#2e9e45;--pi-last:#1f8a63;--pi-info:#1f8a63;--pi-acc:#2f8a58;--pi-priv:#1f9d4f}
+html[data-palette="sunset"] .dz .scr.n.nd.lt,html[data-palette="sunset"] .dz .scr.n:not(.nd){--pi-lang:#e9631f;--pi-sync:#e33a6e;--pi-ok:#e19a0f;--pi-last:#e0502f;--pi-info:#e0502f;--pi-acc:#d9622f;--pi-priv:#e9631f}
+html[data-palette="mono"] .dz .scr.n.nd.lt,html[data-palette="mono"] .dz .scr.n:not(.nd){--pi-lang:#5a616b;--pi-sync:#5a616b;--pi-ok:#5a616b;--pi-last:#5a616b;--pi-info:#5a616b;--pi-acc:#5a616b;--pi-priv:#5a616b;--pi-on:#fff}
+/* Language page */
+.dz .lg-globe{width:min(168px,44vw)}
+.dz .lg-globe .pic{width:100%;height:auto;aspect-ratio:1/1}
+.dz .lg-bub{background:var(--pi-lang);color:var(--pi-on);box-shadow:0 6px 14px color-mix(in srgb,var(--pi-lang) 35%,transparent)}
+/* Sync and offline page */
+.dz .ss .sill .pv-big.sync-big{width:176px;height:176px}
+.dz .ss .scd .ci.pv-ci .pic{width:32px;height:32px}
+.dz .ss .scd .sync-ico{display:block;width:32px;height:32px}
+.dz .ss .scd .sync-wifi{display:block;width:30px;height:30px;margin:1px;color:#d49a3a}
+.dz .ss .scd .sync-wifi svg{width:100%;height:100%;display:block}
+/* the "i" note: same picture everywhere, in the page's colour (Sync and offline has its own blue) */
+.dz .ss .spill{background:color-mix(in srgb,var(--pi-acc) 15%,#1d242b);color:#f4f2f3}
+.dz .ss .spill.sync-sp{background:color-mix(in srgb,var(--pi-info) 15%,#1d242b)}
+.dz .scr.nd.lt .ss .spill{background:color-mix(in srgb,var(--pi-acc) 13%,var(--card))}
+.dz .scr.nd.lt .ss .spill.sync-sp{background:color-mix(in srgb,var(--pi-info) 13%,var(--card))}
+.dz .ss .spill .pi-ic{display:block;width:34px;height:34px;flex:none}
+/* Privacy page: the three pictures follow the palette too */
+.dz .ss .scd .ci.pv-ci .pv-i{filter:hue-rotate(var(--pi-hue)) saturate(var(--pi-sat))}
+
+
+/* ==================== v191: Storage and Export page icons (one colour each, theme-aware) ==================== */
+.dz .pic-store{--ic:var(--pi-store)}
+.dz .pic-task{--ic:var(--pi-task)}
+.dz .pic-note{--ic:var(--pi-note)}
+.dz .pic-card{--ic:var(--pi-card)}
+.dz .pic-wait{--ic:var(--pi-wait)}
+.dz .pic-exp{--ic:var(--pi-export)}
+.dz .pic .sh{fill:color-mix(in srgb,var(--ic) 16%,transparent);stroke:none}
+/* dark: default palette */
+.dz .scr.n{--pi-store:#fd7c12;--pi-task:#15e46f;--pi-note:#9b7bff;--pi-card:#13d0e3;--pi-wait:#2f9bfe;--pi-export:#fa2aab}
+html[data-palette="ocean"] .dz .scr.n{--pi-store:#ff9f43;--pi-task:#22d3a6;--pi-note:#8f8cff;--pi-card:#19c7d6;--pi-wait:#4f9dff;--pi-export:#ff6fa8}
+html[data-palette="forest"] .dz .scr.n{--pi-store:#ffb347;--pi-task:#55d86b;--pi-note:#b08cff;--pi-card:#25c0a0;--pi-wait:#4fb3ff;--pi-export:#ff7a9c}
+html[data-palette="sunset"] .dz .scr.n{--pi-store:#ff9a52;--pi-task:#ffd04a;--pi-note:#ff5c8a;--pi-card:#b78cff;--pi-wait:#ff6b4a;--pi-export:#ff8fb0}
+html[data-palette="mono"] .dz .scr.n{--pi-store:#d9dde3;--pi-task:#c4c9d1;--pi-note:#b2b8c1;--pi-card:#c4c9d1;--pi-wait:#d9dde3;--pi-export:#c4c9d1}
+/* light: deeper colours, so they stay clear on the light cards */
+.dz .scr.n.nd.lt,.dz .scr.n:not(.nd){--pi-store:#f2680a;--pi-task:#0fbf5f;--pi-note:#7a52f0;--pi-card:#0fb3c8;--pi-wait:#1f84f0;--pi-export:#e81d96}
+html[data-palette="ocean"] .dz .scr.n.nd.lt,html[data-palette="ocean"] .dz .scr.n:not(.nd){--pi-store:#e07a10;--pi-task:#0aa883;--pi-note:#6b63e8;--pi-card:#0aa3b5;--pi-wait:#2f6fe0;--pi-export:#e0457d}
+html[data-palette="forest"] .dz .scr.n.nd.lt,html[data-palette="forest"] .dz .scr.n:not(.nd){--pi-store:#d98a12;--pi-task:#2e9e45;--pi-note:#7a58d8;--pi-card:#14917a;--pi-wait:#2f7fd0;--pi-export:#d94a70}
+html[data-palette="sunset"] .dz .scr.n.nd.lt,html[data-palette="sunset"] .dz .scr.n:not(.nd){--pi-store:#e9631f;--pi-task:#cf9a00;--pi-note:#e03a6e;--pi-card:#8a5cd8;--pi-wait:#e0502f;--pi-export:#e8648a}
+html[data-palette="mono"] .dz .scr.n.nd.lt,html[data-palette="mono"] .dz .scr.n:not(.nd){--pi-store:#5a616b;--pi-task:#656c76;--pi-note:#4f565f;--pi-card:#5a616b;--pi-wait:#656c76;--pi-export:#5a616b}
+/* Export page: the picture keeps the old 210 px width */
+.dz .ss .sill .exp-big{display:block;width:210px;max-width:100%}
+.dz .ss .sill .exp-big .pic{width:100%;height:auto;aspect-ratio:220/140}
+/* Storage page: the big icon beside the size, and the four row icons */
+.dz .ss .scd.st-top{align-items:center}
+.dz .ss .scd .st-hero{display:block;flex:none;width:84px;height:84px}
+.dz .ss .scd .st-hero .pic{width:100%;height:100%}
+.dz .ss .sit .ci.st-ci{display:grid;place-items:center;flex:none;width:32px;height:32px}
+.dz .ss .sit .ci.st-ci .pic{display:block;width:30px;height:30px}
+.dz .ss .sit.rd>div{min-width:0}

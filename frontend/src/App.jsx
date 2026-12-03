@@ -1070,6 +1070,7 @@ export default function App() {
   const wasOfflineRef = useRef(false);
   const [, setOfflineTick] = useState(0); // re-draws the saved-account list after "Forget"
   const [authLoading, setAuthLoading] = useState(false);
+  const [googleStage, setGoogleStage] = useState("");   // "" | "picking" | "auth"
 const [authMode, setAuthMode] = useState("login");
 const [forgotOpen, setForgotOpen] = useState(false);
 const [authName, setAuthName] = useState("");
@@ -2085,11 +2086,13 @@ useEffect(() => {
   // Native (Capacitor / Android) Google sign-in. This lives OUTSIDE
   // handleGoogleSuccess so it can actually be called from the button.
   async function handleNativeGoogleSignIn() {
+    if (googleStage) return;   // one sign-in at a time
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       setAuthError("No internet connection. Google sign-in needs internet. If you signed in before, tap \"Continue offline\" below.");
       return;
     }
     setAuthError("");
+    setGoogleStage("picking");   // the Google button shows "Opening Google..."
 
     try {
       const result = await nativeGoogleSignIn();
@@ -2098,20 +2101,22 @@ useEffect(() => {
         throw new Error("Google did not return an ID token. Please try again.");
       }
 
+      setGoogleStage("auth");    // the Google button shows "Signing you in..."
       await handleGoogleSuccess({ idToken: result.idToken });
     } catch (error) {
+      // The technical details stay in the log; the person only sees a short, clear sentence.
       console.error("Native Google sign-in error:", error);
-
-      if (
-        error?.code === "SIGN_IN_CANCELED" ||
-        error?.message?.toLowerCase()?.includes("cancel")
-      ) {
-        return;
+      const said = String(error?.message || "");
+      const code = String(error?.code || "");
+      if (code === "SIGN_IN_CANCELED" || /cancel|reauth|UNREGISTERED|\[16\]|\[10\]|\[12500\]/i.test(said)) {
+        setAuthError("Google sign-in did not finish. Please try again.");
+      } else if (/network|timeout|fetch/i.test(said)) {
+        setAuthError("Could not reach Google. Check your connection and try again.");
+      } else {
+        setAuthError("Google sign-in failed. Please try again.");
       }
-
-      setAuthError(
-        error?.message || "Native Google sign-in failed. Please try again."
-      );
+    } finally {
+      setGoogleStage("");
     }
   }
 
@@ -4988,10 +4993,18 @@ async function undoDeleteTask() {
             {Capacitor.getPlatform() === "android" ? (
               <button
                 type="button"
-                className="au-google-btn"
+                className={`au-google-btn${googleStage ? " busy" : ""}`}
                 onClick={handleNativeGoogleSignIn}
-                disabled={authLoading}
+                disabled={authLoading || Boolean(googleStage)}
+                aria-busy={Boolean(googleStage)}
               >
+                {googleStage ? (
+                  <>
+                    <span className="au-spinner" aria-hidden="true" />
+                    <span className="au-gtext" role="status">{googleStage === "auth" ? "Signing you in..." : "Opening Google..."}</span>
+                  </>
+                ) : (
+                  <>
                 <svg viewBox="0 0 48 48" width="19" height="19" aria-hidden="true">
                   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
                   <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" />
@@ -4999,6 +5012,8 @@ async function undoDeleteTask() {
                   <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
                 </svg>
                 Continue with Google
+                  </>
+                )}
               </button>
             ) : (
               <GoogleLogin
@@ -5014,7 +5029,7 @@ async function undoDeleteTask() {
             )}
           </div>
 
-          {authLoading && (
+          {authLoading && !googleStage && (
             <p className="au-status" role="status">
               Authenticating securely...
             </p>

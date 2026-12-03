@@ -362,3 +362,11 @@ html:has(.au-page[data-as-theme="dark"]) { background: #191d23; }
 }
 .au-page .em-close { color: var(--au-muted); }
 .au-page .em-close:hover { color: var(--au-ink); }
+
+
+/* v189: the Google button shows its own progress text */
+.au-google-btn { min-height: 44px; height: auto; padding: 10px 14px; line-height: 1.2; transition: background-color 0.2s, border-color 0.2s, transform 0.1s; }
+.au-google-btn:active:not(:disabled) { transform: scale(0.985); }
+.au-google-btn.busy { opacity: 1; cursor: progress; border-color: var(--au-accent); background: color-mix(in srgb, var(--au-accent) 12%, var(--au-field)); }
+.au-google-btn .au-gtext { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 340px) { .au-google-btn { font-size: 0.86rem; gap: 8px; } }
