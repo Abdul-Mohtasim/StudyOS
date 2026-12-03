@@ -353,7 +353,7 @@ const IC={
  back:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
  ok:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0d2a1c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
  no:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#2a0d12" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
- tk:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ tk:'<img src="/icons/tick.png" alt="" draggable="false" style="width:22px;height:22px;display:block">',
  g:'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285f4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.600-4.100H3.100v2.600A10 10 0 0012 22z" fill="#34a853"/><path d="M6.400 14c-.2-.6-.3-1.300-.3-2s.1-1.400.3-2V7.400H3.100a10 10 0 000 9.200z" fill="#fbbc05"/><path d="M12 5.900c1.500 0 2.800.5 3.800 1.500l2.800-2.800A10 10 0 003.100 7.400L6.400 10c.8-2.300 3-4.100 5.600-4.100z" fill="#ea4335"/></svg>',
  mail:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#c9b8c3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg>',
  sub:{
@@ -902,13 +902,15 @@ function srPlay(){
   R.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='back'){hap('light');go(IDX('Save progress'))}};
 }
 /* ================= 5. CREATE PROFILE ================= */
+const EYE_ON='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8a8f99" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8a8f99" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 function cpRender(){
  const s=X.st;$('#cpbar').style.width=((s+1)/5*100)+'%';
  let b='',bar='';
  if(s===0){b=`<h2 class="xh">How old are you?</h2><input class="xin" id="cin" inputmode="numeric" maxlength="2" placeholder="Age" value="${X.age}" style="font:700 28px var(--display);text-align:center;height:68px"><div class="xnote" style="position:static;margin-top:10px">We use your age to keep StudyOS right for you. It never appears on your profile.</div>`;bar=btn('Continue','n').replace('<button','<button id="cnx"')}
  if(s===1){b=`<h2 class="xh">Create your profile to save your progress</h2><button class="xg1" type="button" data-a="goog">${IC.g}CONTINUE WITH GOOGLE</button><button class="xg1" type="button" data-a="mail">${IC.mail}CONTINUE WITH EMAIL</button>${opts.startAt?'':'<div class="xor">OR</div><button class="xbtn sec" type="button" data-a="skip" style="margin:0">Maybe later</button>'}`}
  if(s===2){b=`<h2 class="xh">What's your email?</h2><input class="xin" id="cin" type="email" placeholder="Email" autocomplete="off" value="${X.email}">`;bar=btn('Continue','n').replace('<button','<button id="cnx"')}
- if(s===3){b=`<h2 class="xh">Create a password</h2><input class="xin" id="cin" type="password" placeholder="Password" value="${X.pw}"><div class="xrule" id="r1"><i></i>At least 8 characters</div><div class="xrule" id="r2"><i></i>Contains a number</div>`;bar=btn('Continue','n').replace('<button','<button id="cnx"')}
+ if(s===3){b=`<h2 class="xh">Create a password</h2><div style="position:relative"><input class="xin" id="cin" type="password" placeholder="Password" autocomplete="new-password" value="${X.pw}" style="padding-right:52px"><button type="button" id="cpeye" aria-label="Show password" onpointerdown="event.preventDefault()" style="position:absolute;right:8px;top:7px;width:40px;height:40px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center">${EYE_OFF}</button></div><div class="xrule" id="r1"><i></i>At least 8 characters</div><div class="xrule" id="r2"><i></i>Contains a number</div>`;bar=btn('Continue','n').replace('<button','<button id="cnx"')}
  if(s===4){b=`<h2 class="xh">What is your name?</h2><input class="xin" id="cin" placeholder="First name" autocomplete="off" value="${X.first||U.name}"><input class="xin" id="cin2" placeholder="Last name (optional)" autocomplete="off" value="${X.last}">`;bar=btn('Create profile','n').replace('<button','<button id="cnx"')}
  const body=$('#cpb');body.innerHTML=b;$('#cpbar2').innerHTML=bar;
  body.animate([{opacity:0,transform:'translateX(24px)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'});
@@ -927,7 +929,7 @@ function cpPlay(){
  if(!X.first){let nm=U.name;if(!nm){try{nm=JSON.parse(localStorage.getItem('studyos_profile')||'{}').name||''}catch(e){}}X.first=String(nm||'').trim().split(' ')[0]}
  cpRender();hap('light');
  R.oninput=e=>{if(e.target.matches('.xin')){cpOK();hap('tick')}};
- R.onclick=e=>{const b=e.target.closest('[data-a],#cnx');if(!b)return;const a=b.dataset.a||'n';
+ R.onclick=e=>{const ey=e.target.closest('#cpeye');if(ey){const i=$('#cin'),show=i.type==='password';i.type=show?'text':'password';ey.innerHTML=show?EYE_ON:EYE_OFF;ey.setAttribute('aria-label',show?'Hide password':'Show password');i.focus();return}const b=e.target.closest('[data-a],#cnx');if(!b)return;const a=b.dataset.a||'n';
   if(a==='back'){sfx.tick();hap('light');if(X.st===0){if(opts.startAt)opts.onBack&&opts.onBack();else go(IDX('Save progress'))}else{X.st=(X.st===4&&X.google)?1:X.st-1;cpRender()}}
   else if(a==='goog'){hap('medium');if(X.busy)return;X.busy=1;b.style.opacity=.6;Promise.resolve(opts.google&&opts.google()).then(r=>{X.busy=0;b.style.opacity=1;if(r&&r.ok){X.google=1;X.email=r.email||'';if(r.name)X.first=r.name.split(' ')[0];hap('success');go(IDX('Find friends'))}else if(r&&r.error){const e=$('#cperr');if(e)e.textContent=r.error}}).catch(()=>{X.busy=0;b.style.opacity=1})}
   else if(a==='mail'){sfx.pop();hap('medium');X.google=0;X.st=2;cpRender()}

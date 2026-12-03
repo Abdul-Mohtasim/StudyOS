@@ -10,6 +10,7 @@ const mongoose = require("mongoose");
 const Student = require("../models/Student");
 const Friendship = require("../models/Friendship");
 const GiftLink = require("../models/GiftLink");
+const GiftInbox = require("../models/GiftInbox");
 const Block = require("../models/Block");
 const StudentSettings = require("../models/StudentSettings");
 const Notification = require("../models/Notification");
@@ -33,7 +34,33 @@ async function friendIds(me) {
   return [...new Set(ids)].filter((i) => !hidden.has(i));
 }
 
+// Gifts waiting for me, grouped by sender: { total, count, gifts: [{ id, name, picture, avatar, amount }] }
+async function inboxOf(me) {
+  const rows = await GiftInbox.find({ to: me, claimedAt: null }).select("from amount").lean();
+  if (!rows.length) return { total: 0, count: 0, gifts: [] };
+  const by = new Map();
+  for (const r of rows) by.set(String(r.from), (by.get(String(r.from)) || 0) + r.amount);
+  const ids = [...by.keys()].map(oid);
+  const [people, settings] = await Promise.all([
+    Student.find({ _id: { $in: ids } }).select("name displayName picture").lean(),
+    StudentSettings.find({ student: { $in: ids } }).select("student prefs.avatar").lean(),
+  ]);
+  const av = new Map(settings.map((s) => [String(s.student), s.prefs && typeof s.prefs.avatar === "string" ? s.prefs.avatar.slice(0, 200) : ""]));
+  const who = new Map(people.map((p) => [String(p._id), p]));
+  const gifts = [...by.entries()].map(([id, amount]) => {
+    const p = who.get(id);
+    return { id, name: displayOf(p), picture: (p && p.picture) || "", avatar: av.get(id) || "", amount };
+  });
+  return { total: rows.reduce((a, r) => a + r.amount, 0), count: gifts.length, gifts };
+}
+
 async function view(me) {
+  const v = await viewBase(me);
+  try { v.inbox = await inboxOf(me); } catch (e) { v.inbox = { total: 0, count: 0, gifts: [] }; }
+  return v;
+}
+
+async function viewBase(me) {
   const [ids, meDoc] = await Promise.all([friendIds(me), Student.findById(me).select("gems giftSentAt").lean()]);
   if (!ids.length) return { members: [], nextAt: 0, amount: GIFT_AMOUNT, max: MAX_RECIPIENTS, gems: (meDoc && meDoc.gems) || 0 };
   const oids = ids.map(oid);
@@ -144,12 +171,13 @@ router.post("/send", async (req, res) => {
     prev = taken.giftSentAt || null;
 
     // 2. pay everyone; a friend whose account is gone gets their share back to you
+    // The gems wait in the friend's inbox until they tap "Receive gifts" (see POST /claim).
     for (const id of targets) {
-      const got = await Student.findOneAndUpdate({ _id: id }, { $inc: { gems: GIFT_AMOUNT } }, { new: true }).select("_id").lean();
-      if (got) {
+      const exists = await Student.exists({ _id: id });
+      if (exists) {
+        await GiftInbox.create({ from: me, to: id, amount: GIFT_AMOUNT });
         sent += 1;
-        forgetStudent(id);
-        try { await Notification.create({ student: id, type: "gems", from: me, title: `${displayOf(req.student)} sent you ${GIFT_AMOUNT} gems`.slice(0, 120), body: "A gift from your gift circle." }); } catch (e3) { /* the gems are paid; the notice is only a bonus */ }
+        try { await Notification.create({ student: id, type: "gems", from: me, title: `${displayOf(req.student)} sent you ${GIFT_AMOUNT} gems`.slice(0, 120), body: "Open the Feed and tap Receive gifts." }); } catch (e3) { /* the gift is saved; the notice is only a bonus */ }
       }
     }
     if (sent < targets.length) await Student.updateOne({ _id: me }, { $inc: { gems: (targets.length - sent) * GIFT_AMOUNT } });
@@ -169,6 +197,47 @@ router.post("/send", async (req, res) => {
       } catch (e2) { req.log?.error?.(e2); }
     }
     res.status(500).json({ message: "Could not send the gifts. Anything that did not go through was given back." });
+  }
+});
+
+// Receive every waiting gift at once. Each row is claimed with one atomic update, so a double tap can never pay twice.
+router.post("/claim", async (req, res) => {
+  const me = req.student._id;
+  const won = [];
+  try {
+    const rows = await GiftInbox.find({ to: me, claimedAt: null }).lean();
+    const when = new Date();
+    for (const r of rows) {
+      const u = await GiftInbox.findOneAndUpdate({ _id: r._id, claimedAt: null }, { $set: { claimedAt: when } }, { new: false }).select("_id").lean();
+      if (u) won.push(r);
+    }
+    const total = won.reduce((a, r) => a + r.amount, 0);
+    if (total > 0) {
+      try {
+        await Student.updateOne({ _id: me }, { $inc: { gems: total } });
+      } catch (e) {
+        await GiftInbox.updateMany({ _id: { $in: won.map((r) => r._id) } }, { $set: { claimedAt: null } });
+        throw e;
+      }
+      forgetStudent(me);
+    }
+    const by = new Map();
+    for (const r of won) by.set(String(r.from), (by.get(String(r.from)) || 0) + r.amount);
+    const ids = [...by.keys()].map(oid);
+    const [people, settings] = ids.length ? await Promise.all([
+      Student.find({ _id: { $in: ids } }).select("name displayName picture").lean(),
+      StudentSettings.find({ student: { $in: ids } }).select("student prefs.avatar").lean(),
+    ]) : [[], []];
+    const av = new Map(settings.map((s) => [String(s.student), s.prefs && typeof s.prefs.avatar === "string" ? s.prefs.avatar.slice(0, 200) : ""]));
+    const who = new Map(people.map((p) => [String(p._id), p]));
+    const gifts = [...by.entries()].map(([id, amount]) => {
+      const p = who.get(id);
+      return { id, name: displayOf(p), picture: (p && p.picture) || "", avatar: av.get(id) || "", amount };
+    });
+    res.json({ ok: true, claimed: total, gifts, ...(await view(me)) });
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not receive your gifts. Try again." });
   }
 });
 

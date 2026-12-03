@@ -983,3 +983,7 @@ html[data-palette="mono"] .nuf{--mauve:#bdbdbd}
 .nuf .nx .v2fire svg{width:112px;height:134px;display:block}
 .nuf .nx .v2char{position:absolute;left:104px;bottom:-2px;z-index:2;line-height:0;transform:rotate(9deg);transform-origin:50% 100%}
 .nuf .nx .v2gpair{display:none}
+
+.xrule i{border:0!important;background:none!important;width:22px;height:22px}
+.xrule.y i{background:none!important}
+#cpeye svg{display:block}

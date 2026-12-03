@@ -15,6 +15,13 @@ const studentSchema = new mongoose.Schema(
       trim: true,
       maxlength: 100,
     },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 30,
+      default: "",
+    },
     displayName: {
       type: String,
       trim: true,

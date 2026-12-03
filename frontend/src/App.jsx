@@ -2748,6 +2748,11 @@ useEffect(() => {
   const avatarUpload = (img) => giftCall("/api/pic", "PUT", { img });
   const feedPrefs = () => giftCall("/api/feed/prefs", "GET", null);
   const feedPrefsSave = (p) => giftCall("/api/feed/prefs", "PUT", p);
+  const giftClaim = async () => {
+    const r = await giftCall("/api/gifts/claim", "POST", {});
+    if (r.ok) loadSocial();
+    return r;
+  };
   const giftSend = async () => {
     const r = await giftCall("/api/gifts/send", "POST", {});
     if (r.ok) loadSocial();
@@ -5375,6 +5380,7 @@ async function undoDeleteTask() {
     giftInvite,
     giftRespond,
     giftSend,
+    giftClaim,
     feedLoad,
     feedLike,
     feedComments,
@@ -5598,9 +5604,30 @@ async function undoDeleteTask() {
       }
       return true;
     },
-    saveProfile: (name) => {
+    saveProfile: async (name, username, curPw, newPw) => {
       setDisplayNameDraft(name);
-      return saveDisplayName({ preventDefault() {} }, name);
+      const ok = await saveDisplayName({ preventDefault() {} }, name);
+      if (!ok) return false;
+      const call = async (path, body) => {
+        const r = await fetch(`${API_BASE_URL}/api/auth/${path}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+          body: JSON.stringify(body),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { setNotice(d.error || "Could not save. Try again."); return null; }
+        return d;
+      };
+      if (username && username !== (student?.username || "")) {
+        const d = await call("profile", { username, displayName: name });
+        if (!d) return false;
+        if (d.student) setStudent((s) => (s ? { ...s, ...d.student } : d.student));
+      }
+      if (newPw) {
+        const d = await call("password", { currentPassword: curPw || "", newPassword: newPw });
+        if (!d) return false;
+      }
+      return true;
     },
     signOut: () => handleLogout(),
     invite: () => inviteForFlow(),

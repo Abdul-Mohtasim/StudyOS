@@ -41,6 +41,7 @@ function publicStudent(student) {
     id: student._id.toString(),
     name: student.name,
     displayName: student.displayName || student.name,
+    username: student.username || "",
     email: student.email,
     picture: student.picture || "",
     emailVerified: isEmailVerified(student),
@@ -352,7 +353,22 @@ router.get("/me", requireAuth, (req, res) => {
 // Existing profile update — preserved
 router.patch("/profile", requireAuth, async (req, res) => {
   try {
-    const { displayName } = req.body || {};
+    const { displayName, username } = req.body || {};
+
+    if (typeof username === "string") {
+      const u = username.trim().toLowerCase();
+      if (!/^[a-z0-9_.]{3,30}$/.test(u)) {
+        return res.status(400).json({ error: "Username must be 3 to 30 letters, numbers, dots or underscores." });
+      }
+      const taken = await Student.findOne({ username: u, _id: { $ne: req.student._id } }).select("_id").lean();
+      if (taken) return res.status(409).json({ error: "That username is already taken." });
+      req.student.username = u;
+      if (typeof displayName !== "string") {
+        await req.student.save();
+        requireAuth.forgetStudent(req.student._id);
+        return res.status(200).json({ message: "Username updated.", student: publicStudent(req.student) });
+      }
+    }
 
     if (typeof displayName !== "string") {
       return res.status(400).json({
@@ -387,6 +403,30 @@ router.patch("/profile", requireAuth, async (req, res) => {
     return res.status(500).json({
       error: "Could not update your display name.",
     });
+  }
+});
+
+// Change the password: needs the current password and a new one (8 to 128 characters, with a number).
+router.patch("/password", requireAuth, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const student = await Student.findById(req.student._id).select("+passwordHash");
+    if (!student) return res.status(404).json({ error: "Account not found." });
+    if (!student.passwordHash) {
+      return res.status(400).json({ error: "This account uses Google sign in, so it has no password to change." });
+    }
+    if (typeof currentPassword !== "string" || !(await bcrypt.compare(currentPassword, student.passwordHash))) {
+      return res.status(401).json({ error: "Your current password is not correct." });
+    }
+    if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128 || !/\d/.test(newPassword)) {
+      return res.status(400).json({ error: "Your new password needs 8 to 128 characters and a number." });
+    }
+    student.passwordHash = await bcrypt.hash(newPassword, 12);
+    await student.save();
+    requireAuth.forgetStudent(student._id);
+    return res.status(200).json({ message: "Password updated." });
+  } catch (error) {
+    return res.status(500).json({ error: "Could not change your password." });
   }
 });
 
