@@ -18,7 +18,14 @@ import chestBaseMega from './assets/chest_base_mega.png';
 import { playSfx, preloadSfx, loopStart, loopStop, loopPlaying, sfxReady, sfxWake, dreadStart, dreadStop, dreadActive } from './sfx.js';
 import chestGreyUrl from './assets/chest_grey.png';
 import potionUrl from './assets/potion.png'
-import goalBirdUrl from './assets/goal_bird.png';
+import goalBirdUrl from './assets/goal_bird.png'
+import navHomeUrl from './assets/nav_home.png'
+import navTasksUrl from './assets/nav_tasks.png'
+import navFocusUrl from './assets/nav_focus.png'
+import navMoreUrl from './assets/nav_more.png'
+import icShopUrl from './assets/ic_shop.png'
+import icProfMUrl from './assets/ic_profile_m.png'
+import icProfFUrl from './assets/ic_profile_f.png';
 import { streakSoundReady, playStreakSound, preloadStreakSound } from './streakfiresound.js';
 import { fileToReal } from './streakpose.js';
 import { playStreakClip } from './streaksound.js';
@@ -150,6 +157,8 @@ const NAVI={
  profile:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.500" r="4.500"/><path d="M3.500 21c0-4.500 3.800-7 8.500-7s8.500 2.500 8.500 7z"/></svg>',
  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="7.500" cy="12" r="1.700" fill="var(--cut)"/><circle cx="12" cy="12" r="1.700" fill="var(--cut)"/><circle cx="16.500" cy="12" r="1.700" fill="var(--cut)"/></svg>'
 };
+// Tab bar pictures (full-colour gradient icons; they keep their own colours on every theme).
+const NAVIMG={home:navHomeUrl,tasks:navTasksUrl,focus:navFocusUrl,more:navMoreUrl};
 // The last tab is "More". It opens a small menu with Shop and Profile, so the Profile page lights up "More" too.
 const NB_ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 3h5v8H19l-7 9-7-9h4.500z" fill="#ff4b4b" stroke="var(--navbg)" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/></svg>';
 // What a tab can be flagged for. Each flag has ids: a tab shows its red mark only for ids the student has not yet "seen" by opening that tab.
@@ -180,7 +189,7 @@ const navBd=k0=>{
 const nbMark=k=>{const it=nbItems(k);if(!it)return;const seen=nbRead();seen[k]=it.ids.slice(0,300);nbWrite(seen)};
 const nbHtml=k=>{const b=navBd(k);return b?`<s class="nb ${b}" aria-hidden="true">${b==='arrow'?NB_ARROW:''}</s>`:''};
 DZ.paintBadges=()=>{try{if(!R||!R.querySelectorAll)return;const cur=SCREENS[CUR]&&NB_PAGE[SCREENS[CUR].t];if(cur)nbMark(cur);R.querySelectorAll('.nav .nv[data-k]').forEach(n=>{const k=n.dataset.k,old=n.querySelector('.nb'),want=navBd(k);if(!want){if(old)old.remove();return}if(old&&old.classList.contains(want))return;if(old)old.remove();n.insertAdjacentHTML('beforeend',nbHtml(k))})}catch(_){}};
-const nav=a=>`<div class="nav"><i class="lamp" aria-hidden="true"></i>${[['home','Home'],['tasks','Tasks'],['focus','Focus'],['feed','Feed'],['league','League'],['more','More']].map(([k,l])=>`<div class="nv${k===a||(k==='more'&&(a==='profile'||a==='study'))?' on':''}" data-k="${k}"${k==='more'?' role="button" aria-haspopup="menu" aria-label="More: Shop and Profile"':''}>${k==='league'?`<img class="nvi" src="${NAV_LEAGUE}" alt="" draggable="false" decoding="async">`:NAVI[k]}${l}${nbHtml(k)}</div>`).join('')}</div>`;
+const nav=a=>`<div class="nav"><i class="lamp" aria-hidden="true"></i>${[['home','Home'],['tasks','Tasks'],['focus','Focus'],['feed','Feed'],['league','League'],['more','More']].map(([k,l])=>`<div class="nv${k===a||(k==='more'&&(a==='profile'||a==='study'))?' on':''}" data-k="${k}"${k==='more'?' role="button" aria-haspopup="menu" aria-label="More: Shop and Profile"':''}>${k==='league'?`<img class="nvi" src="${NAV_LEAGUE}" alt="" draggable="false" decoding="async">`:NAVIMG[k]?`<img class="nvi nvx" src="${NAVIMG[k]}" alt="" draggable="false" decoding="async">`:NAVI[k]}${l}${nbHtml(k)}</div>`).join('')}</div>`;
 const AVH=()=>avatarSvg(hasAv()?avDecode(D.avatar):Object.assign(avDecode(''),{chr:ZIP_CHR}),{view:'head',bg:true,style:'width:100%;height:100%;display:block'});
 const tb=()=>`<div class="tb"><div class="tbp" data-pfgo role="button" aria-label="Open my profile">${AVH()}</div><div data-stkopen role="button" aria-label="Open my streak" style="display:flex;align-items:center;gap:7px;cursor:pointer">${goalDone()?goalChr(32):FLM(stkOn()?'currentColor':'#5a666f','var(--pg)',24,28)}<span${stkOn()?' style="color:#ff4b5c"':''}>${D.streak||0}</span></div><div data-shopgo role="button" aria-label="Open the Gem Shop" style="display:flex;align-items:center;gap:7px;cursor:pointer"><div style="width:22px;height:22px">${CUBE}</div><span>${(D.gems||0).toLocaleString()}</span></div><div class="sp"></div>${ICO.search}</div>`;
 const ring=(sz,sw,pct,col,tr)=>{const r=(sz-sw)/2,c=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${tr}" stroke-width="${sw}"/><circle class="rp" data-c="${c}" data-p="${pct}" cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c} ${c}" stroke-dashoffset="${c*(1-pct)}"/></svg>`};
@@ -1122,11 +1131,50 @@ SCREENS[IDX('Friends')].html=friendsHtml;SCREENS[IDX('Friends')].play=friendsPla
 }
 
 /* ---- Edit profile: real fields ---- */
+/* ---- Profile icon chooser: a row in Edit profile, and a one-time sheet the first time the Profile page opens ---- */
+const pfRowHtml=()=>{const k=pfKind();return `<div class="sfl">${esc(tr('Profile icon'))}</div><div class="pf-ro" data-pfro role="radiogroup" aria-label="${esc(tr('Profile icon'))}">${[['m','Male'],['f','Female']].map(([v,l])=>`<button type="button" class="pf-c${k===v?' on':''}" data-pfic="${v}" role="radio" aria-checked="${k===v?'true':'false'}">${pfImg(v,'pf-im')}<b>${esc(tr(l))}</b></button>`).join('')}</div>`};
+const PF={open:false};
+const pfClose=()=>{
+  if(!PF.open)return false;PF.open=false;
+  const ov=R&&R.isConnected?R.querySelector('[data-pfov]'):null,sh=R&&R.isConnected?R.querySelector('.pf-sh'):null;
+  const gone=()=>{if(ov&&ov.parentNode)ov.remove();if(sh&&sh.parentNode)sh.remove()};
+  if(SOFT||!sh||!sh.animate){gone();return true}
+  sh.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:240,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'}).onfinish=gone;
+  if(ov&&ov.animate)ov.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});
+  return true;
+};
+DZ.pfClose=pfClose;
+const pfAsk=()=>{
+  if(PF.open||!R||!R.isConnected||D.guest||pfKind())return;
+  try{if(localStorage.getItem(PFA()))return}catch(_){}
+  try{localStorage.setItem(PFA(),'1')}catch(_){}
+  PF.open=true;
+  R.insertAdjacentHTML('beforeend',`<div class="fd-cs-ov" data-pfov></div><div class="fd-cs pf-sh" role="dialog" aria-label="${esc(tr('Choose your profile icon'))}"><div class="fd-cs-g" aria-hidden="true"></div><div class="fd-cs-h"><b>${esc(tr('Choose your profile icon'))}</b><button type="button" class="fd-cs-x" data-pfx aria-label="${esc(tr('Close'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pf-sw">${pfRowHtml().replace(/<div class="sfl">[^<]*<\/div>/,'')}<p class="pf-n">${esc(tr('You can change this any time in Edit profile.'))}</p><button type="button" class="pf-skip" data-pfx>${esc(tr('Not now'))}</button></div></div>`);
+  hap('light');
+};
+if(!DZ.__pfBound){
+  DZ.__pfBound=1;
+  host.addEventListener('click',ev=>{
+    const c=ev.target.closest&&ev.target.closest('[data-pfic]');
+    if(c){
+      ev.stopPropagation();
+      const v=c.dataset.pfic;if(v!=='m'&&v!=='f')return;
+      pfSet(v);hap('success');
+      R.querySelectorAll('[data-pfic]').forEach(b=>{const on=b.dataset.pfic===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false')});
+      if(c.animate&&!SOFT)c.animate([{transform:'scale(1)'},{transform:'scale(1.08)',offset:.4},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1.3)'});
+      if(PF.open){setTimeout(()=>{pfClose();try{toast(tr('Profile icon saved'))}catch(_){}},420)}
+      return;
+    }
+    if(ev.target.closest&&(ev.target.closest('[data-pfx]')||ev.target.closest('[data-pfov]'))&&PF.open){ev.stopPropagation();hap('light');pfClose()}
+  },true);
+}
+{const k=IDX('Profile'),pp=SCREENS[k].play;SCREENS[k].play=function(){pp.apply(this,arguments);const run=RUN;setTimeout(()=>{if(run===RUN&&SCREENS[CUR]&&SCREENS[CUR].t==='Profile')pfAsk()},1100)}}
+
 {
   const k=IDX('Edit profile'),eh=SCREENS[k].html,ep=SCREENS[k].play;
   SCREENS[k].html=()=>{
     const first=esc(D.first||''),last=esc(D.last||''),user=esc(D.username||''),mail=esc(D.email||'');
-    return eh().replace('value="Aisha"','value="'+first+'" data-f="first" maxlength="30"').replace('value="Rahman"','value="'+last+'" data-f="last" maxlength="30"').replace('value="aisha_rahman"','value="'+user+'" data-f="username" maxlength="30" readonly style="opacity:.6"').replace('value="studyos8"','value="••••••••" readonly style="opacity:.6"').replace('value="aisha.rahman@gmail.com"','value="'+mail+'" readonly style="opacity:.6"')
+    return eh().replace('<div class="sfl">First name</div>',pfRowHtml()+'<div class="sfl">First name</div>').replace('value="Aisha"','value="'+first+'" data-f="first" maxlength="30"').replace('value="Rahman"','value="'+last+'" data-f="last" maxlength="30"').replace('value="aisha_rahman"','value="'+user+'" data-f="username" maxlength="30" readonly style="opacity:.6"').replace('value="studyos8"','value="••••••••" readonly style="opacity:.6"').replace('value="aisha.rahman@gmail.com"','value="'+mail+'" readonly style="opacity:.6"')
       .replace('<button class="sbtn" type="button" data-go="Export my data">','<button class="sbtn fill" type="button" data-savep style="margin-top:18px">SAVE CHANGES</button><button class="sbtn" type="button" data-go="Export my data">');
   };
   SCREENS[k].play=()=>{ep();const old=R.onclick;R.onclick=async e=>{
@@ -2925,12 +2973,60 @@ const MORE_ICONS={
   study:'<svg viewBox="0 0 24 24"><path d="M4 5.500A2.500 2.500 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500z" fill="#a98fa0"/><path d="M4 20.500A2.500 2.500 0 0 0 6.500 23H20v-3H6.500A2.500 2.500 0 0 0 4 20.500z" fill="#a98fa0" opacity=".6"/><path d="M9 8h7M9 11.500h5" stroke="#1b1e25" stroke-width="1.700" stroke-linecap="round"/></svg>',
   profile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="7.500" r="4.500" fill="#a98fa0"/><path d="M3.500 21c0-4.500 3.800-7 8.500-7s8.500 2.500 8.500 7z" fill="#a98fa0"/></svg>'
 };
+/* ---- Profile icon: the student picks the male or the female icon (nothing is guessed from the name or the photo) ---- */
+const PFK=()=>'studyos.pficon:'+(D.email||'me'),PFA=()=>'studyos.pficon.asked:'+(D.email||'me');
+const pfKind=()=>{const v=D.pfIcon;if(v==='m'||v==='f')return v;try{const l=localStorage.getItem(PFK());if(l==='m'||l==='f')return l}catch(_){}return ''};
+const pfUrl=k=>k==='f'?icProfFUrl:icProfMUrl;
+const pfImg=(k,cls)=>`<img class="${cls||'pfi'}" src="${pfUrl(k)}" alt="" draggable="false" decoding="async">`;
+// an avatar drawing is made to fill its whole frame (cropped, never letterboxed), so no empty strip shows under it
+const sq=h=>String(h||'').replace(/<svg(?![^>]*preserveAspectRatio)/,'<svg preserveAspectRatio="xMidYMid slice"');
+const pfSet=k=>{
+  if(k!=='m'&&k!=='f')return;
+  try{localStorage.setItem(PFK(),k)}catch(_){}
+  D.pfIcon=k;DZ.preGen=(DZ.preGen||0)+1;
+  try{if(CB.savePref)CB.savePref('pfIcon',k)}catch(_){}
+};
+DZ.pfKind=pfKind;
+/* ---- notification picture: my avatar drawn to a small JPEG and saved on the server, so my friends' phones can show it in their notifications ---- */
+const AVP={busy:false,last:'',retry:0};
+const avpKey=()=>'studyos.avpic:'+(D.email||'me');
+const avToJpeg=async code=>{
+  let svg=avatarSvg(avDecode(code),{view:'head',bg:true});
+  svg=svg.replace(/ style="fill:[^"]*"/g,'');   // the background colour is also in the fill attribute; the CSS version cannot be drawn on its own
+  const urls=[...new Set([...svg.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).filter(u=>!/^data:/.test(u)))];
+  for(const u of urls){
+    const r=await fetch(u);if(!r.ok)throw new Error('picture');
+    const b=await r.blob();
+    const dataUrl=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)});
+    svg=svg.split('href="'+u+'"').join('href="'+dataUrl+'"');
+  }
+  svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"');
+  const img=new Image();
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const cv=document.createElement('canvas');cv.width=192;cv.height=192;
+  const cx=cv.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,192,192);cx.drawImage(img,0,0,192,192);
+  return cv.toDataURL('image/jpeg',0.86);
+};
+DZ.avPush=async()=>{
+  if(AVP.busy||D.guest||!D.avatar||!D.email||!CB.avatarUpload||Date.now()<AVP.retry)return;
+  const code=String(D.avatar);
+  let done='';try{done=localStorage.getItem(avpKey())||''}catch(_){}
+  if(done===code||AVP.last===code)return;
+  AVP.busy=true;AVP.last=code;
+  try{
+    const jpg=await avToJpeg(code);
+    const r=await CB.avatarUpload(jpg);
+    if(r&&r.ok){try{localStorage.setItem(avpKey(),code)}catch(_){}}
+    else{AVP.last='';AVP.retry=Date.now()+5*60e3}
+  }catch(_){AVP.last='';AVP.retry=Date.now()+5*60e3}
+  AVP.busy=false;
+};
 function openMore(still){
   const nv=R&&R.querySelector?R.querySelector('.nv[data-k="more"]'):null;
   if(!nv)return false;
   R.querySelectorAll('.more-menu.out,.more-sc.out').forEach(x=>x.remove());
   if(R.querySelector('.more-menu'))return false;
-  R.insertAdjacentHTML('beforeend',`<div class="more-sc${still?' still':''}" data-moresc></div><div class="more-menu${still?' still':''}" role="menu" aria-label="More"><button type="button" class="more-row" role="menuitem" data-more="shop"><span class="mi">${DZ.gemSvg||MORE_ICONS.shop}</span>Shop</button><button type="button" class="more-row" role="menuitem" data-more="study"><span class="mi">${MORE_ICONS.study}</span>Study</button><button type="button" class="more-row" role="menuitem" data-more="profile"><span class="mi">${MORE_ICONS.profile}</span>Profile</button></div>`);
+  R.insertAdjacentHTML('beforeend',`<div class="more-sc${still?' still':''}" data-moresc></div><div class="more-menu${still?' still':''}" role="menu" aria-label="More"><button type="button" class="more-row" role="menuitem" data-more="shop"><span class="mi"><img class="mi-i" src="${icShopUrl}" alt="" draggable="false" decoding="async"></span>Shop</button><button type="button" class="more-row" role="menuitem" data-more="study"><span class="mi">${MORE_ICONS.study}</span>Study</button><button type="button" class="more-row" role="menuitem" data-more="profile"><span class="mi">${pfKind()?pfImg(pfKind(),"mi-i"):MORE_ICONS.profile}</span>Profile</button></div>`);
   if(!MOREON){const cur=R.querySelector('.nv.on');MOREADDED=!nv.classList.contains('on');MOREPREV=cur&&cur!==nv?cur:null}
   MOREON=true;
   if(MOREPREV)MOREPREV.classList.remove('on');
@@ -2968,7 +3064,7 @@ host.addEventListener('click',e=>{
   const k=n.dataset.k;hap('tick');
   if(k==='more'){e.stopPropagation();if(MOREON)closeMore();else openMore();return}
   if(k==='league'){if(MOREON)closeMore(true);if(SCREENS[CUR]&&SCREENS[CUR].t!=='League'&&!(DZ.slideTo&&DZ.slideTo('League')))go('League');return}
-  if(k==='feed'){if(MOREON)closeMore(true);if(SCREENS[CUR]&&SCREENS[CUR].t!=='Feed'&&!(DZ.slideTo&&DZ.slideTo('Feed')))go('Feed');return}
+  if(k==='feed'){if(MOREON)closeMore(true);if(SCREENS[CUR]&&SCREENS[CUR].t!=='Feed'){if(!(DZ.slideTo&&DZ.slideTo('Feed')))go('Feed')}else if(DZ.fdTop)DZ.fdTop();return}
   if(MOREON)closeMore(true);
   const tabName={home:'Home',tasks:'Tasks',focus:'Focus'}[k];
   if(tabName&&DZ.slideTo&&DZ.slideTo(tabName))return;
@@ -3999,6 +4095,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   DZ.fxNoPic='<svg class="fx-none" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="var(--chip,#2a323a)"/><circle cx="32" cy="25" r="11" fill="var(--mut,#9aa6b0)"/><path d="M12 54c2.500-10 10.500-15 20-15s17.500 5 20 15a30 30 0 0 1-40 0z" fill="var(--mut,#9aa6b0)"/></svg>';
   // Face for any person: avatar character > profile photo > default person icon.
   DZ.pfFace=(id,code,pic)=>{const a=DZ.fxChr(id,code,'face');if(a)return a;let p=pic||(id==='me'?D.picture:'');if(!p){const f=id==='me'?null:(D.friends||[]).find(x=>String(x.id)===String(id));p=f&&f.picture}
+    if(!p&&id==='me'&&DZ.pfKind&&DZ.pfKind())return pfImg(DZ.pfKind(),'pfi');
     return p?`<img src="${esc(p)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=DZ_NOPIC()">`:DZ.fxNoPic};
   window.DZ_NOPIC=()=>DZ.fxNoPic;
   DZ.fxCol=colOf;
@@ -4041,7 +4138,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   const badgeOf=(m,wait)=>m.state==='accepted'?(wait?'check':'gift'):m.state==='pending'?'clock':m.state==='incoming'?'bell':'plus';
   const gfMember=(m,i)=>{
     const b=badgeOf(m,gfWait());
-    return `<button type="button" class="gf-f ${m.state}${GF.open===m.id?' sel':''}" style="--i:${i||0}" data-gfm="${esc(m.id)}" aria-label="${esc(m.name)}"><span class="gf-ring">${face({n:m.name,id:m.id,pic:m.picture||''},'lg')}</span><i class="gf-bd ${b}" aria-hidden="true">${BADGE[b]}</i><b>${esc(String(m.name||'Friend').split(' ')[0])}</b></button>`;
+    return `<button type="button" class="gf-f ${m.state}${GF.open===m.id?' sel':''}" style="--i:${i||0}" data-gfm="${esc(m.id)}" aria-label="${esc(m.name)}"><span class="gf-ring"><span class="gf-pic">${sq(DZ.pfFace(m.id,m.avatar||'',m.picture||''))}</span></span><i class="gf-bd ${b}" aria-hidden="true">${BADGE[b]}</i><b>${esc(String(m.name||'Friend').split(' ')[0])}</b></button>`;
   };
   const gfPopHtml=()=>{
     const I=gfInfo();if(!I||!GF.open)return '';
@@ -4253,6 +4350,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   const fdCacheLoad=()=>{const u=D.email||'me';if(FD.user===u)return;FD.user=u;FD.items=null;FD.at=0;try{const j=JSON.parse(localStorage.getItem(FDK())||'null');if(j&&Array.isArray(j.items)){FD.items=j.items;FD.at=+j.at||0}}catch(_){}};
   const fdSave=()=>{try{localStorage.setItem(FDK(),JSON.stringify({at:FD.at,items:(FD.items||[]).slice(0,40).map(x=>({key:x.key,owner:x.owner,kind:x.kind,n:x.n,at:x.at,likes:x.likes,liked:x.liked,likers:x.likers}))}))}catch(_){}};
   const HRT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.700C5.600 15.700 2.700 12.500 2.700 8.700c0-2.700 2-4.700 4.500-4.700 1.800 0 3.400.9 4.800 2.800 1.400-1.900 3-2.800 4.800-2.800 2.500 0 4.500 2 4.500 4.700 0 3.800-2.900 7-9.300 12z"/></svg>';
+  const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.500 7.500 2.500 7.500h-17S6 15 6 9z"/><path d="M10 20a2.200 2.200 0 0 0 4 0"/></svg>';
   const PPL2='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.400"/><path d="M2.500 20c.6-3.600 3.200-5.400 6.500-5.400s5.900 1.800 6.500 5.400M16 4.800a3.200 3.200 0 0 1 0 6.200M18.500 14.800c1.800.7 2.800 2.300 3 5.200"/></svg>';
   const FDART={
     focus:'<svg viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="fdg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#3a7bff"/></linearGradient></defs><rect x="40" y="6" width="16" height="9" rx="3" fill="#2f5fd0"/><rect x="70" y="16" width="11" height="7" rx="3" fill="#2f5fd0" transform="rotate(40 75 19)"/><circle cx="48" cy="54" r="36" fill="url(#fdg1)"/><circle cx="48" cy="54" r="28" fill="#fff"/><path d="M48 54V35" stroke="#2f5fd0" stroke-width="5" stroke-linecap="round"/><path d="M48 54l13 8" stroke="#ff9f1c" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="54" r="4.500" fill="#2f5fd0"/><path d="M48 29v3M48 76v3M22 54h3M71 54h3" stroke="#9ab8ff" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -4262,13 +4360,14 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   const fdAgo=ms=>{const m=Math.max(1,Math.round((Date.now()-ms)/6e4));if(m<60)return T2x(m===1?'{0} min':'{0} mins',m);const h=Math.round(m/60);if(h<24)return T2x(h===1?'{0} hour':'{0} hours',h);const d=Math.round(h/24);return T2x(d===1?'{0} day':'{0} days',d)};
   const fdMin=n=>{n=Math.round(n);if(n<60)return T2x(n===1?'{0} minute':'{0} minutes',n);const h=Math.floor(n/60),m=n%60;return m?T2x('{0}h {1}m',h,m):T2x(h===1?'{0} hour':'{0} hours',h)};
   const fdText=it=>{if(it.kind==='focus')return T2x('Studied for {0}!',fdMin(it.n));if(it.kind==='tasks')return it.n===1?tr('Finished a task!'):T2x('Finished {0} tasks!',it.n);if(it.kind==='goal')return T2x('Completed a {0} day streak!',it.n);return T2x('Reached a {0} day streak!',it.n)};
-  const fdFace=p=>p&&p.me?DZ.pfFace('me',D.avatar,D.picture):DZ.pfFace(p?p.id:'',p?p.avatar:'',p?p.picture:'');
+  const fdFace=p=>sq(p&&p.me?DZ.pfFace('me',D.avatar,D.picture):DZ.pfFace(p?p.id:'',p?p.avatar:'',p?p.picture:''));
+  // the five reactions are Google emoji (Noto Color Emoji, bundled in fonts.css), the same pictures as on the Google keyboard
   const RX={
-    heart:{c:'#ff4b6e',n:'Love',s:HRT},
-    fire:{c:'#ff8a1c',n:'Fire',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.9 3.800 5.500 5.500 5.500 10.300A5.500 5.500 0 0 1 12 18a5.500 5.500 0 0 1-5.500-5.700c0-2.100.9-3.500 2.100-4.600.1 1.800.9 2.800 1.900 3.100C10 7.400 10.800 4 12 2zM12 22a4 4 0 0 1-4-3.400c1 .8 2.300 1.200 4 1.200s3-.4 4-1.200A4 4 0 0 1 12 22z"/></svg>'},
-    star:{c:'#ffc83d',n:'Star',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.300l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.100l-5.900 3.200 1.200-6.500L2.500 9.200l6.600-.9z" stroke-linejoin="round"/></svg>'},
-    bolt:{c:'#3aa8ff',n:'Energy',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.600 1.800L4.800 13.400h6L9.800 22.200l9.400-12.300h-6.300z" stroke-linejoin="round"/></svg>'},
-    smile:{c:'#ffb02e',n:'Happy',s:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="8.600" cy="10" r="1.400" fill="#2a1a00"/><circle cx="15.400" cy="10" r="1.400" fill="#2a1a00"/><path d="M7.400 14c.9 2.700 2.800 3.800 4.600 3.800s3.700-1.100 4.600-3.800z" fill="#2a1a00"/></svg>'}
+    heart:{c:'#ff4b6e',n:'Love',s:'\u2764\uFE0F'},
+    fire:{c:'#ff8a1c',n:'Fire',s:'\uD83D\uDD25'},
+    star:{c:'#ffc83d',n:'Star',s:'\u2B50'},
+    bolt:{c:'#3aa8ff',n:'Energy',s:'\u26A1'},
+    smile:{c:'#ffb02e',n:'Happy',s:'\uD83D\uDE04'}
   };
   const RXK=['heart','fire','star','bolt','smile'];
   const SMP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 12.500A8.500 8.500 0 1 1 11.500 3.500"/><path d="M8.500 14c.8 1.700 2 2.400 3.500 2.400s2.700-.7 3.500-2.400"/><path d="M9 9.500v.2M14.500 9.500v.2"/><path d="M18.500 2.500v5M16 5h5"/></svg>';
@@ -4280,8 +4379,8 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     return ks.map(k=>`<span class="fd-ch" style="--c:${RX[k].c}"><i>${RX[k].s}</i>${rx[k]}</span>`).join('');
   };
   const fdBtn=it=>{
-    const k=fdKind(it),ex=k!=='heart';
-    return `<div class="fd-acts" data-fdacts><button type="button" class="fd-lk${it.liked?' on':''}${ex?' ex':''}" style="--rc:${RX[k].c}" data-fdlk aria-pressed="${it.liked?'true':'false'}" aria-label="${esc(tr('Like'))}"><span class="fd-h${ex?' rx':''}"${ex?` style="color:${RX[k].c}"`:''}>${ex?RX[k].s:HRT}</span><span class="fd-n">${it.likes>0?`<b>${it.likes}</b>`:''}</span></button><button type="button" class="fd-sb" data-fdrxb aria-label="${esc(tr('React'))}">${SMP}</button><button type="button" class="fd-sb fd-cb" data-fdcm aria-label="${esc(tr('Comments'))}">${CMI}<b data-fdcn>${it.cm>0?it.cm:''}</b></button></div><div class="fd-rxs" data-fdrxs>${fdChips(it)}</div>`;
+    const k=fdKind(it),ex=!!it.liked;
+    return `<div class="fd-acts" data-fdacts><button type="button" class="fd-lk${it.liked?' on':''}${ex?' ex':''}" style="--rc:${RX[k].c}" data-fdlk data-noswipe aria-pressed="${it.liked?'true':'false'}" aria-label="${esc(tr('Like'))}"><span class="fd-h${ex?' rx':''}" data-k="${ex?k:'off'}"${ex?` style="color:${RX[k].c}"`:''}>${ex?RX[k].s:HRT}</span><span class="fd-n">${it.likes>0?`<b>${it.likes}</b>`:''}</span></button><button type="button" class="fd-sb" data-fdrxb aria-label="${esc(tr('React'))}">${SMP}</button><button type="button" class="fd-sb fd-cb" data-fdcm aria-label="${esc(tr('Comments'))}">${CMI}<b data-fdcn>${it.cm>0?it.cm:''}</b></button></div><div class="fd-rxs" data-fdrxs>${fdChips(it)}</div>`;
   };
   const fdBy=it=>{
     if(!(it.likes>0))return `<span class="fd-nl">${esc(tr('Be the first to like this'))}</span>`;
@@ -4321,11 +4420,11 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
       if(FD.err)return `<div class="fd-em"><b>${esc(FD.err)}</b><button type="button" class="fd-bt" data-fdretry>${esc(tr('TRY AGAIN'))}</button></div>${fdSugHtml()}`;
       return `<div class="fd-em"><div class="fd-ei">${DZ.pfFace('me',D.avatar,D.picture)}</div><b>${esc(tr('Nothing here yet'))}</b><p>${esc(tr('Study a little, finish a task or add a friend. Cards from you and your friends show up here.'))}</p><button type="button" class="fd-bt" data-invite>${esc(tr('Invite a friend'))}</button></div>${fdSugHtml()}`;
     }
-    return L.map((it,i)=>fdCard(it,i)+(i===0?fdSugHtml():'')).join('')+(L.length<1?'':'');
+    return (FD.stale?`<div class="fd-off" role="status">${esc(tr('Showing saved cards. Could not refresh.'))}</div>`:'')+L.map((it,i)=>fdCard(it,i)+(i===0?fdSugHtml():'')).join('');
   };
   const fdHtml=()=>{
     fdCacheLoad();gfCacheLoad();
-    return wrapD(`<div class="pg pgs fd" data-fdsc><div class="fd-hd"><h1>${esc(tr('Feed'))}</h1><div class="fd-hb"><button type="button" class="fd-ib" data-fdfr aria-label="${esc(tr('Friends and leaderboard'))}">${PPL2}</button><button type="button" class="fd-ib" data-fdadd aria-label="${esc(tr('Add a friend'))}">${PL}</button></div></div>${gfHtml()}<div class="fd-list" data-fdlist>${fdListHtml()}</div><div class="fd-pad"></div></div>${nav('feed')}`);
+    return wrapD(`<div class="pg pgs fd" data-fdsc><div class="fd-hd"><h1>${esc(tr('Feed'))}</h1><div class="fd-hb"><button type="button" class="fd-ib" data-fdbell aria-label="${esc(tr('Feed notifications'))}">${BELL}</button><button type="button" class="fd-ib" data-fdfr aria-label="${esc(tr('Friends and leaderboard'))}">${PPL2}</button><button type="button" class="fd-ib" data-fdadd aria-label="${esc(tr('Add a friend'))}">${PL}</button></div></div>${gfHtml()}<div class="fd-list" data-fdlist>${fdListHtml()}</div><div class="fd-pad"></div></div>${nav('feed')}`);
   };
   const fdRepaint=()=>{
     const box=R&&R.isConnected?$('[data-fdlist]',R):null;
@@ -4343,8 +4442,9 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     FD.loading=true;let r=null;try{r=await CB.feedLoad()}catch(_){r=null}FD.loading=false;
     if(r&&r.ok&&r.data&&Array.isArray(r.data.items)){
       const mine=new Map((FD.items||[]).filter(x=>x._busy||x._dirty).map(x=>[x.key,x]));
-      FD.items=r.data.items.map(x=>mine.get(x.key)||x);FD.at=Date.now();FD.err='';fdSave();
+      FD.items=r.data.items.map(x=>mine.get(x.key)||x);FD.at=Date.now();FD.err='';FD.stale=false;fdSave();
     }else if(!(FD.items&&FD.items.length))FD.err=(r&&r.message)||tr('Could not load your feed.');
+    else FD.stale=true;
     fdRepaint();
   };
   const fdSugLoad=async()=>{
@@ -4374,8 +4474,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   // the reaction pop: ring, little icons and sparkles flying out, one big icon floating up, the picture hops
   const fdBurst=(card,btn,on,kind)=>{
     const rxd=RX[kind]||RX.heart,reduce=SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-    hap(on?'cta':'light');
-    try{if(on){CUE.pop();setTimeout(()=>{try{CUE.ping()}catch(_){}},110)}else CUE.tap()}catch(_){}
+    hap(on?'cta':'light');   // haptics only: the like button makes no sound
     if(on)setTimeout(()=>hap('success'),160);
     const h=$('.fd-h',btn);
     btn.classList.remove('pulse');
@@ -4401,7 +4500,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
       for(let i=0;i<16;i++){
         const ic=i%2===0,a=(i/16)*Math.PI*2+(Math.random()-.5)*.5,r=44+Math.random()*44,sz=ic?10+Math.random()*9:4+Math.random()*4;
         const p=fdPart(layer,cx,cy,ic?rxd.s:'',ic?'fd-ph':'fd-pd');
-        p.style.width=p.style.height=sz+'px';p.style.color=ic?rxd.c:COL[i%COL.length];if(!ic)p.style.background=COL[(i+2)%COL.length];
+        p.style.width=p.style.height=sz+'px';p.style.fontSize=(sz*.95)+'px';p.style.color=ic?rxd.c:COL[i%COL.length];if(!ic)p.style.background=COL[(i+2)%COL.length];
         const tx=Math.cos(a)*r,ty=Math.sin(a)*r-8;
         fly(p,[{transform:'translate(-50%,-50%) scale(.2) rotate(0)',opacity:1},{transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(1.1) rotate(${(Math.random()-.5)*80}deg)`,opacity:1,offset:.55},{transform:`translate(calc(-50% + ${tx*1.15}px),calc(-50% + ${ty+22}px)) scale(.4) rotate(${(Math.random()-.5)*140}deg)`,opacity:0}],{duration:640+Math.random()*320,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
       }
@@ -4418,9 +4517,9 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   };
   // the icon in the like button follows your reaction
   const fdIcon=(b,it)=>{
-    const h=$('.fd-h',b);if(!h)return;const k=fdKind(it),ex=k!=='heart';
+    const h=$('.fd-h',b);if(!h)return;const k=fdKind(it),ex=!!it.liked,key=ex?k:'off';
     h.classList.toggle('rx',ex);h.style.color=ex?RX[k].c:'';b.style.setProperty('--rc',ex?RX[k].c:'#ff4b6e');
-    const want=ex?RX[k].s:HRT;if(h.dataset.k!==k){h.innerHTML=want;h.dataset.k=k}
+    if(h.dataset.k!==key){h.innerHTML=ex?RX[k].s:HRT;h.dataset.k=key}
   };
   const fdCmCount=it=>{const el=fdCardEl(it.key),n=el&&$('[data-fdcn]',el);if(n)n.textContent=it.cm>0?String(it.cm):''};
   // update one card in place from the item (never replaces the buttons, so a running animation is not cut)
@@ -4486,15 +4585,49 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   };
   /* ---- the reaction bar (hold the heart, or tap the smiley) ---- */
   const fdPkClose=now=>{const p=R&&R.isConnected?$('.fd-pk',R):null;if(!p)return;if(now||SOFT)p.remove();else{p.classList.add('out');setTimeout(()=>{if(p.parentNode)p.remove()},170)}};
+  // while a finger slides over the picker: the emoji under it rises and is remembered; letting go sends it
+  const fdPkHover=(x,y)=>{
+    const pk=R&&R.isConnected?$('.fd-pk',R):null;if(!pk)return '';
+    const pr=pk.getBoundingClientRect();let hot='';
+    if(y>=pr.top-170&&y<=pr.bottom+130){
+      let best=1e9;
+      pk.querySelectorAll('.fd-pb').forEach(b=>{const r=b.getBoundingClientRect(),cx=(r.left+r.right)/2,d=Math.abs(x-cx);if(x>=pr.left-14&&x<=pr.right+14&&d<best&&d<=r.width*.62){best=d;hot=b.dataset.fdrx}});
+    }
+    pk.querySelectorAll('.fd-pb').forEach(b=>b.classList.toggle('hot',b.dataset.fdrx===hot));
+    pk.classList.toggle('has',!!hot);
+    return hot;
+  };
   const fdPkOpen=card=>{
     const a=card&&$('[data-fdacts]',card);if(!a)return;
     fdPkClose(true);
-    a.insertAdjacentHTML('beforeend',`<div class="fd-pk" role="menu" aria-label="${esc(tr('React'))}">${RXK.map((k,i)=>`<button type="button" class="fd-pb" role="menuitem" data-fdrx="${k}" style="--i:${i};--c:${RX[k].c}" aria-label="${esc(tr(RX[k].n))}"><span>${RX[k].s}</span></button>`).join('')}</div>`);
-    hap('press');try{CUE.pop()}catch(_){}
+    a.insertAdjacentHTML('beforeend',`<div class="fd-pk" data-noswipe role="menu" aria-label="${esc(tr('React'))}">${RXK.map((k,i)=>`<button type="button" class="fd-pb" role="menuitem" data-fdrx="${k}" style="--i:${i};--c:${RX[k].c}" aria-label="${esc(tr(RX[k].n))}"><span>${RX[k].s}</span></button>`).join('')}</div>`);
+    hap('press');   // no sound
+  };
+  /* ---- emoji keyboard for comments (Google's emoji, drawn with the bundled Noto Color Emoji font) ---- */
+  const EMJ={"smile": ["😀", ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "🥲", "😊", "😇", "🙂", "😉", "😍", "🥰", "😘", "😋", "😛", "😜", "🤪", "🤗", "🤔", "🫡", "🤫", "😎", "🤓", "🥳", "😏", "😴", "😭", "😢", "😡", "🥺", "😱", "🤯", "😬", "🙄", "😤", "🤒", "🥵", "🥶"]], "hand": ["👍", ["👍", "👎", "👏", "🙌", "👐", "🤝", "🙏", "💪", "👌", "✌️", "🤞", "🤟", "🤘", "👋", "🤙", "👊", "✊", "🫶", "👆", "👇", "👈", "👉", "☝️", "✍️", "🖐️", "🤌", "🫰", "👀", "🧠", "🫂"]], "love": ["❤️", ["❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎", "💖", "💗", "💓", "💞", "💕", "💘", "💝", "💔", "❤️‍🔥", "✨", "⭐", "🌟", "💫", "🔥", "⚡", "💥", "🎉", "🎊", "🏆", "🥇", "🥈", "🥉", "🎖️", "👑", "💎", "🚀"]], "study": ["📚", ["📚", "📖", "📝", "✏️", "🖊️", "📌", "📎", "📅", "⏰", "⏱️", "⏳", "🎓", "💡", "🔬", "🧪", "🧮", "💻", "📱", "🎧", "🎯", "✅", "☑️", "❌", "❓", "❗", "📈", "📊", "🗂️", "🔔", "🏫", "🧑‍🎓"]], "nature": ["🌈", ["🐶", "🐱", "🐼", "🦊", "🦁", "🐯", "🐸", "🐵", "🐧", "🦉", "🦋", "🐢", "🐬", "🌱", "🌳", "🌸", "🌻", "🌈", "☀️", "🌙", "☁️", "❄️", "🍀", "🌍"]], "food": ["🍕", ["🍎", "🍌", "🍓", "🍉", "🍕", "🍔", "🍟", "🌮", "🍿", "🍩", "🍪", "🎂", "🍫", "☕", "🧋", "🥤", "💧", "🍜", "🍙", "🥪"]]};
+  const EMJK=Object.keys(EMJ);
+  const emHtml=cat=>`<div class="fd-em-t" role="tablist">${EMJK.map(k=>`<button type="button" class="fd-em-c${k===cat?' on':''}" data-fdemc="${k}" role="tab" aria-selected="${k===cat?'true':'false'}">${EMJ[k][0]}</button>`).join('')}</div><div class="fd-em-g" role="grid">${EMJ[cat][1].map(x=>`<button type="button" class="fd-em-b" data-fdemo="${esc(x)}" aria-label="${esc(x)}">${x}</button>`).join('')}</div>`;
+  const emToggle=force=>{
+    const p=R&&R.isConnected?$('[data-fdemp]',R):null,b=R&&R.isConnected?$('[data-fdcsem]',R):null;if(!p)return;
+    const on=force===undefined?p.hidden:!!force;
+    p.hidden=!on;if(b)b.classList.toggle('on',on);
+    if(on){if(!p.dataset.cat){p.dataset.cat='smile';p.innerHTML=emHtml('smile')}try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(_){}}
+  };
+  const emInsert=x=>{
+    const inp=R&&R.isConnected?$('[data-fdcsin]',R):null;if(!inp)return;
+    const room=(inp.maxLength>0?inp.maxLength:200)-inp.value.length;if(x.length>room){hap('buzz');return}
+    const a=typeof inp.selectionStart==='number'?inp.selectionStart:inp.value.length,z=typeof inp.selectionEnd==='number'?inp.selectionEnd:a;
+    inp.value=inp.value.slice(0,a)+x+inp.value.slice(z);
+    const at=a+x.length;try{inp.setSelectionRange(at,at)}catch(_){}
+    hap('tick');
   };
   /* ---- comments sheet ---- */
   const FC={key:'',items:null,loading:false,open:false,err:'',sending:false};
-  const fdCmRow=c=>`<div class="fd-cr${c._tmp?' tmp':''}" data-fdcid="${esc(c.id)}"><span class="fd-ca">${fdFace(c.user)}</span><div class="fd-cx"><div class="fd-cn"><b>${esc(c.user&&c.user.me?tr('You'):((c.user&&c.user.name)||tr('Friend')))}</b><small>${esc(fdAgo(c.at))}</small></div><p>${esc(c.text)}</p></div>${c.canDelete&&!c._tmp?`<button type="button" class="fd-cd" data-fdcdel="${esc(c.id)}" aria-label="${esc(tr('Delete'))}">${XX}</button>`:''}</div>`;
+  // emoji inside a comment are wrapped so they can be drawn bigger than the words; a comment with only emoji is drawn very big
+  const EMRE=/(\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*)/gu;
+  const fdEmoji=t=>{const s=String(t||'');const n=(s.match(EMRE)||[]).length,only=s.replace(EMRE,'').replace(/[\s\uFE0F\u200D]/g,'')==='';return {h:esc(s).replace(EMRE,'<span class="fd-emj">$1</span>'),only:only&&n>=1&&n<=3}};
+  const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 6.500h17"/><path d="M9.500 3.500h5a1 1 0 0 1 1 1v2h-7v-2a1 1 0 0 1 1-1z"/><path d="M5.800 6.500l.9 12.300a2 2 0 0 0 2 1.700h6.600a2 2 0 0 0 2-1.700l.9-12.300"/><path d="M10 10.500v6M14 10.500v6"/></svg>';
+  const fdCmRow=c=>`<div class="fd-cr${c._tmp?' tmp':''}" data-fdcid="${esc(c.id)}"><span class="fd-ca">${fdFace(c.user)}</span><div class="fd-cx"><div class="fd-cn"><b>${esc(c.user&&c.user.me?tr('You'):((c.user&&c.user.name)||tr('Friend')))}</b><small>${esc(fdAgo(c.at))}</small></div><p${fdEmoji(c.text).only?' class="fd-big"':''}>${fdEmoji(c.text).h}</p></div>${c.canDelete&&!c._tmp?`<button type="button" class="fd-cd" data-fdcdel="${esc(c.id)}" aria-label="${esc(tr('Delete'))}">${TRASH}</button>`:''}</div>`;
   const fdCmListHtml=()=>{
     if(!FC.items){
       if(FC.err)return `<div class="fd-ce"><p>${esc(FC.err)}</p><button type="button" class="fd-bt" data-fdcretry>${esc(tr('TRY AGAIN'))}</button></div>`;
@@ -4509,9 +4642,9 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     const it=fdFind(key);if(!it)return;
     FC.open=true;FC.key=key;FC.items=null;FC.err='';FC.sending=false;
     fdPkClose(true);
-    R.insertAdjacentHTML('beforeend',`<div class="fd-cs-ov" data-fdcsov></div><div class="fd-cs" role="dialog" aria-label="${esc(tr('Comments'))}"><div class="fd-cs-g" aria-hidden="true"></div><div class="fd-cs-h"><b>${esc(tr('Comments'))}</b><button type="button" class="fd-cs-x" data-fdcsx aria-label="${esc(tr('Close'))}">${XX}</button></div><div class="fd-cs-l" data-fdcsl>${fdCmListHtml()}</div><div class="fd-cs-f"><input class="dz-in" data-fdcsin type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${esc(tr('Write a comment...'))}"><button type="button" class="fd-cs-s" data-fdcssend aria-label="${esc(tr('Send'))}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400L21 12 3.400 3.600l.1 6.500L15 12 3.500 13.900z"/></svg></button></div></div>`);
+    R.insertAdjacentHTML('beforeend',`<div class="fd-cs-ov" data-fdcsov></div><div class="fd-cs" role="dialog" aria-label="${esc(tr('Comments'))}"><div class="fd-cs-g" aria-hidden="true"></div><div class="fd-cs-h"><b>${esc(tr('Comments'))}</b><button type="button" class="fd-cs-x" data-fdcsx aria-label="${esc(tr('Close'))}">${XX}</button></div><div class="fd-cs-l" data-fdcsl>${fdCmListHtml()}</div><div class="fd-em-p" data-fdemp hidden></div><div class="fd-cs-f"><button type="button" class="fd-cs-em" data-fdcsem aria-label="${esc(tr('Emoji'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M8 14c.9 1.700 2.200 2.500 4 2.500s3.100-.8 4-2.500"/><path d="M9 9.500v.2M15 9.500v.2"/></svg></button><input class="dz-in" data-fdcsin type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${esc(tr('Write a comment...'))}"><button type="button" class="fd-cs-s" data-fdcssend aria-label="${esc(tr('Send'))}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400L21 12 3.400 3.600l.1 6.500L15 12 3.500 13.900z"/></svg></button></div></div>`);
     hap('light');
-    const inp=$('[data-fdcsin]',R);if(inp)inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fdCmSend()}});
+    const inp=$('[data-fdcsin]',R);if(inp){inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fdCmSend()}});inp.addEventListener('focus',()=>emToggle(false))}
     let r=null;try{r=CB.feedComments?await CB.feedComments(key):null}catch(_){r=null}
     if(!FC.open||FC.key!==key)return;
     if(r&&r.ok&&r.data&&Array.isArray(r.data.comments)){FC.items=r.data.comments;it.cm=FC.items.length;fdCmCount(it)}
@@ -4561,9 +4694,35 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     let r=null;try{r=CB.feedCommentDel?await CB.feedCommentDel(id):null}catch(_){r=null}
     if(!(r&&r.ok)&&FC.key===key&&FC.items===items){items.splice(Math.min(at,items.length),0,gone);if(it){it.cm=items.length;fdCmCount(it)}fdCmPaint(false);hap('buzz');toast((r&&r.message)||tr('Could not remove that comment.'))}
   };
+  /* ---- deleting a comment: a small question in the middle of the screen first ---- */
+  const DLG={open:false,id:''};
+  const fdDlClose=()=>{
+    if(!DLG.open)return false;DLG.open=false;
+    const w=R&&R.isConnected?$('[data-fddlw]',R):null;if(!w)return true;
+    const bx=$('.fd-dl',w),ov=$('[data-fddlov]',w);
+    if(SOFT||!bx||!bx.animate){w.remove();return true}
+    bx.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.9)'}],{duration:150,easing:'ease-in',fill:'forwards'}).onfinish=()=>{if(w.parentNode)w.remove()};
+    if(ov&&ov.animate)ov.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
+    return true;
+  };
+  const fdAskDel=id=>{
+    if(DLG.open||!R||!R.isConnected)return;
+    if(!(FC.items&&FC.items.some(c=>c.id===id)))return;
+    DLG.open=true;DLG.id=id;
+    try{const a=document.activeElement;if(a&&a.blur&&/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()}catch(_){}
+    R.insertAdjacentHTML('beforeend',`<div class="fd-dl-w" data-fddlw data-noswipe><div class="fd-dl-ov" data-fddlov></div><div class="fd-dl" role="alertdialog" aria-modal="true" aria-label="${esc(tr('Delete comment?'))}"><div class="fd-dl-i">${TRASH}</div><b>${esc(tr('Delete comment?'))}</b><p>${esc(tr('This cannot be undone.'))}</p><div class="fd-dl-b"><button type="button" class="fd-dl-no" data-fddlno>${esc(tr('Cancel'))}</button><button type="button" class="fd-dl-ok" data-fddlok>${esc(tr('Delete'))}</button></div></div></div>`);
+    hap('press');
+  };
   /* ---- reactions and comments from your friends: a dot on the Feed tab and a phone notification ---- */
   FD.act={ids:[]};
   DZ.fdUnread=()=>FD.act.ids;
+  // tapping the Feed tab while on the Feed: back to the top, and fetch the newest cards
+  DZ.fdTop=()=>{
+    const sc=R&&R.isConnected?$('[data-fdsc]',R):null;if(!sc)return;
+    hap('light');
+    if(sc.scrollTop>40){try{sc.scrollTo({top:0,behavior:SOFT?'auto':'smooth'})}catch(_){sc.scrollTop=0}}
+    if(!FD.loading&&Date.now()-(FD.topAt||0)>4000){FD.topAt=Date.now();fdLoad(true);gfLoad(true)}
+  };
   const FDAK=()=>'studyos.feedact.at:'+(D.email||'me');
   const fdOnFeed=()=>!!(R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed');
   const fdSeen=()=>{FD.act.ids=[];try{if(CB.feedSeen)CB.feedSeen()}catch(_){}};
@@ -4591,29 +4750,108 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   window.__fdActVis=()=>{if(document.visibilityState==='visible')setTimeout(fdActPoll,600)};
   document.addEventListener('visibilitychange',window.__fdActVis);
   setTimeout(fdActPoll,6000);
-  const LP={t:0,fired:false,x:0,y:0};
+  /* ---- Feed notification settings: one switch per kind ---- */
+  const FNK=()=>'studyos.feednotif:'+(D.email||'me');
+  const FN={open:false,p:{likes:true,comments:true,friends:true},busy:{}};
+  const fnLoadLocal=()=>{try{const j=JSON.parse(localStorage.getItem(FNK())||'null');if(j&&typeof j==='object')Object.assign(FN.p,{likes:j.likes!==false,comments:j.comments!==false,friends:j.friends!==false})}catch(_){}};
+  const fnSaveLocal=()=>{try{localStorage.setItem(FNK(),JSON.stringify(FN.p))}catch(_){}};
+  const FN_ROWS=[['likes','Likes and reactions','When a friend reacts to your cards'],['comments','Comments','When a friend comments on your cards'],['friends','Friend news','When a friend reaches a streak goal or studies a lot']];
+  const fnRowsHtml=()=>FN_ROWS.map(([k,t,s])=>`<div class="fd-nr"><div><b>${esc(tr(t))}</b><small>${esc(tr(s))}</small></div><button type="button" class="fd-tg${FN.p[k]?' on':''}" role="switch" aria-checked="${FN.p[k]?'true':'false'}" data-fntg="${k}" aria-label="${esc(tr(t))}"><i></i></button></div>`).join('');
+  const fnOpen=async()=>{
+    if(FN.open||!R)return;FN.open=true;fnLoadLocal();
+    R.insertAdjacentHTML('beforeend',`<div class="fd-cs-ov" data-fdnsov></div><div class="fd-cs fd-ns" role="dialog" aria-label="${esc(tr('Feed notifications'))}"><div class="fd-cs-g" aria-hidden="true"></div><div class="fd-cs-h"><b>${esc(tr('Feed notifications'))}</b><button type="button" class="fd-cs-x" data-fdnsx aria-label="${esc(tr('Close'))}">${XX}</button></div><div class="fd-ns-l" data-fdnsl>${fnRowsHtml()}</div><p class="fd-ns-n">${esc(tr('Turn off what you do not want to hear about. You still see everything inside the Feed.'))}</p></div>`);
+    hap('light');
+    let r=null;try{r=CB.feedPrefs?await CB.feedPrefs():null}catch(_){r=null}
+    if(FN.open&&r&&r.ok&&r.data){Object.assign(FN.p,{likes:r.data.likes!==false,comments:r.data.comments!==false,friends:r.data.friends!==false});fnSaveLocal();const l=$('[data-fdnsl]',R);if(l)l.innerHTML=fnRowsHtml()}
+  };
+  const fnClose=()=>{
+    if(!FN.open)return false;FN.open=false;
+    const ov=R&&R.isConnected?$('[data-fdnsov]',R):null,sh=R&&R.isConnected?$('.fd-ns',R):null;
+    const gone=()=>{if(ov&&ov.parentNode)ov.remove();if(sh&&sh.parentNode)sh.remove()};
+    if(SOFT||!sh||!sh.animate){gone();return true}
+    sh.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:240,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'}).onfinish=gone;
+    if(ov&&ov.animate)ov.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});
+    return true;
+  };
+  const fnToggle=async k=>{
+    if(FN.busy[k])return;FN.busy[k]=1;
+    const was=FN.p[k];FN.p[k]=!was;fnSaveLocal();hap(FN.p[k]?'press':'light');
+    const b=$('[data-fntg="'+k+'"]',R);if(b){b.classList.toggle('on',FN.p[k]);b.setAttribute('aria-checked',FN.p[k]?'true':'false')}
+    let r=null;try{r=CB.feedPrefsSave?await CB.feedPrefsSave({[k]:FN.p[k]}):null}catch(_){r=null}
+    FN.busy[k]=0;
+    if(!(r&&r.ok)){FN.p[k]=was;fnSaveLocal();const b2=$('[data-fntg="'+k+'"]',R);if(b2){b2.classList.toggle('on',was);b2.setAttribute('aria-checked',was?'true':'false')}hap('buzz');toast((r&&r.message)||tr('Could not save your notification settings.'))}
+  };
+  {const prevClose=DZ.fdClose;DZ.fdClose=()=>{const on=R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Feed';if(on&&DLG.open)return fdDlClose();if(on&&FN.open)return fnClose();return prevClose?prevClose():false}}
+  const LP={t:0,fired:false,x:0,y:0,drag:false,hot:'',id:0};
   const fdPlay=()=>{
     enter();
     fdCacheLoad();gfCacheLoad();
     fdLoad(true);gfLoad(true);gfCount();fdSugLoad();
+    // keep the cards fresh while you are looking at them: every 45 s, and when the app comes back to the front
+    clearInterval(FD.tm);
+    const idle=()=>!FD.anim&&!FC.open&&!FN.open&&!GF.busy&&!R.querySelector('.fd-pk')&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
+    FD.tm=setInterval(()=>{
+      if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Feed'){clearInterval(FD.tm);return}
+      if(document.visibilityState==='hidden'||!idle())return;
+      fdLoad(true);
+    },45000);
     if(FD.act.ids.length||true)fdSeen();
     R.onpointerdown=e=>{
       const lk=e.target.closest&&e.target.closest('[data-fdlk]');
-      LP.fired=false;clearTimeout(LP.t);
+      LP.fired=false;LP.drag=false;LP.hot='';clearTimeout(LP.t);
       if(!lk)return;
-      LP.x=e.clientX;LP.y=e.clientY;
-      LP.t=setTimeout(()=>{LP.fired=true;const c=lk.closest('[data-fdc]');if(c)fdPkOpen(c)},420);
+      LP.x=e.clientX;LP.y=e.clientY;LP.id=e.pointerId;
+      LP.t=setTimeout(()=>{
+        LP.fired=true;const c=lk.closest('[data-fdc]');if(!c)return;
+        fdPkOpen(c);LP.drag=true;DZ.dragging=true;
+        try{lk.setPointerCapture(LP.id)}catch(_){}
+      },380);
     };
-    const lpOff=()=>{clearTimeout(LP.t)};
-    R.onpointerup=lpOff;R.onpointercancel=lpOff;
-    R.onpointermove=e=>{if(LP.t&&(Math.abs(e.clientX-LP.x)>10||Math.abs(e.clientY-LP.y)>10))lpOff()};
-    R.oncontextmenu=e=>{if(e.target.closest&&e.target.closest('[data-fdlk]'))e.preventDefault()};
+    const lpEnd=ev=>{
+      clearTimeout(LP.t);
+      const wasDrag=LP.drag,hot=LP.hot;LP.drag=false;LP.hot='';
+      if(wasDrag){
+        DZ.dragging=false;
+        if(ev&&ev.type==='pointerup'&&hot){
+          const pk=$('.fd-pk',R),card=pk&&pk.closest('[data-fdc]'),it=card&&fdFind(card.dataset.fdc);
+          fdPkClose();
+          if(it&&!D.guest){if(!(it.liked&&(it.mine||'heart')===hot))fdReact(it,hot);else hap('light')}
+        }
+        if(DZ.pend){DZ.pend=false;refresh()}
+      }
+      if(LP.fired)setTimeout(()=>{LP.fired=false},350);   // the click that follows a long press is ignored, then forgotten
+    };
+    R.onpointerup=lpEnd;R.onpointercancel=lpEnd;
+    R.onpointermove=ev=>{
+      if(LP.drag){
+        const h=fdPkHover(ev.clientX,ev.clientY);
+        if(h!==LP.hot){LP.hot=h;if(h)hap('tick')}
+        return;
+      }
+      if(LP.t&&(Math.abs(ev.clientX-LP.x)>12||Math.abs(ev.clientY-LP.y)>12))clearTimeout(LP.t);
+    };
+    R.oncontextmenu=ev=>{if(ev.target.closest&&ev.target.closest('[data-fdlk],.fd-pk'))ev.preventDefault()};
     R.onclick=async e=>{
       if(await gfClick(e))return;
+      if(DLG.open){
+        if(e.target.closest('[data-fddlok]')){const id=DLG.id;fdDlClose();fdCmDel(id);return}
+        if(e.target.closest('[data-fddlno]')||e.target.closest('[data-fddlov]')){hap('light');fdDlClose();return}
+        return;
+      }
+      if(FN.open){
+        if(e.target.closest('[data-fdnsx]')||e.target.closest('[data-fdnsov]')){hap('light');fnClose();return}
+        const tg=e.target.closest('[data-fntg]');if(tg){fnToggle(tg.dataset.fntg);return}
+        if(e.target.closest('.fd-ns'))return;
+      }
+      if(e.target.closest('[data-fdbell]')){fnOpen();return}
       if(FC.open){
         if(e.target.closest('[data-fdcsx]')||e.target.closest('[data-fdcsov]')){hap('light');fdCmClose();return}
+        if(e.target.closest('[data-fdcsem]')){hap('light');emToggle();return}
+        const emc=e.target.closest('[data-fdemc]');
+        if(emc){const p=$('[data-fdemp]',R);if(p){p.dataset.cat=emc.dataset.fdemc;p.innerHTML=emHtml(emc.dataset.fdemc);hap('tick')}return}
+        const emo=e.target.closest('[data-fdemo]');if(emo){emInsert(emo.dataset.fdemo);return}
         if(e.target.closest('[data-fdcssend]')){fdCmSend();return}
-        const dl=e.target.closest('[data-fdcdel]');if(dl){fdCmDel(dl.dataset.fdcdel);return}
+        const dl=e.target.closest('[data-fdcdel]');if(dl){fdAskDel(dl.dataset.fdcdel);return}
         if(e.target.closest('[data-fdcretry]')){FC.err='';FC.items=null;fdCmPaint(false);const k=FC.key;FC.open=false;fdCmOpen(k);return}
         if(e.target.closest('.fd-cs'))return;
       }
@@ -5245,6 +5483,7 @@ function back(soft){
   if(DZ.chestClose&&DZ.chestClose())return true;
   if(DZ.lqClose&&DZ.lqClose())return true;
   if(DZ.fdClose&&DZ.fdClose())return true;
+  if(DZ.pfClose&&DZ.pfClose())return true;
   if(closeMore())return true;
   if(t==='Home')return false;
   if(t==='Streak goal'){hap('buzz');try{toast(tr('Pick your next goal to continue'))}catch(_){}return true}
@@ -6235,7 +6474,7 @@ ${banner}${qh}${stats}${th}
 
 let POPINIT=false;
 const api={openShop(){DZ.openShop('Study')},startFocus(){go('Focus');if(!F.running&&F.mode==='focus'&&F.left>0){start();go('Focus',true)}},navOnly,refresh,go,back,screen:()=>SCREENS[CUR]&&SCREENS[CUR].t,names:()=>SCREENS.map(s=>s.t),
-  update(d){if(!POPINIT){POPINIT=true;D.streakPop=(d&&d.streakPop)||0}const was=D.streakPop||0;const xs=(d&&d.tasks?d.tasks.filter(t=>t.done).length:0)+'|'+Math.round((d&&d.todayMin)||0)+'|'+((d&&d.flashcardCount)||0)+'|'+((d&&d.gradeCount)||0);if(DZ.xpSig!==undefined&&DZ.xpSig!==xs&&DZ.lgCheck)setTimeout(()=>{try{DZ.lgCheck('data')}catch(_){}},2200);DZ.xpSig=xs;Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if(DZ.paintBadges)DZ.paintBadges();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
+  update(d){if(!POPINIT){POPINIT=true;D.streakPop=(d&&d.streakPop)||0}const was=D.streakPop||0;const xs=(d&&d.tasks?d.tasks.filter(t=>t.done).length:0)+'|'+Math.round((d&&d.todayMin)||0)+'|'+((d&&d.flashcardCount)||0)+'|'+((d&&d.gradeCount)||0);if(DZ.xpSig!==undefined&&DZ.xpSig!==xs&&DZ.lgCheck)setTimeout(()=>{try{DZ.lgCheck('data')}catch(_){}},2200);DZ.xpSig=xs;Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if(DZ.avPush)setTimeout(()=>{try{DZ.avPush()}catch(_){}},2500);if(DZ.paintBadges)DZ.paintBadges();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
   destroy(){try{if(DZ.liveNote)CB.focusLive&&CB.focusLive({show:false});const mm=document.querySelector('.fcx-mini');if(mm)mm.remove()}catch(_){}try{clearInterval(lgTimer);document.removeEventListener('visibilitychange',lgVis)}catch(_){}if(DZ.undoHide)DZ.undoHide();if(DZ.stopSound)DZ.stopSound();RUN++;timers.forEach(clearTimeout);ro.disconnect();host.innerHTML='';host.classList.remove('dz')}};
 setTimeout(()=>{try{if(!RUN_DEAD()&&!D.guest&&DZ.lgPrefetch)DZ.lgPrefetch()}catch(_){}},3000);
 setTimeout(()=>{try{if(!RUN_DEAD()&&!D.guest&&DZ.gfLoad)DZ.gfLoad(true)}catch(_){}},3600);

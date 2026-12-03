@@ -256,6 +256,10 @@ router.patch("/:id", async (req, res, next) => {
       });
     }
 
+    if (updates.completed === true) {
+      try { await require("../services/feedAlerts").friendActivity(req.student._id, req.student); } catch { /* never blocks saving */ }
+    }
+
     return res.status(200).json({
       message: "Task updated successfully.",
       task,

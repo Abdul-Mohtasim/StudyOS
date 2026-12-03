@@ -25,24 +25,33 @@ function load() {
 }
 const isLive = () => !!load();
 
-const CHANNEL = { like: "studyos-feed", comment: "studyos-feed" };
+const CHANNEL = { like: "studyos-feed", comment: "studyos-feed", streak: "studyos-feed" };
+const channelOf = (type) => CHANNEL[type] || "studyos-friends";
 
-async function sendOne(token, msg, access) {
-  const body = {
-    message: {
-      token,
-      notification: { title: msg.title, body: msg.body || "" },
-      data: Object.fromEntries(Object.entries(msg.data || {}).map(([k, v]) => [k, String(v)])),
-      android: {
-        priority: "HIGH",
-        notification: { channel_id: msg.channel || "studyos-friends", icon: "ic_stat_studyos", sound: "studyos_notify", ...(msg.tag ? { tag: String(msg.tag).slice(0, 60) } : {}) },
-      },
-    },
-  };
+const str = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, String(v == null ? "" : v)]));
+
+// Phones with the app's own notification code get a DATA message: the app builds the notification itself (sender's picture,
+// name in the header line). Older phones get the plain notification message the system draws.
+async function sendOne(token, msg, access, rich) {
+  const message = rich
+    ? {
+        token,
+        data: str({ sx: "1", type: msg.type, ref: msg.ref, t: msg.title, b: msg.body, ic: msg.icon, tag: msg.tag, ch: channelOf(msg.type) }),
+        android: { priority: "HIGH" },
+      }
+    : {
+        token,
+        notification: { title: msg.title, body: msg.body || "" },
+        data: str({ type: msg.type, ref: msg.ref }),
+        android: {
+          priority: "HIGH",
+          notification: { channel_id: channelOf(msg.type), icon: "ic_stat_studyos", sound: "studyos_notify", ...(msg.tag ? { tag: String(msg.tag).slice(0, 60) } : {}) },
+        },
+      };
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ message }),
   });
   if (res.ok) return { r: "ok" };
   let text = "";
@@ -53,23 +62,26 @@ async function sendOne(token, msg, access) {
 }
 
 // Sends one message to every phone of one student. Never throws. Returns { live, tokens, sent, error }.
-// `tag` makes a newer message replace an older one of the same card, so "Aina and 2 others liked your streak" is one line.
-async function pushToUser(userId, { title, body, type, ref, tag }) {
+// `tag` makes a newer message replace an older one of the same card. `fromId` is who it is about (their picture is shown).
+async function pushToUser(userId, { title, body, type, ref, tag, fromId }) {
   const out = { live: false, tokens: 0, sent: 0, error: "" };
   try {
     if (!load()) { out.error = "FIREBASE_SERVICE_ACCOUNT is missing or not valid JSON on the server."; return out; }
     out.live = true;
-    const rows = await PushToken.find({ user: userId }).select("token").limit(8).lean();
+    const rows = await PushToken.find({ user: userId }).select("token cap").limit(8).lean();
     out.tokens = rows.length;
     if (!rows.length) { out.error = "This account has no phone registered for push yet."; return out; }
     const client = await auth.getClient();
     const t = await client.getAccessToken();
     const access = t && (t.token || t);
     if (!access) { out.error = "Could not get a Google access token with the service account."; return out; }
+    let icon = "";
+    if (rows.some((r) => (r.cap || 1) >= 2)) { try { icon = await require("./avatarPic").iconFor(fromId); } catch { icon = ""; } }
+    const msg = { title: String(title || "StudyOS").slice(0, 120), body: String(body || "").slice(0, 300), type: type || "", ref: ref || "", tag: tag || "", icon };
     const dead = [];
     await Promise.all(rows.map(async (r) => {
       try {
-        const o = await sendOne(r.token, { title: String(title || "StudyOS").slice(0, 120), body, tag, channel: CHANNEL[type], data: { type: type || "", ref: ref || "" } }, access);
+        const o = await sendOne(r.token, msg, access, (r.cap || 1) >= 2);
         if (o.r === "ok") out.sent++;
         else { out.error = o.why || "send failed"; if (o.r === "dead") dead.push(r.token); }
       } catch (err) { out.error = String((err && err.message) || err).slice(0, 200); }

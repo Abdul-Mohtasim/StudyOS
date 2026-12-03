@@ -188,6 +188,9 @@ router.post("/", async (req, res) => {
       console.error("Could not award gems:", gemError);
     }
 
+    // tell friends about big moments (a streak goal, an hour of study today)
+    try { await require("../services/feedAlerts").friendActivity(req.student._id, req.student); } catch { /* never blocks saving */ }
+
     return res.status(201).json({ session, gems: gems ? gems.balance : null, gemsAdded: gems ? gems.added : 0 });
   } catch (error) {
     console.error("Could not save focus session:", error);

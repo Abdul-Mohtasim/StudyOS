@@ -120,7 +120,7 @@
   --bg:#0a0d10; --surface:#0f1317; --card:#1b2229; --card2:#232b33; --line:#2a323a;
   --fg:#ebe8ea; --muted:#8f9ca8; --mauve:#c9b8c3; --gold:#e8a83a; --green:#2f8f6a; --blue:#4a6fd0;
   --flame1:#e92f3a; --flame2:#ff5a36; --flame3:#ffb02e;
-  --display:'Fredoka',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+  --display:'Fredoka','Noto Color Emoji App',system-ui,sans-serif; --body:'Nunito','Noto Color Emoji App',system-ui,sans-serif;
   color-scheme:dark;
 }
 .dz *{box-sizing:border-box}
@@ -4858,3 +4858,202 @@ html[data-palette="mono"] .dz .scr.n.nd.lt{--mut:#4f4f4f}
 .dz .fd-cs-s:active{transform:translateY(2px);box-shadow:0 1px 0 #1899d6}
 .dz .fd-cs-s svg{width:21px;height:21px;margin-left:2px}
 @media (prefers-reduced-motion:reduce){.dz .fd-pk,.dz .fd-pb,.dz .fd-cs,.dz .fd-cs-ov,.dz .fd-cr,.dz .fd-ch{animation:none}}
+
+
+/* ==================== v178: Feed notification settings ==================== */
+.dz .fd-ns{min-height:0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.dz .fd-ns-l{padding:4px 18px 4px}
+.dz .fd-nr{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1.5px solid color-mix(in srgb,var(--ink) 11%,transparent)}
+.dz .fd-nr:last-child{border-bottom:0}
+.dz .scr .fd-nr b{display:block;font:800 16.5px var(--body);color:var(--ink)!important}
+.dz .scr .fd-nr small{display:block;margin-top:3px;font:600 13px/1.35 var(--body);color:color-mix(in srgb,var(--ink) 66%,var(--card))!important}
+.dz .fd-tg{flex:none;position:relative;width:54px;height:32px;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 22%,var(--card));cursor:pointer;transition:background-color .2s;-webkit-tap-highlight-color:transparent}
+.dz .fd-tg i{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.dz .fd-tg.on{background:#35c46b}
+.dz .fd-tg.on i{transform:translateX(22px)}
+.dz .scr .fd-ns-n{margin:6px 18px 4px;font:600 13px/1.4 var(--body);color:color-mix(in srgb,var(--ink) 64%,var(--card))!important}
+
+
+/* ==================== v179: Feed polish ==================== */
+/* long lists stay smooth: cards far off screen are not painted */
+.dz .fd-c{content-visibility:auto;contain-intrinsic-size:auto 300px}
+.dz .fd-c:first-of-type,.dz .fd-c:nth-of-type(-n+3){content-visibility:visible}
+.dz .fd-lk .fd-n b,.dz .fd-ch,.dz .fd-sb b{font-variant-numeric:tabular-nums}
+.dz .fd-off{margin:0 0 6px;padding:9px 14px;border-radius:12px;background:color-mix(in srgb,#e0a23a 22%,var(--card));color:var(--ink);font:700 13px/1.35 var(--body);text-align:center;animation:fdIn .3s both}
+/* very small phones: the picture beside the text gets a little smaller so the words keep their space */
+@media (max-width:350px){.dz .fd-art{width:76px;height:76px;margin-top:-38px}.dz .fd-top{padding-right:84px}.dz .scr .fd-tx{font-size:19px}.dz .fd-lk,.dz .fd-sb{height:46px}}
+/* the heart button reacts at once on touch (no 300 ms wait, no text selection) */
+.dz .fd-lk,.dz .fd-sb,.dz .fd-pb{touch-action:manipulation}
+
+
+/* ==================== v180: Feed sizes that work on every screen, emoji keyboard ====================
+   The app draws a 360 px wide page and scales it to the screen (up to 1.5x, centred on tablets).
+   So sizes here are plain px: phone widths from 320 to 430 and tablets all scale the same way and nothing can overlap. */
+.dz .fd{padding-left:18px;padding-right:18px}
+.dz .fd-hd{margin-bottom:12px}
+.dz .scr .fd-hd h1{font-size:30px}
+.dz .fd-top{min-height:104px;padding-right:112px;align-items:center}
+.dz .fd-av{width:56px;height:56px}
+.dz .fd-art{width:100px;height:100px;top:2px;margin-top:0}
+.dz .scr .fd-who b{font-size:17px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.dz .scr .fd-who small{font-size:14.5px}
+.dz .scr .fd-tx{margin:10px 0 14px;padding-right:0;font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+.dz .fd-acts{gap:9px}
+.dz .fd-lk{height:48px;min-width:62px;padding:0 15px;font-size:17px}
+.dz .fd-sb{min-width:48px;height:48px;padding:0 12px}
+.dz .fd-h{width:24px;height:24px}
+.dz .scr .fd-n b,.dz .scr .fd-sb b{font-size:17px}
+.dz .fd-ch{height:27px;font-size:13px}
+.dz .fd-lf{width:32px;height:32px}
+.dz .scr .fd-lt{font-size:15.5px}
+.dz .scr .fd-nl{font-size:14px}
+.dz .scr .fd-cn b{font-size:15px}.dz .scr .fd-cx p{font-size:15.5px}
+.dz .fd-cs{max-height:82%}
+.dz .fd .gf-f{width:66px}
+.dz .fd .gf-ring{width:60px}
+.dz .fd .gf-bd{top:32px;right:calc((66px - 60px)/2 - 4px)}
+.dz .fd-sc .ff-card{width:156px}
+.dz .fd-sc .ff-card .ff-av{width:80px;height:80px}
+.dz .scr .fd-sc .ff-card b{font-size:17px}
+.dz .scr .fd-sc .ff-card small{font-size:13px}
+/* the v179 small-phone shrink is not needed any more (the whole page already scales) */
+@media (max-width:350px){.dz .fd-art{width:100px;height:100px;margin-top:0}.dz .fd-top{padding-right:112px}.dz .scr .fd-tx{font-size:21px}.dz .fd-lk,.dz .fd-sb{height:48px}}
+/* emoji keyboard in the comment box */
+.dz .fd-cs-em{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dz .fd-cs-em.on{background:#1cb0f6;color:#fff}
+.dz .fd-cs-em svg{width:24px;height:24px}
+.dz .fd-em-p{border-top:1.5px solid color-mix(in srgb,var(--ink) 12%,transparent);background:color-mix(in srgb,var(--ink) 4%,var(--card))}
+.dz .fd-em-p[hidden]{display:none}
+.dz .fd-em-t{display:flex;gap:2px;padding:6px 10px 0;overflow-x:auto;scrollbar-width:none}
+.dz .fd-em-c{flex:none;width:44px;height:40px;border:0;border-radius:12px 12px 0 0;background:transparent;font-size:22px;line-height:1;cursor:pointer;border-bottom:3px solid transparent;-webkit-tap-highlight-color:transparent}
+.dz .fd-em-c.on{border-bottom-color:#1cb0f6;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.dz .fd-em-g{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;height:168px;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dz .fd-em-b{height:40px;border:0;border-radius:10px;background:transparent;font-size:26px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.dz .fd-em-b:active{background:color-mix(in srgb,var(--ink) 14%,transparent);transform:scale(1.2)}
+.dz .fd-em-c,.dz .fd-em-b,.dz .fd-cs-f input,.dz .fd-cx p,.dz .fd-tx{font-family:var(--body)}
+
+
+/* ==================== v181: bigger emoji in comments (fonts.css no longer reuses the Nunito/Fredoka names) ==================== */
+.dz .fd-emj{font-size:1.5em;line-height:1;vertical-align:-.14em;font-style:normal;font-weight:400}
+.dz .scr .fd-cx p.fd-big{font-size:48px;line-height:1.15;letter-spacing:3px;margin-top:2px}
+.dz .fd-cr:has(.fd-big) .fd-cn{margin-bottom:2px}
+.dz .fd-em-t{padding-top:8px}
+.dz .fd-em-c{width:50px;height:46px;font-size:28px}
+.dz .fd-em-g{grid-template-columns:repeat(7,1fr);height:216px;gap:3px;padding:10px 10px}
+.dz .fd-em-b{height:48px;font-size:34px}
+.dz .fd-cs-f input{font-size:18px}
+
+
+/* ==================== v182: Google emoji reactions, hold-and-slide, smaller gift row, WhatsApp-size emoji ==================== */
+/* every emoji is drawn with the bundled Google font, whatever the phone itself uses */
+.dz .fd-h.rx,.dz .fd-ch i,.dz .fd-pb span,.dz .fd-fx .fd-ph,.dz .fd-fx .fd-fh,.dz .fd-emj,.dz .fd-em-b,.dz .fd-em-c{font-family:'Noto Color Emoji App','Nunito',sans-serif;font-style:normal;font-weight:400}
+/* the like button shows your reaction as the emoji */
+.dz .fd-h.rx{font-size:22px;line-height:24px;text-align:center;color:inherit}
+.dz .fd-lk.on .fd-h.rx{filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--rc,#ff4b6e) 45%,transparent))}
+.dz .fd-lk{touch-action:none}
+.dz .fd-ch i{width:auto;height:17px;font-size:15px;line-height:17px}
+/* the reaction bar */
+.dz .fd-pk{padding:6px 8px;gap:0;border-radius:30px}
+.dz .fd-pb{width:46px;height:46px}
+.dz .fd-pb span{display:block;width:auto;height:auto;font-size:30px;line-height:34px;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.dz .fd-pb.hot span{transform:translateY(-20px) scale(1.65)}
+.dz .fd-pk.has .fd-pb:not(.hot) span{transform:scale(.86);opacity:.85}
+.dz .fd-pb:active{transform:none}
+/* flying emoji in the burst */
+.dz .fd-fx .fd-ph{display:block;line-height:1;text-align:center}
+.dz .fd-fx .fd-fh{width:auto;height:auto;font-size:38px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+/* emoji in comments: normal chat size (like WhatsApp), only a message made of 1 to 3 emoji is a bit bigger */
+.dz .fd-emj{font-size:1.2em;line-height:1;vertical-align:-.12em}
+.dz .scr .fd-cx p.fd-big{font-size:32px;line-height:1.2;letter-spacing:2px;margin-top:2px}
+.dz .fd-cx{min-width:0}
+.dz .fd-cx p{overflow-wrap:anywhere}
+.dz .fd-cs-f input{font-size:16px}
+/* the emoji keyboard: normal sizes */
+.dz .fd-em-c{width:44px;height:40px;font-size:24px}
+.dz .fd-em-g{grid-template-columns:repeat(8,1fr);height:196px;gap:2px;padding:8px 10px}
+.dz .fd-em-b{height:40px;font-size:30px}
+/* the gift row at the top of the Feed: round pictures, smaller, calmer */
+.dz .fd .gf-row{gap:6px}
+.dz .fd .gf-f{width:58px;gap:4px}
+.dz .fd .gf-ring{width:52px;height:52px;min-width:52px;max-width:52px;aspect-ratio:1/1;border-radius:50%;padding:2px;box-sizing:border-box;display:block;overflow:hidden;flex:none}
+.dz .fd .gf-ring .fx-av{width:48px;height:48px;min-width:48px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;display:block;box-shadow:none}
+.dz .fd .gf-ring .fx-av img,.dz .fd .gf-ring .fx-av svg{width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%}
+.dz .fd .gf-bd{width:20px;height:20px;top:30px;right:-1px;border-width:2px}
+.dz .scr .fd .gf-f b{font-size:11.5px}
+.dz .fd .gf .gf-go{height:42px;margin-top:8px;padding:0 14px;gap:8px;border-width:1.5px;border-radius:14px;font-size:12px;letter-spacing:.06em;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
+.dz .fd .gf .gf-go:active:not(.wait):not(.off){transform:translateY(3px)}
+.dz .fd .gf-bi{width:22px;height:22px}
+.dz .fd .gf-go .gf-cost{height:24px;padding:0 8px;font-size:12px}
+.dz .scr .fd .gf .gf-n{margin-top:6px;font-size:11px}
+
+
+/* ==================== v183: new icons (tab bar, More menu, profile icon) ====================
+   The new icons are full-colour gradient pictures: they are NOT tinted (tinting would flatten the gradients).
+   They follow the theme through the pill, the glow and the labels. All tab icons share one 26 x 26 box. */
+.dz .n .nv>svg{width:26px;height:26px;display:block}
+.dz .n .nv .nvi{width:26px;height:26px;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.dz .n .nv .nvx{opacity:.86;transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .18s,filter .2s;will-change:transform}
+.dz .n .nv.on .nvx{opacity:1;transform:translateY(-1px) scale(1.1);filter:drop-shadow(0 2px 4px color-mix(in srgb,var(--mv) 75%,transparent))}
+.dz .n .nv:not(.on) .nvx{filter:none}
+.dz .scr.nd .nv .nvx{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.dz .scr.nd .nv.on .nvx{filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--mv) 70%,transparent))}
+/* More menu rows: every icon the same size */
+.dz .more-row .mi{width:34px;height:34px}
+.dz .more-row .mi .mi-i{width:30px;height:30px;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+/* the chosen profile icon used as a picture */
+.dz .pfi,.dz .fx-av img.pfi,.dz .fx3 .fx-av img.pfi,.dz .gf-ring .fx-av img.pfi,.dz .ff-av img.pfi,.dz .fd-av img.pfi,.dz .fd-lf img.pfi,.dz .fd-ca img.pfi{width:100%;height:100%;object-fit:contain;padding:6%;box-sizing:border-box;display:block;border-radius:0}
+/* profile icon chooser */
+.dz .pf-ro{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2px 0 6px}
+.dz .pf-c{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 12px;border-radius:20px;border:2px solid color-mix(in srgb,var(--ink) 16%,transparent);background:var(--card);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .18s,background-color .18s,transform .12s}
+.dz .pf-c:active{transform:scale(.97)}
+.dz .pf-c.on{border-color:var(--mv);background:color-mix(in srgb,var(--mv) 26%,var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--mv) 30%,transparent)}
+.dz .pf-im{width:64px;height:64px;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.dz .scr .pf-c b{font:800 15px var(--body);color:var(--ink)!important}
+.dz .pf-sh{min-height:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.dz .pf-sw{padding:6px 18px 2px}
+.dz .scr .pf-n{margin:12px 2px 4px;text-align:center;font:600 13.5px/1.4 var(--body);color:color-mix(in srgb,var(--ink) 66%,var(--card))!important}
+.dz .pf-skip{display:block;margin:6px auto 0;height:42px;padding:0 24px;border:0;border-radius:14px;background:transparent;color:color-mix(in srgb,var(--ink) 70%,var(--card));font:800 13.5px var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+
+
+/* ==================== v184: gift-row pictures fill their circle, trash icon + confirm box, smaller comment emoji ==================== */
+/* Gift row: a real circle whose picture fills it completely (no empty strip, nothing dark under the picture) */
+.dz .fd .gf-ring{position:relative;display:block;width:54px;height:54px;min-width:54px;max-width:54px;padding:0;border-radius:50%;background:var(--chip);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--ink) 16%,transparent);overflow:visible;flex:none;aspect-ratio:auto}
+.dz .fd .gf-ring.got{box-shadow:0 0 0 3px #5fb8ff,0 0 16px 2px rgba(95,184,255,.7)}
+.dz .fd .gf-pic{position:absolute;inset:0;display:block;border-radius:50%;overflow:hidden;background:var(--chip)}
+.dz .fd .gf-pic>svg,.dz .fd .gf-pic>img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;object-position:center 20%}
+.dz .fd .gf-pic>img.pfi{object-fit:contain;padding:8%;box-sizing:border-box}
+.dz .fd .gf-f{width:62px}
+.dz .fd .gf-bd{top:33px;right:0}
+/* the same rule for the pictures on the cards, the likers and the comments */
+.dz .fd-av,.dz .fd-lf,.dz .fd-ca{position:relative;overflow:hidden;border-radius:50%}
+.dz .fd-av>svg,.dz .fd-av>img,.dz .fd-lf>svg,.dz .fd-lf>img,.dz .fd-ca>svg,.dz .fd-ca>img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;object-position:center 20%}
+/* comments: avatar, name and text line up; emoji are chat-sized */
+.dz .fd-cr{align-items:flex-start;gap:12px;padding:10px 0}
+.dz .fd-ca{margin-top:2px}
+.dz .fd-cn{min-height:20px;align-items:center}
+.dz .fd-emj{font-size:1.08em;line-height:1;vertical-align:-.1em}
+.dz .scr .fd-cx p.fd-big{font-size:22px;line-height:28px;letter-spacing:1px;margin-top:0}
+.dz .scr .fd-cx p{margin-top:1px;line-height:1.35}
+.dz .fd-cs-f input{font-size:16px}
+.dz .fd-em-c{width:40px;height:36px;font-size:20px}
+.dz .fd-em-g{grid-template-columns:repeat(8,1fr);height:184px;gap:2px;padding:8px 10px}
+.dz .fd-em-b{height:38px;font-size:24px}
+/* delete button: a red bin in the middle of its row */
+.dz .fd-cd{align-self:center;flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:color-mix(in srgb,#ff4b4b 13%,transparent);color:#ff4b4b;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .15s}
+.dz .fd-cd:active{transform:scale(.9);background:color-mix(in srgb,#ff4b4b 24%,transparent)}
+.dz .fd-cd svg{width:19px;height:19px;display:block}
+/* small question box, centred on the screen */
+.dz .fd-dl-w{position:absolute;inset:0;z-index:80;display:grid;place-items:center;padding:0 28px;box-sizing:border-box}
+.dz .fd-dl-ov{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fdOv .18s both}
+.dz .fd-dl{position:relative;width:100%;max-width:292px;box-sizing:border-box;padding:22px 18px 16px;border-radius:24px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 22px 50px rgba(0,0,0,.5),inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 10%,transparent);animation:fdDlIn .26s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes fdDlIn{from{opacity:0;transform:scale(.88) translateY(8px)}to{opacity:1;transform:none}}
+.dz .fd-dl-i{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#ff4b4b 14%,transparent);color:#ff4b4b}
+.dz .fd-dl-i svg{width:27px;height:27px;display:block}
+.dz .scr .fd-dl b{display:block;font:800 18px/1.25 var(--body);color:var(--ink)!important}
+.dz .scr .fd-dl p{margin:6px 0 16px;font:600 14px/1.4 var(--body);color:color-mix(in srgb,var(--ink) 68%,var(--card))!important}
+.dz .fd-dl-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dz .fd-dl-b button{height:44px;border:0;border-radius:14px;font:800 14px var(--body);letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s,box-shadow .1s}
+.dz .fd-dl-no{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 12%,transparent)}
+.dz .fd-dl-ok{background:#ff4b4b;color:#fff;box-shadow:0 3px 0 #d93a3a}
+.dz .fd-dl-b button:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+@media (prefers-reduced-motion:reduce){.dz .fd-dl,.dz .fd-dl-ov{animation:none}}

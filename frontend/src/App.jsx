@@ -283,6 +283,16 @@ async function cancelTimerAlert() {
 
 // Likes and comments from friends: a phone notification for each new one (shown while the app is open or just came back
 // to the front; one that arrives while the app is fully closed needs push from Firebase, which this project does not use yet).
+// Tapping a Feed notification opens the Feed page (also when the app was closed: it waits until the screens are ready).
+function openFeedSoon() {
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    let done = false;
+    try { done = Boolean(window.__studyosGo && window.__studyosGo("Feed")); } catch { done = false; }
+    if (done || tries > 40) clearInterval(timer);
+  }, 250);
+}
 let feedChannelReady = false;
 async function notifyFeedActivity(items) {
   if (!IS_NATIVE || !Array.isArray(items) || !items.length) return;
@@ -311,6 +321,7 @@ async function notifyFeedActivity(items) {
         body: String(it.body || "").slice(0, 160),
         channelId: "studyos-feed",
         smallIcon: "ic_stat_studyos",
+        extra: { open: "feed" },
         schedule: { at: new Date(Date.now() + 400 + i * 300), allowWhileIdle: true },
       };
     });
@@ -2729,6 +2740,9 @@ useEffect(() => {
   const feedActivity = () => giftCall("/api/feed/activity", "GET", null);
   const feedSeen = () => giftCall("/api/feed/seen", "POST", {});
   const pushTest = () => giftCall("/api/push/test", "POST", {});
+  const avatarUpload = (img) => giftCall("/api/pic", "PUT", { img });
+  const feedPrefs = () => giftCall("/api/feed/prefs", "GET", null);
+  const feedPrefsSave = (p) => giftCall("/api/feed/prefs", "PUT", p);
   const giftSend = async () => {
     const r = await giftCall("/api/gifts/send", "POST", {});
     if (r.ok) loadSocial();
@@ -2910,8 +2924,16 @@ useEffect(() => {
         }
         handles.push(await PushNotifications.addListener("registration", async (t) => {
           if (!t?.value) return;
-          const { ok, data } = await nativeApi("/api/push/register", "POST", { token: t.value }, authToken);
+          const { ok, data } = await nativeApi("/api/push/register", "POST", { token: t.value, cap: 2 }, authToken);
           try { localStorage.setItem("studyos_push_live", ok && data?.live ? "1" : "0"); } catch { /* ignore */ }
+        }));
+        // Android does not draw a Firebase notification while the app is open: the app gets it here and shows it itself.
+        handles.push(await PushNotifications.addListener("pushNotificationReceived", (n) => {
+          try { notifyFeedActivity([{ id: String(n?.id || Date.now()), title: n?.title || "StudyOS", body: n?.body || "" }]); } catch { /* ignore */ }
+        }));
+        handles.push(await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
+          const ty = String(a?.notification?.data?.type || "");
+          if (ty === "like" || ty === "comment" || ty === "streak") openFeedSoon();
         }));
         handles.push(await PushNotifications.addListener("registrationError", () => {
           try { localStorage.setItem("studyos_push_live", "0"); } catch { /* ignore */ }
@@ -2926,6 +2948,18 @@ useEffect(() => {
     return () => { alive = false; handles.forEach((h) => { try { h.remove(); } catch { /* ignore */ } }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authToken, student?.guest]);
+
+  // Tapping one of the app's own Feed notifications opens the Feed.
+  useEffect(() => {
+    if (!IS_NATIVE) return undefined;
+    let h = null;
+    let alive = true;
+    LocalNotifications.addListener("localNotificationActionPerformed", (a) => {
+      const n = a?.notification;
+      if (n?.extra?.open === "feed" || n?.channelId === "studyos-feed") openFeedSoon();
+    }).then((x) => { if (alive) h = x; else x.remove(); }).catch(() => {});
+    return () => { alive = false; try { h?.remove(); } catch { /* ignore */ } };
+  }, []);
 
   // The phone got its connection back: load the shop if it has no data yet.
   useEffect(() => {
@@ -5085,6 +5119,7 @@ async function undoDeleteTask() {
       theme: settingsTheme,
       palette: activePalette,
       showcase: typeof accountPrefs.showcase === "string" ? accountPrefs.showcase : "",
+      pfIcon: accountPrefs.pfIcon === "m" || accountPrefs.pfIcon === "f" ? accountPrefs.pfIcon : "",
       avatar: typeof accountPrefs.avatar === "string" ? accountPrefs.avatar : useCache ? PCACHE.avatar || "" : "",
       // The small sticker next to your picture (see design/status.js).
       status: typeof accountPrefs.status === "string" ? accountPrefs.status : "",
@@ -5334,6 +5369,9 @@ async function undoDeleteTask() {
     feedSeen,
     notifyFeed: notifyFeedActivity,
     pushTest,
+    avatarUpload,
+    feedPrefs,
+    feedPrefsSave,
     chestOpen,
     leagueLoad,
     achievementsLoad,

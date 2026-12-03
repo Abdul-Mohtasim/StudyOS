@@ -17,6 +17,8 @@ const FeedLike = require("../models/FeedLike");
 const FeedComment = require("../models/FeedComment");
 const Notification = require("../models/Notification");
 const { REACTIONS } = FeedLike;
+const StudentSettingsModel = StudentSettings;
+const { wants } = require("../services/feedAlerts");
 const requireAuth = require("../middleware/auth");
 
 const router = express.Router();
@@ -173,14 +175,28 @@ router.post("/like", async (req, res) => {
     // tell the card's owner once per person and card (not for your own cards)
     if (on && fresh && p.owner !== String(me)) {
       const already = await Notification.exists({ student: oid(p.owner), from: me, type: "like", ref: key });
-      if (!already) {
+      if (!already && (await wants(p.owner, "likes"))) {
         // "Aina liked your streak" or "Aina and 2 others liked your streak" (one line per card on the phone)
         const total = await FeedLike.countDocuments({ key, user: { $ne: oid(p.owner) } });
         const others = Math.max(0, total - 1);
-        const verb = kind === "heart" ? "liked" : `reacted ${EMOJI[kind]} to`;
+        // title = who (like the name beside the picture on other apps), body = what they did
+        const what = WHAT[p.kind] || "card";
+        const body = kind === "heart" ? `Liked your ${what}` : `Reacted ${EMOJI[kind]} to your ${what}`;
         const who = others ? `${displayOf(req.student)} and ${others} other${others > 1 ? "s" : ""}` : displayOf(req.student);
-        await notify(oid(p.owner), me, "like", `${who} ${verb} your ${WHAT[p.kind] || "card"}`, "Open your Feed to see it.", key);
+        await notify(oid(p.owner), me, "like", who, body, key);
       }
+    }
+    // a round number of reactions on your card is worth a message of its own
+    if (on && fresh && p.owner !== String(me)) {
+      try {
+        const total = await FeedLike.countDocuments({ key });
+        if ([5, 10, 25, 50, 100].includes(total) && (await wants(p.owner, "likes"))) {
+          const mref = `${key}#m${total}`;
+          if (!(await Notification.exists({ student: oid(p.owner), type: "like", ref: mref }))) {
+            await notify(oid(p.owner), null, "like", `Your ${WHAT[p.kind] || "card"}`, `Got ${total} reactions! Your friends are cheering you on.`, mref);
+          }
+        }
+      } catch { /* the reaction itself is saved */ }
     }
     const info = (await likersOf([key], me)).get(key);
     res.json({ key, ...info });
@@ -243,8 +259,9 @@ router.post("/comment", async (req, res) => {
     targets.delete(String(me));
     const name = displayOf(req.student), snippet = text.length > 80 ? text.slice(0, 77) + "..." : text;
     for (const t of [...targets].slice(0, 10)) {
+      if (!(await wants(t, "comments"))) continue;
       const mineCard = t === p.owner;
-      await notify(oid(t), me, "comment", mineCard ? `${name} commented on your ${WHAT[p.kind] || "card"}` : `${name} also commented`, snippet, key);
+      await notify(oid(t), me, "comment", name, mineCard ? `Commented: "${snippet}"` : `Also commented: "${snippet}"`, key);
     }
     const who = await whoMap([me], me);
     const total = await FeedComment.countDocuments({ key });
@@ -299,6 +316,32 @@ router.post("/seen", async (req, res) => {
   } catch (error) {
     req.log?.error?.(error);
     res.status(500).json({ message: "Could not update your activity." });
+  }
+});
+
+// GET /api/feed/prefs -> { likes, comments, friends }   PUT /api/feed/prefs { likes?, comments?, friends? }
+const PREF_KEYS = ["likes", "comments", "friends"];
+router.get("/prefs", async (req, res) => {
+  try {
+    const row = await StudentSettingsModel.findOne({ student: req.student._id }).select("prefs.feedNotif").lean();
+    const p = (row && row.prefs && row.prefs.feedNotif) || {};
+    res.json(Object.fromEntries(PREF_KEYS.map((k) => [k, p[k] !== false])));
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not load your notification settings." });
+  }
+});
+router.put("/prefs", async (req, res) => {
+  try {
+    const set = {};
+    for (const k of PREF_KEYS) if (req.body && typeof req.body[k] === "boolean") set[`prefs.feedNotif.${k}`] = req.body[k];
+    if (Object.keys(set).length) await StudentSettingsModel.updateOne({ student: req.student._id }, { $set: set }, { upsert: true, setDefaultsOnInsert: true });
+    const row = await StudentSettingsModel.findOne({ student: req.student._id }).select("prefs.feedNotif").lean();
+    const p = (row && row.prefs && row.prefs.feedNotif) || {};
+    res.json(Object.fromEntries(PREF_KEYS.map((k) => [k, p[k] !== false])));
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not save your notification settings." });
   }
 });
 

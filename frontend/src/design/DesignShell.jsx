@@ -27,7 +27,8 @@ export default function DesignShell({ data, actions, onTab, section }) {
     });
     apiRef.current = api;
     if (import.meta.env.DEV) window.__dz = api;
-    return () => { api.destroy(); apiRef.current = null; };
+    window.__studyosGo = (name) => { try { if (!apiRef.current || !apiRef.current.names().includes(name)) return false; apiRef.current.go(name); return true; } catch { return false; } };
+    return () => { api.destroy(); apiRef.current = null; try { delete window.__studyosGo; } catch { /* ignore */ } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -36,6 +37,8 @@ export default function DesignShell({ data, actions, onTab, section }) {
     const tab = { home: "home", tasks: "tasks", focus: "focus", focus_start: "focus", study: "study" }[target] || "home";
     live.current.onTab?.(tab);
     if (target === "shop") setTimeout(() => apiRef.current?.openShop?.(), 350);
+    // a tap on a Feed notification (from the app's own notification code)
+    if (target === "feed") { setTimeout(() => window.__studyosGo?.("Feed"), 350); setTimeout(() => window.__studyosGo?.("Feed"), 1100); }
     if (target === "focus_start") setTimeout(() => apiRef.current?.startFocus?.(), 350);
   }), []);
 

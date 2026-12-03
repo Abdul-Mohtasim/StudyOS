@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -156,6 +157,15 @@
         <!-- Firebase push: icon and channel used when a message arrives while the app is closed -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_studyos" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="studyos-friends" />
+
+        <!-- Push: StudyOS draws its own notifications (sender picture + name). It replaces the push plugin's service, and passes
+             every message that is not ours straight on to the plugin. -->
+        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
+        <service android:name=".StudyMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- Study reminders: fired by AlarmManager, restored after a restart -->
         <receiver android:name=".ReminderReceiver" android:exported="false" />

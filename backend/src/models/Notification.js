@@ -31,7 +31,7 @@ notificationSchema.post("save", async function (doc) {
   try {
     if (!doc || !doc.student || doc.read) return;
     const tag = doc.ref ? `${doc.type}:${require("crypto").createHash("md5").update(doc.ref).digest("hex").slice(0, 16)}` : "";
-    const r = await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref, tag });
+    const r = await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref, tag, fromId: doc.from });
     if (r && r.sent > 0) await doc.constructor.updateOne({ _id: doc._id }, { $set: { pushed: true } });
   } catch { /* the in-app notification is already saved */ }
 });
