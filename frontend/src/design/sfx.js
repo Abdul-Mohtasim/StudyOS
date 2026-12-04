@@ -7,8 +7,15 @@ import leagueUrl from './assets/league_up.mp3';
 import lpLoopUrl from './assets/lp_loop.wav';
 import lpGoUrl from './assets/lp_go.wav';
 import timerEndUrl from './assets/timer_end.mp3';
+import cxT1 from './assets/cx_t1.wav';
+import cxT2 from './assets/cx_t2.wav';
+import cxT3 from './assets/cx_t3.wav';
+import cxUp1 from './assets/cx_up1.wav';
+import cxUp2 from './assets/cx_up2.wav';
+import cxOpen from './assets/cx_open.wav';
+import cxGems from './assets/cx_gems.wav';
 
-const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl, timerEnd: timerEndUrl };
+const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl, timerEnd: timerEndUrl, cxT1, cxT2, cxT3, cxUp1, cxUp2, cxOpen, cxGems };
 let AC = null;
 const BUF = {}, LOAD = {};
 const ctx = () => {
@@ -29,6 +36,15 @@ export function preloadSfx(name) {
     .catch(() => { LOAD[name] = null; return null; });
   return LOAD[name];
 }
+/* Fade a playing sound out quickly (no click) so two chest sounds never pile on top of each other. */
+export function fadeSfx(s, ms = 45) {
+  try {
+    if (!s || !s._g) return;
+    const c = ctx(), t = c.currentTime, g = s._g.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + ms / 1000);
+    s.stop(t + ms / 1000 + .02);
+  } catch (e) { /* already stopped */ }
+}
 export function playSfx(name, volume = 1) {
   const c = ctx();
   if (!c) return null;
@@ -38,6 +54,7 @@ export function playSfx(name, volume = 1) {
     try {
       const s = c.createBufferSource(), g = c.createGain();
       s.buffer = buf; g.gain.value = volume; s.connect(g); g.connect(c.destination); s.start(0);
+      s._g = g;
       return s;
     } catch (e) { return null; }
   };
