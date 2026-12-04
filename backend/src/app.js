@@ -30,6 +30,10 @@ const leagueRoutes = require("./routes/league");
 const notificationRoutes = require("./routes/notifications");
 const supportRoutes = require("./routes/support");
 const onboardingRoutes = require("./routes/onboarding");
+const scoreRoutes = require("./routes/score");
+const Student = require("./models/Student");
+const { computeStudyScore } = require("./services/studyScore");
+const { scorePage, notFound: scoreNotFound } = require("./pages/scorePage");
 const { helpPage, feedbackPage } = require("./pages/helpPages");
 const {
   connectDatabase,
@@ -161,6 +165,7 @@ app.use("/api/pic", picRoutes);
 app.use("/api/league", leagueRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/onboarding", onboardingRoutes);
+app.use("/api/score", scoreRoutes);
 
 // Public Help Center and Feedback pages (the app opens these in the phone's browser).
 // They use a few inline styles and scripts and Google Fonts, so they get their own content security policy.
@@ -177,6 +182,31 @@ const sendPage = (build) => (req, res) => {
 };
 app.get(["/help", "/help/"], sendPage(helpPage));
 app.get(["/help/feedback", "/help/feedback/"], sendPage(feedbackPage));
+
+// Public Study Score page (the link behind "Add to LinkedIn"). Only works while the student has the public link turned on.
+// Lives outside /api, so it connects to the database itself and has its own, stricter rate limit.
+const scoreLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: Number(process.env.SCORE_PAGE_LIMIT) || 120, standardHeaders: "draft-8", legacyHeaders: false, message: "Too many requests. Please try again later." });
+const SCORE_CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const SCORE_CACHE = new Map(); // id -> { at, html }  (one minute, so a switched-off link disappears quickly)
+app.get("/score/:id", scoreLimiter, async (req, res) => {
+  const headers = { "Content-Security-Policy": SCORE_CSP, "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
+  const id = String(req.params.id || "");
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(id)) return res.status(404).set({ ...headers, "Cache-Control": "no-store" }).send(scoreNotFound());
+  try {
+    const hit = SCORE_CACHE.get(id);
+    if (hit && Date.now() - hit.at < 60000) return res.set({ ...headers, "Cache-Control": "public, max-age=60" }).send(hit.html);
+    await connectDatabase();
+    const st = await Student.findOne({ scoreShareId: id, scoreShareOn: true }).select("name displayName scoreTz").lean();
+    if (!st) { SCORE_CACHE.delete(id); return res.status(404).set({ ...headers, "Cache-Control": "no-store" }).send(scoreNotFound()); }
+    const html = scorePage(st, await computeStudyScore(st._id, st.scoreTz || 0));
+    if (SCORE_CACHE.size > 500) SCORE_CACHE.clear();
+    SCORE_CACHE.set(id, { at: Date.now(), html });
+    res.set({ ...headers, "Cache-Control": "public, max-age=60" }).send(html);
+  } catch (error) {
+    if (req.log) req.log.error({ err: error }, "Score page failed");
+    res.status(500).set({ ...headers, "Cache-Control": "no-store" }).send(scoreNotFound());
+  }
+});
 
 // Developer dashboard: what new students answered (where they heard about StudyOS, goals, subjects...).
 // Open /admin/onboarding and type the ADMIN_KEY once; the key stays in this browser tab only.

@@ -202,3 +202,7 @@ html[data-palette="mono"] .np.np-dark{--mv:#d6d6d6}
 @keyframes fc3ok{to{opacity:0;transform:translate(-80%,-30px) rotate(-16deg) scale(.85)}}
 @keyframes fc3again{15%{transform:translateX(-14px)}30%{transform:translateX(14px)}to{opacity:0;transform:translateX(90%) rotate(14deg) scale(.88)}}
 @media (prefers-reduced-motion:reduce){.fc3-tilt,.fc3-shadow,.fc3-front::after,.fc3-hint{animation:none}.fc3-card{transition:none}}
+
+.np-title{display:flex;align-items:center;justify-content:center;gap:9px}
+.np-title>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-ticon{flex:none;width:32px;height:32px;display:block;border:0;object-fit:contain;pointer-events:none}

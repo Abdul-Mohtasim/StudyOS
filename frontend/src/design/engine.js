@@ -355,7 +355,7 @@ const CHAR=`<svg class="qchar" viewBox="0 0 120 80"><path d="M6 80c0-18 14-25 34
 const SPARK=`<svg class="qsp" viewBox="0 0 24 24"><path d="M5 4l5 7M10 14l-6 4M16 9l-3 8" fill="none" stroke="#7a67d8" stroke-width="2.600" stroke-linecap="round"/></svg>`;
 
 const qaHtml=()=>(DZ.editTask=null,wrapD(homeInner()+`<div class="ov"></div><div class="qsheet"><div class="qhd"></div><div class="qtop"><div><div class="qh1">Quick add</div><div class="qh2">What would you like to add?</div></div><button class="qx" type="button" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></button></div>
-<div class="qgrid">${TILES.map(([k,l,p])=>`<button class="qt" type="button" data-open="${p}">${QI[k]}${l}</button>`).join('')}</div>
+<div class="qgrid">${TILES.map(([k,l,p])=>`<button class="qt" type="button" data-open="${p}">${k==='note'?'<img class="qni" src="/icons/qa-note.png" alt="" draggable="false">':QI[k]}${l}</button>`).join('')}</div>
 <div class="qban"><span class="qfl">${mascotHtml('wave',86)}</span><div class="qtx"><b>Stay on track!</b><span>Add anything to keep your study journey going.</span></div>${SPARK}</div>
 <button class="qcancel" type="button" data-close>Cancel</button></div>`));
 const qaPlay=()=>{
@@ -454,7 +454,7 @@ const COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const SAVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const qrHtml=()=>profHtml().replace(/<\/div><\/div>$/,'')+`<div class="ov" style="z-index:5"></div><div class="qsh" style="z-index:6"><div class="qhd"></div><h2>Share your profile</h2><p>Friends scan this to add you on StudyOS.</p><div class="qcard"><div class="qimg">${qrSvg()}<div class="qlogo">${LOGO}</div></div><div class="qn">Aisha Rahman</div><div class="qhh">@aisha_rahman</div></div><div class="qsb"><button class="prm" type="button" data-sh>${SHARE}Share link</button><button type="button" data-sh>${COPY}Copy</button><button type="button" data-sh>${SAVE}Save</button></div><button class="cl" type="button" data-close2>Close</button></div></div></div>`;
 
-const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback']]];
+const SET=[['Account',['Profile','Preferences','Appearance','Language','Accessibility','Notifications','Score on LinkedIn']],['Data',['Sync and offline','Export my data','Storage and downloads','Privacy settings']],['Support',['Help Center','Feedback']]];
 const setHtml=()=>`<div class="scr n nd" style="--pg:#181b22"><div class="ss"><div class="shd"><b>Settings</b><button type="button" data-done>DONE</button></div><div class="ssc">${SET.map(([h,a])=>`<h4>${h}</h4><div class="sgrp">${a.map(x=>`<div class="sit" data-it="${x}">${x}${CHV}</div>`).join('')}</div>`).join('')}<div class="sout" data-out role="button"><img class="soimg" src="/icons/signout.png" alt="" draggable="false"><span>SIGN OUT</span></div><div class="slk"><span>TERMS</span><span>PRIVACY POLICY</span><span>ACKNOWLEDGEMENTS</span></div></div></div></div>`;
 
 const IDX=t=>SCREENS.findIndex(s=>s.t===t);
@@ -488,7 +488,7 @@ const setPlay=()=>{S.mute=false;
  R.onclick=e=>{
   if(e.target.closest('[data-done]')){sfx.tick();hap('light');go(IDX('Profile'));return}
   const it=e.target.closest('[data-it]');if(!it)return;sfx.tick(1);hap('light');
-  const m={Profile:'Edit profile',Preferences:'Preferences','Sounds and haptics':'Preferences',Language:'Language',Appearance:'Themes',Notifications:'Notifications','Sync and offline':'Sync and offline','Export my data':'Export my data','Storage and downloads':'Storage and downloads','Privacy settings':'Privacy settings'}[it.dataset.it];if(m)go(IDX(m));
+  const m={Profile:'Edit profile',Preferences:'Preferences','Sounds and haptics':'Preferences',Language:'Language',Appearance:'Themes',Notifications:'Notifications','Score on LinkedIn':'Score on LinkedIn','Sync and offline':'Sync and offline','Export my data':'Export my data','Storage and downloads':'Storage and downloads','Privacy settings':'Privacy settings'}[it.dataset.it];if(m)go(IDX(m));
  }};
 const i0=IDX('Settings');
 SCREENS[i0]={...SCREENS[i0],d:'Account, study, data, subscription and support lists',html:setHtml,play:setPlay,spec:SPEC('Sections rise in one after another. The list scrolls. Appearance, Notifications, Profile and the study items open their pages. DONE returns to Profile.','Light tap on arrival and on every row.','Soft tick on every row.')};
@@ -655,13 +655,15 @@ const nsc=(t,body,hub)=>({t:hub?'Notifications':'Notifications · '+t,d:hub?'Rem
    else if(a==='tm'){if(b.classList.contains('dim')){hap('tick');return}NS[k]=(NS[k]+30)%1440;$('[data-t='+k+']',b).textContent=fm(NS[k]);hap('tick')}}}});
 const hubRow=(t,d,to)=>`<div class="nr" data-a="open" data-t="Notifications · ${to}"><div><b style="display:block">${t}</b><small>${d}</small></div>${CHN}</div>`;
 const NSC=[
- nsc('',()=>grp([hubRow('Reminders','Daily practice and streak reminders','Reminders'),hubRow('Friends','Updates on new followers and your friends’ achievements','Friends'),hubRow('Leaderboards','Progress updates on your league','Leaderboards'),hubRow('Friend Nudges','Reminders from friends','Friend Nudges'),hubRow('Announcements','Updates on new features, promotions, and events','Announcements')]),true),
+ nsc('',()=>grp([hubRow('Reminders','Daily practice and streak reminders','Reminders'),hubRow('Feed','Likes, comments and friend news on your Feed','Feed'),hubRow('Friends','Updates on new followers and your friends’ achievements','Friends'),hubRow('Leaderboards','Progress updates on your league','Leaderboards'),hubRow('Friend Nudges','Reminders from friends','Friend Nudges'),hubRow('Announcements','Updates on new features, promotions, and events','Announcements')]),true),
  nsc('Reminders',()=>grp([nic('Practice reminder','pm'),ntg('Smart scheduling','smart'),ntm('Reminder time','rt')])+grp([nic('Streak Freeze Used','pm'),nic('Streak Saver','p'),nic('Weekly progress','m')])+grp([ntg('Calendar integration','cal'),ntm('Start time','st',1)])),
+ nsc('Feed',()=>`<div class="ngrp fnp" data-fnpage>${DZ.fnRows?DZ.fnRows():''}</div><p class="fnp-n">${tr('Turn off what you do not want to hear about. You still see everything inside the Feed.')}</p>`),
  nsc('Friends',()=>grp([nic('New follower','pm'),nic('Friend activity','pm'),nic('Friend Streak invites','p')])),
  nsc('Leaderboards',()=>grp([nic('League status','p')])),
  nsc('Friend Nudges',()=>grp([nic('Friend Streaks','p'),nic('Study Quests','p'),nic('Study Groups','p')])),
  nsc('Announcements',()=>grp([nic('News + promotions','pm'),nic('Product updates + learning tips','pm'),nic('Research invitations','m')]))
 ];
+{const f=NSC.find(x=>x.t==='Notifications · Feed');if(f){const op=f.play;f.play=function(){op.call(this);const old=R.onclick;R.onclick=e=>{const g=e.target.closest('[data-fntg]');if(g){if(DZ.fnToggle)DZ.fnToggle(g.dataset.fntg);return}if(old)old(e)};if(DZ.fnFetch)DZ.fnFetch()}}}
 {const k=IDX('Privacy settings');SCREENS.splice(k>=0?k+1:SCREENS.length,0,...NSC)}
 })();
 /* ================= REAL DATA + ACTIONS (the design screens above are used as drawn) ================= */
@@ -682,7 +684,28 @@ const LOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const proLock=(k,t,d)=>`<div class="card pl-lock" data-prolock="${k}" role="button" aria-label="${esc(t)} is locked. Open the Gem Shop"><span class="pl-lki">${LOCKI}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div><span class="pl-go">Gem Shop</span></div>`;
 const dayWord=n=>n===0?'today':n+(n===1?' day':' days');
 const emptyRing=1;
-function toast(t){const d=document.createElement('div');d.className='dz-toast';d.textContent=t;(R||stage).appendChild(d);d.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,fill:'both'});setTimeout(()=>{if(d.isConnected)d.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>d.remove()},2200)}
+function toastRaw(t){const d=document.createElement('div');d.className='dz-toast';d.textContent=t;(R||stage).appendChild(d);d.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,fill:'both'});setTimeout(()=>{if(d.isConnected)d.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>d.remove()},2200)}
+/* Success messages never pop up on their own: they show for one second on the button the student just tapped (only if that
+   button has a text label), or not at all. Warnings, errors and "you need to ..." hints still appear as before. */
+const TOAST_KEEP=/could not|couldn|can.?t|cannot|not available|not enough|error|fail|wrong|invalid|offline|no internet|connect to|create your profile|enter |write |choose |pick |give the |only |over 1|empty|already|need |keep at least|type delete|unlock|contact|no account|coming soon|running|is full|trying|working on|testing|update the app|can send again|invite a friend|no gifts|please|first|reason|sharing is not|timer hidden|try again|expired|unable|denied|server/i;
+let LASTB=null,LASTBT=0;
+host.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest?e.target.closest('button,[role=button],.btn2,.sbtn,.cta'):null;if(b){LASTB=b;LASTBT=Date.now()}},true);
+const flashable=b=>{if(!b||!b.isConnected||b.dataset.flk)return false;
+ if(b.closest('.nav,.tk-tabs,.tk-fc,.chips,.tk-sc,.seg,.tk-row,.tk-seg,.fx-btn,.cb,.fab,.tk-ib,[role=checkbox]'))return false;
+ const tx=(b.textContent||'').trim();return tx.length>=2&&tx.length<=40&&b.offsetWidth>=70};
+function flashBtn(b,msg,ms){
+ if(!b||!b.isConnected||b.dataset.flk)return;
+ const k=String(Date.now()),orig=b.innerHTML,w=b.offsetWidth;
+ b.dataset.flk=k;b.style.minWidth=w+'px';b.classList.add('flashed');
+ b.innerHTML='<span class="flk">'+esc(String(msg))+'</span>';
+ setTimeout(()=>{if(b.dataset.flk!==k)return;delete b.dataset.flk;b.style.minWidth='';b.classList.remove('flashed');if(b.isConnected)b.innerHTML=orig},ms||1000);
+}
+DZ.flash=flashBtn;
+function toast(t,force){
+ const msg=String(t==null?'':t);if(!msg)return;
+ if(force||TOAST_KEEP.test(msg)){toastRaw(msg);return}
+ const b=LASTB;if(b&&Date.now()-LASTBT<6000&&flashable(b))flashBtn(b,msg,1000);
+}
 
 /* ---- Home ---- */
 const homeTasks=()=>(D.tasks||[]).filter(t=>!t.done).slice(0,3);
@@ -846,9 +869,13 @@ const hxDoneTxt=t=>{
   if(isToday(t.completedAt))return hxTr('Done at {0}',d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));
   return hxTr('Done {0}',d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}));
 };
+const hxTime=v=>{const m=/^(\d{2}):(\d{2})$/.exec(String(v||''));if(!m)return '';try{return new Date(2000,0,1,+m[1],+m[2]).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}catch(_){return v}};
+const RPL={daily:'Daily',weekdays:'Weekdays',weekly:'Weekly',monthly:'Monthly'};
+const RPI='<svg class="tl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+const BLI='<svg class="tl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 const hxRow=(t,ed)=>{
   const c=hxSubCol(t.subject),du=hxDue(t);
-  return `<div class="trow tkr${t.done?' dn2':''}" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}${t.done?`<u>${CHECKS}</u>`:''}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}${t.done?`<span class="tkx dd">${esc(hxDoneTxt(t))}</span>`:(du.txt?`<span class="tkx${du.cls?' '+du.cls:''}">${esc(du.txt)}</span>`:'')}${t.priority==='high'&&!t.done?`<span class="tkp">${tr('High')}</span>`:''}</div>${t.notes&&!t.done?`<div class="tkn">${esc(t.notes)}</div>`:''}</div><div class="cb${t.done?' ck':''}" data-cb role="checkbox" aria-checked="${!!t.done}" aria-label="${esc(tr('Finish task'))}">${t.done?CHECK:''}</div>${ed?`<button type="button" class="tedit" data-edit="${esc(t.id)}" aria-label="${esc(tr('Edit'))} ${esc(t.title)}"><img class="edimg" src="/icons/edit.png" alt="" draggable="false"></button>`:''}</div>`;
+  return `<div class="trow tkr${t.done?' dn2':''}" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}${t.done?`<u><img class="tdimg" src="/icons/tick-done.png" alt="" draggable="false"></u>`:''}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}${t.done?`<span class="tkx dd">${esc(hxDoneTxt(t))}</span>`:(du.txt?`<span class="tkx${du.cls?' '+du.cls:''}">${esc(du.txt+(t.dueTime?' · '+hxTime(t.dueTime):''))}</span>`:'')}${!t.done&&t.repeat&&t.repeat!=='none'?`<span class="tkx rp" title="${esc(tr(RPL[t.repeat]||'Repeats'))}">${RPI}${esc(tr(RPL[t.repeat]||''))}</span>`:''}${!t.done&&t.reminder&&t.reminder!=='none'&&t.dueTime?`<span class="tkx rp" aria-label="${esc(tr('Reminder on'))}">${BLI}</span>`:''}${t.priority==='high'&&!t.done?`<span class="tkp">${tr('High')}</span>`:''}</div>${t.notes&&!t.done?`<div class="tkn">${esc(t.notes)}</div>`:''}</div><div class="cb${t.done?' ck':''}" data-cb role="checkbox" aria-checked="${!!t.done}" aria-label="${esc(tr('Finish task'))}">${t.done?CHECK:''}</div>${ed?`<button type="button" class="tedit" data-edit="${esc(t.id)}" aria-label="${esc(tr('Edit'))} ${esc(t.title)}"><img class="edimg" src="/icons/edit.png" alt="" draggable="false"></button>`:''}</div>`;
 };
 const hxRing=(sz,sw,pct)=>{const r=(sz-sw)/2,c=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" style="stroke:var(--track)" stroke-width="${sw}"/><circle class="rp" data-c="${c}" data-p="${pct}" cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" style="stroke:var(--mv)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c} ${c}" stroke-dashoffset="${c*(1-pct)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`};
 const QAI={
@@ -857,7 +884,15 @@ const QAI={
   note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.500h9l4 4V20a1 1 0 01-1 1H6a1 1 0 01-1-1V4.500a1 1 0 011-1z"/><path d="M9 12h6M9 16h4"/></svg>',
   cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="7" width="13" height="13" rx="3"/><path d="M7.500 4h10a3 3 0 013 3v9"/></svg>',
 };
-const qaBtn=(k,l)=>`<button type="button" class="hx-qa" data-qa="${k}">${QAI[k]}<span>${tr(l)}</span></button>`;
+const QAC={task:'#10e36c',focus:'#8251fe',note:'#fac400',cards:'#10cfe3'};
+let QAN=0;
+const clockTxt=m=>{m=Math.max(1,Math.round(+m||25));return m<100?String(m).padStart(2,'0')+':00':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+// The Focus tile is a clock that shows the length the student picked on the Focus page (or the length learned from their own sessions).
+const clkInfo=()=>DZ.clockInfo?DZ.clockInfo():{txt:clockTxt(25),w:74,live:false,paused:false,brk:false,min:25};
+const clockSvg=()=>{const c=clkInfo(),t=c.txt,w=c.w,id='qcg'+(++QAN);
+ return `<svg class="qaclk" viewBox="0 0 96 96" role="img" aria-label="${esc(c.live||c.paused?hxTr('{0} min left',c.min):hxTr('{0} min',c.min))}"><defs><linearGradient id="${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#7d7dff"/></linearGradient></defs><rect x="9" y="21" width="78" height="51" rx="11" fill="url(#${id})"/><g fill="none" stroke="#8251fe" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 30A10 10 0 0 1 19.500 21H27"/><path d="M36 21H77A10 10 0 0 1 87 31"/><path d="M9.500 63A10 10 0 0 0 19.500 72H77A10 10 0 0 0 87 63"/><path d="M23 77V80M73 77V80"/></g><text data-qclk x="48" y="55" text-anchor="middle" fill="#8251fe" stroke="#8251fe" stroke-width="1.600" stroke-linejoin="round" font-family="Nunito,'Segoe UI',system-ui,sans-serif" font-weight="800" font-size="29" textLength="${w}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text></svg>`};
+const qaIcon=k=>k==='focus'?clockSvg():`<img class="qai" src="/icons/qa-${k}.png" alt="" draggable="false">`;
+const qaBtn=(k,l)=>{const c=k==='focus'?clkInfo():null;return `<button type="button" class="hx-qa${c&&c.live?' live':''}${c&&c.paused?' paused':''}${c&&c.brk?' brk':''}" data-qa="${k}" style="--qc:${QAC[k]}"><span class="qaic">${qaIcon(k)}</span><span class="qal">${tr(l)}</span></button>`};
 const hxGreet=()=>{const h=new Date().getHours();return tr(h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')};
 const hxKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const HW={off:0,dir:0},HG={open:false,cust:false};
@@ -905,7 +940,7 @@ const hxHome=()=>{
   const dateTxt=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   const sync=`<div class="sync"><i${D.online===false||D.pending?' style="background:#d49a3a"':''}></i>${D.syncing?tr('Syncing your changes...'):D.online===false?(D.pending?hxTr(D.pending===1?'Offline · {0} change saved on this phone':'Offline · {0} changes saved on this phone',D.pending):tr('Offline · everything is saved on this phone')):D.pending?hxTr(D.pending===1?'{0} change waiting to sync':'{0} changes waiting to sync',D.pending):tr('All changes synced · works offline')}</div>`;
   const shown=openT.slice(0,8);
-  const list=shown.length?shown.map(t=>hxRow(t,false)).join(''):(totN&&doneN===totN?`<div class="hx-all"><i>${CHECKS}</i><div><b>${tr('All done for today')}</b><span>${tr('Add a task or start a focus session to keep going.')}</span></div></div>`:`<div class="hx-em">${D.guest?tr('Create your profile to add tasks.'):tr('Nothing due. Tap + to add a task.')}</div>`);
+  const list=shown.length?shown.map(t=>hxRow(t,false)).join(''):(totN&&doneN===totN?`<div class="hx-all"><i><img class="tdimg" src="/icons/tick-done.png" alt="" draggable="false"></i><div><b>${tr('All done for today')}</b><span>${tr('Add a task or start a focus session to keep going.')}</span></div></div>`:`<div class="hx-em">${D.guest?tr('Create your profile to add tasks.'):tr('Nothing due. Tap + to add a task.')}</div>`);
   const more=openT.length>shown.length?`<div class="hx-more" data-seeall role="button">${hxTr('+ {0} more tasks',openT.length-shown.length)}</div>`:'';
   const doneL=all.filter(t=>t.done&&t.completedAt).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt))).slice(0,5);
   const doneBox=doneL.length?`<div class="rw hx-th"><b>${tr('Completed')}</b><span class="mut">${doneL.length}</span></div>${doneL.map(t=>hxRow(t,false)).join('')}`:'';
@@ -1073,13 +1108,16 @@ const LP={
  trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
  list:'<path d="M13 6h8M13 12h8M13 18h8M3 17l2 2 4-4M3 7l2 2 4-4"/>',
  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+ chevl:'<path d="m15 18-6-6 6-6"/>',
+ chevr:'<path d="m9 18 6-6-6-6"/>',
+ chart:'<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
  sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
  archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
  back:'<path d="m12 19-7-7 7-7M19 12H5"/>',
  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
 };
 const li=(k,c)=>`<svg class="tl${c?' '+c:''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LP[k]}</svg>`;
-const TS={tab:0,flt:'Today',sub:'',shut:{},dn:false,lim:40,cq:'',cr:'week',ur:14,dir:0,scx:0,f:{sort:'smart',pri:[],st:[],from:'',to:''},sOn:false,sq:'',ss:'all',sFocus:false};
+const TS={tab:0,flt:'Today',sub:'',shut:{},dn:false,lim:40,cq:'',cr:'week',ur:14,dir:0,scx:0,f:{sort:'smart',pri:[],st:[],from:'',to:''},sOn:false,sq:'',ss:'all',sFocus:false,mo:0,cd:'',sp:'week',preDue:''};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const todayKey=()=>dkey(new Date());
@@ -1094,7 +1132,8 @@ const subsOf=()=>[...new Set((D.tasks||[]).map(t=>t.subject).filter(Boolean))];
 const subChips=()=>{const subs=subsOf();if(TS.sub&&!subs.includes(TS.sub))TS.sub='';if(subs.length<2)return '';
  return `<div class="tk-sc" data-tsubs><button type="button" class="tk-c${TS.sub?'':' on'}" data-tksub="">${tr('All subjects')}</button>${subs.map(s=>`<button type="button" class="tk-c${TS.sub===s?' on':''}" data-tksub="${esc(s)}" style="--sc:${hxSubCol(s)}"><i></i>${esc(s)}</button>`).join('')}</div>`};
 const fchips=(attr,items,cur,cls)=>`<div class="tk-fc">${items.map(([v,l])=>`<button type="button" class="tk-f${String(v)===String(cur)?' on':''}${cls&&v===cls?' od':''}" ${attr}="${v}">${esc(tr(l))}</button>`).join('')}</div>`;
-const empty=(ic,t,p,btn)=>`<div class="tk-empty2"><div class="tk-ei">${li(ic)}</div><b>${esc(tr(t))}</b><p>${esc(tr(p))}</p>${btn?`<button type="button" class="tk-eb" data-addtask>${esc(tr(btn))}</button>`:''}</div>`;
+const EIC={done:['tick-done','#10e36c'],search:['t-search','#10cfe3'],cal:['t-cal','#2e9bfe'],archive:['t-archive','#fe7c12']};
+const empty=(ic,t,p,btn)=>`<div class="tk-empty2"><div class="tk-ei"${EIC[ic]?` style="--qc:${EIC[ic][1]}"`:''}>${EIC[ic]?`<img class="tic tic-ei" src="/icons/${EIC[ic][0]}.png" alt="" draggable="false">`:li(ic)}</div><b>${esc(tr(t))}</b><p>${esc(tr(p))}</p>${btn?`<button type="button" class="tk-eb" data-addtask>${esc(tr(btn))}</button>`:''}</div>`;
 /* ---- filters, sorting, header ---- */
 const SORT={smart:hxSmart,due:hxDueSort,priority:(a,b)=>((PRI[b.priority]||2)-(PRI[a.priority]||2))||hxDueSort(a,b),created:(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||hxSmart(a,b)};
 const fcount=()=>{const F=TS.f;return (F.sort!=='smart'?1:0)+F.pri.length+F.st.length+(TS.sub?1:0)+(F.from||F.to?1:0)};
@@ -1107,7 +1146,36 @@ const passF=(t,c)=>{const F=TS.f;
 const actOpen=()=>(D.tasks||[]).filter(t=>!t.done&&(TS.flt==='All'||(TS.flt==='Overdue'?t.when==='overdue':TS.flt==='Week'?t.when!=='later':(t.when==='today'||t.when==='overdue')))&&(!TS.sub||t.subject===TS.sub)&&passF(t,false));
 const upList=()=>{let up=(D.tasks||[]).filter(t=>!t.done&&t.dueDate&&dayDiff(t.dueDate)>0&&(!TS.sub||t.subject===TS.sub)&&passF(t,false));if(TS.ur)up=up.filter(t=>dayDiff(t.dueDate)<=TS.ur);return up};
 const fbar=()=>{const n=fcount();return n?`<div class="tk-fbar"><span>${esc(hxTr(n===1?'{0} filter active':'{0} filters active',n))}</span><button type="button" data-fsreset2>${esc(tr('Reset'))}</button></div>`:''};
-const hdr=(sub,min)=>{const n=fcount();return `<div class="tk-hd"><div class="tk-ht"><div class="ttl">${tr('Tasks')}</div>${sub?`<div class="sub2">${esc(sub)}</div>`:''}</div><div class="tk-hi">${min?'':`<button type="button" class="tk-ib" data-tkhs aria-label="${esc(tr('Search'))}">${li('search')}</button><button type="button" class="tk-ib" data-tkhf aria-label="${esc(tr('Filter and sort'))}">${li('sliders')}${n?`<b class="tk-bd">${n}</b>`:''}</button>`}<button type="button" class="tk-ib" data-tkha aria-label="${esc(tr('Archive'))}">${li('archive')}</button></div></div>`};
+const tIc=(n,c)=>`<img class="tic${c?' '+c:''}" src="/icons/t-${n}.png" alt="" draggable="false">`;
+const CC={late:{c:'#ff5a4d',d:'#d9382a'},due:{c:'#2e9bfe',d:'#1e7fe6'},done:{c:'#10e36c',d:'#0aa653'}};
+/* The calendar icon tells the story at a glance: the date it shows and the colour underneath.
+   Overdue (red): the oldest overdue date and how many tasks are late. Due (blue): the next date something is due and how many are due that day.
+   Done (green): today's date, nothing is waiting. */
+const calState=()=>{
+ const open=(D.tasks||[]).filter(t=>!t.done&&t.dueDate);
+ const late=open.filter(t=>dayDiff(t.dueDate)<0);
+ if(late.length)return {s:'late',k:late.map(t=>t.dueDate).sort()[0],n:late.length};
+ const due=open.filter(t=>dayDiff(t.dueDate)>=0);
+ if(due.length){const k=due.map(t=>t.dueDate).sort()[0];return {s:'due',k,n:due.filter(t=>t.dueDate===k).length}}
+ return {s:'done',k:todayKey(),n:0};
+};
+let CALN=0;
+const calIcon=mini=>{
+ const st=calState(),c=CC[st.s].c,d=CC[st.s].d,id='tkcg'+(++CALN);
+ const dt=new Date(st.k+'T12:00:00'),dd=dt.getDate();
+ let wk='';try{wk=dt.toLocaleDateString(undefined,{weekday:'short'}).replace(/[.,]/g,'').toUpperCase().slice(0,4)}catch(_){}
+ const num=st.n>99?'99+':String(st.n);
+ const txt=st.s==='late'?num+' '+tr('late'):st.s==='due'?num+' '+tr('due'):tr('Done');
+ const FF="font-family=\"Nunito,'Segoe UI',system-ui,sans-serif\"";
+ const nat=Math.min(46,Math.round(txt.length*7.6));
+ const pill=mini?'':st.s==='done'
+  ?`<rect x="17" y="65" width="62" height="18" rx="9" fill="${d}"/><path d="M26 74l3.4 3.4 6.2-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="41" y="78.4" ${FF} font-weight="800" font-size="12.5" fill="#fff" textLength="${Math.min(32,Math.round(txt.length*7.6))}" lengthAdjust="spacingAndGlyphs">${esc(txt)}</text>`
+  :`<rect x="17" y="65" width="62" height="18" rx="9" fill="${d}"/><text x="48" y="78.4" text-anchor="middle" ${FF} font-weight="800" font-size="12.5" fill="#fff" textLength="${nat}" lengthAdjust="spacingAndGlyphs">${esc(txt)}</text>`;
+ const lbl=st.s==='late'?hxTr(st.n===1?'{0} task overdue since {1}':'{0} tasks overdue, oldest due {1}',st.n,fmtDay(st.k)):st.s==='due'?hxTr(st.n===1?'{0} task due {1}':'{0} tasks due {1}',st.n,fmtDay(st.k)):tr('Nothing is waiting. All done.');
+ return `<svg class="tcal${mini?' mini':''}" viewBox="0 0 96 96" role="img" aria-label="${esc(tr('Calendar')+'. '+lbl)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".96"/><stop offset="1" stop-color="${c}" stop-opacity=".26"/></linearGradient></defs><rect x="9" y="15" width="78" height="72" rx="15" fill="#fff"/><rect x="9" y="15" width="78" height="72" rx="15" fill="url(#${id})" stroke="${c}" stroke-width="5.5"/><path d="M10 35h76" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M30 6v16M66 6v16" stroke="${c}" stroke-width="6" stroke-linecap="round"/><text x="48" y="29.6" text-anchor="middle" ${FF} font-weight="800" font-size="11" fill="${d}" textLength="${Math.min(26,Math.max(14,wk.length*7))}" lengthAdjust="spacingAndGlyphs">${esc(wk)}</text><text x="48" y="${mini?73:61}" text-anchor="middle" ${FF} font-weight="900" font-size="${mini?38:27}" fill="${d}">${dd}</text>${pill}</svg>`;
+};
+DZ.calIcon=calIcon;
+const hdr=(sub,min)=>{const n=fcount(),cs=calState();return `<div class="tk-hd"><div class="tk-ht"><div class="ttl">${tr('Tasks')}</div>${sub?`<div class="sub2">${esc(sub)}</div>`:''}</div><div class="tk-hi">${min?'':`<button type="button" class="tk-ib ic" style="--qc:#10cfe3" data-tkhs aria-label="${esc(tr('Search'))}">${tIc('search')}</button><button type="button" class="tk-ib ic cal" style="--qc:${CC[cs.s].c}" data-tkhc aria-label="${esc(tr('Calendar and statistics'))}">${calIcon(false)}</button><button type="button" class="tk-ib ic" style="--qc:#2e9bfe" data-tkhf aria-label="${esc(tr('Filter and sort'))}">${tIc('filter')}${n?`<b class="tk-bd">${n}</b>`:''}</button>`}<button type="button" class="tk-ib ic" style="--qc:#fe7c12" data-tkha aria-label="${esc(tr('Archive'))}">${tIc('archive')}</button></div></div>`};
 /* ---- snackbar that survives a redraw ---- */
 let SN=null;
 const snackShow=fresh=>{
@@ -1125,13 +1193,20 @@ const snack=(msg,label,fn)=>{SN={msg,label,fn,until:Date.now()+6000};snackShow(t
 /* ---- confirm dialog ---- */
 const confirmDlg=(title,msg,label,fn)=>{
  if(!R||R.querySelector('.tk-dlg'))return;
- R.insertAdjacentHTML('beforeend',`<div class="tk-ov" data-tkdov></div><div class="tk-dlg" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><b>${esc(title)}</b><p>${esc(msg)}</p><div class="tk-dr"><button type="button" class="tk-dc">${esc(tr('Cancel'))}</button><button type="button" class="tk-dok">${esc(label)}</button></div></div>`);
- const ov=R.querySelector('[data-tkdov]'),dl=R.querySelector('.tk-dlg');
- if(!RM()&&dl.animate){ov.animate([{opacity:0},{opacity:1}],{duration:200,fill:'both'});dl.animate([{opacity:0,transform:'translateY(8px) scale(.97)'},{opacity:1,transform:'none'}],{duration:240,easing:EASE,fill:'both'})}
- const close=()=>{ov.remove();dl.remove()};
- ov.addEventListener('click',e=>{e.stopPropagation();close()});
- dl.querySelector('.tk-dc').addEventListener('click',e=>{e.stopPropagation();hap('light');close()});
- dl.querySelector('.tk-dok').addEventListener('click',e=>{e.stopPropagation();hap('press');close();fn()});
+ R.insertAdjacentHTML('beforeend',`<div class="tk-ov" data-tkdov></div><div class="tk-dw"><div class="tk-dlg" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="tk-dic"><img class="trimg" src="/icons/trash.png" alt="" draggable="false"></div><b>${esc(title)}</b><p>${esc(msg)}</p><div class="tk-dr"><button type="button" class="tk-dc">${esc(tr('Cancel'))}</button><button type="button" class="tk-dok">${esc(label)}</button></div></div></div>`);
+ const ov=R.querySelector('[data-tkdov]'),wr=R.querySelector('.tk-dw'),dl=R.querySelector('.tk-dlg');
+ if(!RM()&&dl.animate){ov.animate([{opacity:0},{opacity:1}],{duration:200,fill:'both'});dl.animate([{opacity:0,transform:'translateY(10px) scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:EASE,fill:'both'})}
+ let busy=false;
+ const close=()=>{if(ov.isConnected)ov.remove();if(wr.isConnected)wr.remove()};
+ const out=()=>{if(RM()||!dl.animate){close();return}ov.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});dl.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.97)'}],{duration:160,easing:EASE,fill:'forwards'}).onfinish=close};
+ ov.addEventListener('click',e=>{e.stopPropagation();if(!busy)out()});
+ wr.addEventListener('click',e=>{if(e.target===wr){e.stopPropagation();if(!busy)out()}});
+ dl.querySelector('.tk-dc').addEventListener('click',e=>{e.stopPropagation();if(busy)return;hap('light');out()});
+ const ok=dl.querySelector('.tk-dok');
+ ok.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;busy=true;hap('press');
+  ok.disabled=true;dl.querySelector('.tk-dc').disabled=true;ok.innerHTML='<span class="tk-spin"></span>';
+  try{await fn()}catch(_){}
+  out()});
 };
 /* ---- Active ---- */
 const actView=()=>{
@@ -1172,7 +1247,7 @@ const cRow=t=>{
  const c=hxSubCol(t.subject),d=t.completedAt?new Date(t.completedAt):null,ok=d&&!isNaN(d);
  const tm=ok?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
  const late=t.dueDate&&cKey(t)&&cKey(t)>t.dueDate;
- return `<div class="trow tkr dn2 tk-cr" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}<u>${CHECKS}</u></span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}<span class="tkx dd">${li('done')}${esc(tm?tr('Done')+' '+tm:tr('Done'))}</span>${late?`<span class="tkx od">${esc(tr('Late'))}</span>`:''}</div></div><button type="button" class="tk-rs" data-restore="${esc(t.id)}" aria-label="${esc(tr('Restore'))} ${esc(t.title)}">${li('undo')}<span>${esc(tr('Restore'))}</span></button><button type="button" class="tk-ib sm" data-archive="${esc(t.id)}" aria-label="${esc(tr('Archive'))} ${esc(t.title)}">${li('archive')}</button></div>`;
+ return `<div class="trow tkr dn2 tk-cr" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}<u><img class="tdimg" src="/icons/tick-done.png" alt="" draggable="false"></u></span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}<span class="tkx dd">${li('done')}${esc(tm?tr('Done')+' '+tm:tr('Done'))}</span>${late?`<span class="tkx od">${esc(tr('Late'))}</span>`:''}</div></div><button type="button" class="tk-rs" data-restore="${esc(t.id)}" aria-label="${esc(tr('Restore'))} ${esc(t.title)}">${li('undo')}<span>${esc(tr('Restore'))}</span></button><button type="button" class="tk-ib sm" data-archive="${esc(t.id)}" aria-label="${esc(tr('Archive'))} ${esc(t.title)}">${li('archive')}</button></div>`;
 };
 const cmpResults=()=>{
  const q=TS.cq.trim().toLowerCase();
@@ -1190,12 +1265,17 @@ const cmpView=()=>{
  const days=new Set((D.tasks||[]).filter(t=>t.done).map(cKey).filter(Boolean));let st=0,d=new Date();if(!days.has(dkey(d)))d.setDate(d.getDate()-1);while(days.has(dkey(d))){st++;d.setDate(d.getDate()-1)}
  const mins=rows.reduce((a,t)=>a+(t.minutes||0),0);
  const stats=`<div class="tk-st2"><div><b>${rows.length}</b><span>${esc(tr('Completed'))}</span></div><div><b>${dated.length?Math.round(onT/dated.length*100)+'%':'–'}</b><span>${esc(dated.length?hxTr('On time · {0} with a deadline',dated.length):tr('On time'))}</span></div><div><b>${st}</b><span>${esc(tr('Day streak'))}</span></div></div><div class="tk-note">${li('timer')}<span>${esc(hxTr('{0} of planned time (your estimates, not Focus Room time).',hxMin(mins)))}</span></div>`;
- return `<div class="tk-srch"><span>${li('search')}</span><input data-tkq type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Search completed tasks'))}" value="${esc(TS.cq)}" aria-label="${esc(tr('Search completed tasks'))}"><button type="button" class="tk-qx" data-tkqx aria-label="${esc(tr('Clear'))}"${TS.cq?'':' hidden'}>${li('x')}</button></div>`+fchips('data-tkcr',[['week','This week'],['month','This month'],['all','All time']],TS.cr)+subChips()+fbar()+stats+`<div data-tkres>${cmpResults()}</div>`;
+ return `<div class="tk-srch"><span class="tk-si">${tIc('search')}</span><input data-tkq type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Search completed tasks'))}" value="${esc(TS.cq)}" aria-label="${esc(tr('Search completed tasks'))}"><button type="button" class="tk-qx" data-tkqx aria-label="${esc(tr('Clear'))}"${TS.cq?'':' hidden'}>${li('x')}</button></div>`+fchips('data-tkcr',[['week','This week'],['month','This month'],['all','All time']],TS.cr)+subChips()+fbar()+stats+`<div data-tkres>${cmpResults()}</div>`;
 };
 /* ---- page ---- */
+
+const loadPage=()=>wrapD(`<div class="pg tk nohd" data-keepsc aria-busy="true">${hdr(tr('Loading your tasks'),true)}<div class="tk-tabs" aria-hidden="true"><span class="tk-ind"></span>${['Active','Upcoming','Completed'].map((n,i)=>`<button type="button" class="${i===0?'on':''}" tabindex="-1">${tr(n)}</button>`).join('')}</div><div class="tk-skw" role="status" aria-label="${esc(tr('Loading your tasks'))}"><div class="tk-sk" style="width:46%;height:34px;border-radius:999px"></div><div class="tk-sk" style="width:30%;height:14px;margin-top:18px"></div>${'<div class="tk-sk"></div>'.repeat(5)}</div><div class="tk-pad"></div></div>${nav('tasks')}`);
+const errPage=()=>wrapD(`<div class="pg tk nohd" data-keepsc>${hdr('',true)}<div class="tk-empty2" style="padding-top:70px"><div class="tk-ei">${li('alert')}</div><b>${esc(tr('Could not load your tasks'))}</b><p>${esc(D.tasksError||tr('Check your connection and try again. Your tasks are safe.'))}</p><button type="button" class="tk-eb" data-tkretry>${esc(tr('Try again'))}</button></div><div class="tk-pad"></div></div>${nav('tasks')}`);
 const tasksHtml3=()=>{
  DZ.editTask=null;
  if(TS.sOn&&!(SCREENS[CUR]&&SCREENS[CUR].t==='Tasks')){TS.sOn=false;TS.sq=''}
+ if(D.tasksState==='loading')return loadPage();
+ if(D.tasksState==='error')return errPage();
  if(TS.sOn)return searchPage();
  const all=D.tasks||[];
  if(!all.length){
@@ -1208,14 +1288,14 @@ const tasksHtml3=()=>{
  const tabs=`<div class="tk-tabs" role="tablist"><span class="tk-ind" data-tkind style="transform:translateX(${TS.tab*100}%)"></span>${names.map((n,i)=>`<button type="button" role="tab" aria-selected="${i===TS.tab}" class="${i===TS.tab?'on':''}" data-tktab="${i}">${tr(n)}${i===1&&upN?`<em>${upN}</em>`:''}</button>`).join('')}</div>`;
  const v=TS.tab===0?actView():TS.tab===1?upView():cmpView();
  const dir=TS.dir>0?' tk-inr':TS.dir<0?' tk-inl':'';
- return wrapD(`<div class="pg tk nohd" data-keepsc>${hdr(sub)}${D.online===false?`<div class="tk-ban">${li('alert')}<span>${esc(tr('Offline. Changes are saved on this phone and sync later.'))}</span></div>`:''}${tabs}<div class="tk-vw${dir}">${v}</div><div class="tk-pad"></div></div><button type="button" class="fab tk-fab" data-tkfab aria-label="${esc(tr('Add task'))}">${li('plus')}</button>${nav('tasks')}`);
+ return wrapD(`<div class="pg tk nohd" data-keepsc>${hdr(sub)}${D.online===false?`<div class="tk-ban">${li('alert')}<span>${esc(tr('Offline. Changes are saved on this phone and sync later.'))}</span></div>`:D.tasksError?`<div class="tk-ban er">${li('alert')}<span>${esc(tr('Could not refresh. Showing your saved tasks.'))}</span><button type="button" data-tkretry>${esc(tr('Retry'))}</button></div>`:''}${tabs}<div class="tk-vw${dir}">${v}</div><div class="tk-pad"></div></div><button type="button" class="fab tk-fab" data-tkfab aria-label="${esc(tr('Add task'))}">${li('plus')}</button>${nav('tasks')}`);
 };
 /* ---- create / edit sheet (one form for both) ---- */
 const SH={id:null,d:null,off:null};
 const closeSheet=(done,msg)=>{
  const ov=R&&R.querySelector('[data-tkov]'),sh=R&&R.querySelector('.tksheet');
  if(SH.off){try{SH.off()}catch(_){}SH.off=null}
- const fin=()=>{if(ov)ov.remove();if(sh)sh.remove();DZ.dragging=false;SH.d=null;SH.id=null;if(done){go('Tasks',true);if(msg)setTimeout(()=>toast(msg),30)}else if(DZ.pend){DZ.pend=false;refresh()}};
+ const fin=()=>{if(ov)ov.remove();if(sh)sh.remove();DZ.dragging=false;SH.d=null;SH.id=null;if(!done)TS.preDue='';if(done){TS.preDue='';go((SCREENS[CUR]&&SCREENS[CUR].t)||'Tasks',true);if(msg)setTimeout(()=>toast(msg),30)}else if(DZ.pend){DZ.pend=false;refresh()}};
  if(!sh||RM()||!sh.animate){fin();return}
  ov&&ov.animate([{opacity:1},{opacity:0}],{duration:220,easing:EASE,fill:'forwards'});
  sh.animate([{transform:sh.style.transform||'none'},{transform:'translateY(105%)'}],{duration:240,easing:EASE,fill:'forwards'}).onfinish=fin;
@@ -1234,7 +1314,9 @@ const sheetHtml=()=>{
 <div class="tk-fld"><small>${tr('Due date')}</small><div class="tk-row">${opt('due',tk,tr('Today'),d.due===tk)}${opt('due',tm,tr('Tomorrow'),d.due===tm)}${opt('due',nw,tr('Next week'),d.due===nw)}<button type="button" class="tk-o2${custom?' on':''}" data-shdate>${li('cal')}${esc(custom?fmtDay(d.due):tr('Pick date'))}</button>${opt('due','',tr('No date'),!d.due)}<input class="tk-datein" data-shdatein type="date" tabindex="-1" aria-hidden="true" value="${esc(d.due||'')}"></div></div>
 <div class="tk-fld"><small>${tr('Estimated time')}</small><div class="tk-row">${durs.map(m=>opt('dur',m,hxMin(m),m===d.dur)).join('')}</div></div>
 <label class="tk-fld"><small>${tr('Description (optional)')}</small><textarea data-shf="notes" rows="2" maxlength="500" placeholder="${esc(tr('Pages, links, what to revise'))}">${esc(d.notes)}</textarea></label>
-<div class="tk-soon2"><div>${li('bell')}<span>${tr('Reminder')}</span><em>${tr('Coming soon')}</em></div><div>${li('repeat')}<span>${tr('Repeat')}</span><em>${tr('Coming soon')}</em></div></div>
+<div class="tk-fld"><small>${tr('Time (optional)')}</small><div class="tk-row"><button type="button" class="tk-o2${d.time?' on':''}" data-shtime${d.due?'':' disabled'}>${li('timer')}<span data-shtl>${esc(d.time?hxTime(d.time):tr('Add a time'))}</span></button>${d.time?`<button type="button" class="tk-o2" data-shtimeclr>${esc(tr('Clear'))}</button>`:''}<input class="tk-datein" data-shtimein type="time" tabindex="-1" aria-hidden="true" value="${esc(d.time||'')}"></div></div>
+<div class="tk-fld" data-shrem><small>${tr('Reminder')}</small><div class="tk-row">${[['none','Off'],['at','At the time'],['10','10 min before'],['60','1 hour before'],['1440','1 day before']].map(([v,l])=>`<button type="button" class="tk-o2${d.reminder===v?' on':''}" data-sh="reminder" data-v="${v}"${v!=='none'&&(!d.due||!d.time)?' disabled':''}>${v==='none'?'':li('bell')}${esc(tr(l))}</button>`).join('')}</div><p class="tk-hint" data-shremh${d.due&&d.time?' hidden':''}>${esc(tr('Choose a due date and a time to turn on a reminder.'))}</p></div>
+<div class="tk-fld"><small>${tr('Repeat')}</small><div class="tk-row">${[['none','Never'],['daily','Daily'],['weekdays','Weekdays'],['weekly','Weekly'],['monthly','Monthly']].map(([v,l])=>`<button type="button" class="tk-o2${d.repeat===v?' on':''}" data-sh="repeat" data-v="${v}"${v!=='none'&&!d.due?' disabled':''}>${v==='none'?'':li('repeat')}${esc(tr(l))}</button>`).join('')}</div><p class="tk-hint"${d.due?' hidden':''}>${esc(tr('A repeating task needs a due date. When you finish it, the next one is created.'))}</p></div>
 </div>
 <div class="tk-sf"><button type="button" class="tk-save" data-tksave>${esc(tr(SH.id?'Save changes':'Create task'))}</button>${SH.id?`<button type="button" class="tk-sec2" data-tkarc>${li('archive')}<span>${esc(tr('Archive'))}</span></button><button type="button" class="tk-del" data-tkdel>${li('trash')}<span>${esc(tr('Delete'))}</span></button>`:''}</div></div>`;
 };
@@ -1244,7 +1326,7 @@ const openSheet=id=>{
  const t=id?(D.tasks||[]).find(z=>String(z.id)===String(id)):null;if(id&&!t)return;
  const subs=hxSubs();
  SH.id=t?t.id:null;
- SH.d={title:t?t.title||'':'',subject:t?(t.subject||subs[0]):(TS.sub||subs[0]),priority:t?(t.priority||'medium'):'medium',due:t?(t.dueDate||''):todayKey(),dur:t?(t.minutes||25):25,notes:t?(t.notes||''):''};
+ SH.d={title:t?t.title||'':'',subject:t?(t.subject||subs[0]):(TS.sub||subs[0]),priority:t?(t.priority||'medium'):'medium',due:t?(t.dueDate||''):(TS.preDue||todayKey()),dur:t?(t.minutes||25):25,notes:t?(t.notes||''):'',time:t?(t.dueTime||''):'',reminder:t?(t.reminder||'none'):'none',repeat:t?(t.repeat||'none'):'none'};
  DZ.dragging=true;hap('light');
  R.insertAdjacentHTML('beforeend',sheetHtml());
  const ov=R.querySelector('[data-tkov]'),sh=R.querySelector('.tksheet');
@@ -1261,13 +1343,21 @@ const openSheet=id=>{
  sh.addEventListener('focusin',e=>{if(/^(INPUT|TEXTAREA)$/.test(e.target.tagName))setTimeout(()=>{try{e.target.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'})}catch(_){}},260)});
  sh.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.shf;if(f)SH.d[f]=e.target.value});
  sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-shf=title]')){e.preventDefault();e.target.blur();saveSheet()}});
- sh.addEventListener('change',e=>{if(e.target.matches('[data-shdatein]')){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){SH.d.due=v;repaintSheet()}}});
+ sh.addEventListener('change',e=>{if(e.target.matches('[data-shtimein]')){const v=e.target.value;if(/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){SH.d.time=v;if(SH.d.reminder==='none'){}repaintSheet()}return}if(e.target.matches('[data-shdatein]')){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){SH.d.due=v;repaintSheet()}}});
  ov.addEventListener('click',()=>{hap('light');closeSheet(false)});
 };
+const shPick=b=>{const a=b.dataset.sh;let v=b.dataset.v;if(a==='dur')v=+v;if(b.disabled){hap('light');toast(a==='reminder'?tr('Choose a due date and a time first'):tr('Choose a due date first'));return}SH.d[a]=v;if(a==='due'&&!v){SH.d.repeat='none';SH.d.reminder='none';SH.d.time=''}hap('tick');repaintSheet()};
+const shTime=()=>{const i=R.querySelector('[data-shtimein]');if(!i)return;if(!SH.d.due){hap('light');toast(tr('Choose a due date first'));return}hap('light');try{if(i.showPicker)i.showPicker();else{i.focus();i.click()}}catch(_){i.focus()}};
 const repaintSheet=()=>{ /* update chips in place so the keyboard and typed text stay */
  const sh=R&&R.querySelector('.tksheet');if(!sh||!SH.d)return;const d=SH.d;
  const tk=todayKey(),tm=dkey(new Date(Date.now()+864e5)),nw=dkey(new Date(Date.now()+7*864e5));
  sh.querySelectorAll('[data-sh]').forEach(b=>{const a=b.dataset.sh,v=b.dataset.v;b.classList.toggle('on',String(d[a])===v)});
+ if(!d.due){d.repeat='none';d.reminder='none';d.time=''}
+ if(!d.time&&d.reminder!=='none')d.reminder='none';
+ sh.querySelectorAll('[data-sh]').forEach(b=>{const a=b.dataset.sh,v=b.dataset.v;b.classList.toggle('on',String(d[a])===v)});
+ sh.querySelectorAll('[data-sh=reminder]').forEach(b=>{b.disabled=b.dataset.v!=='none'&&(!d.due||!d.time)});
+ sh.querySelectorAll('[data-sh=repeat]').forEach(b=>{b.disabled=b.dataset.v!=='none'&&!d.due});
+ {const tb=sh.querySelector('[data-shtime]');if(tb){tb.disabled=!d.due;tb.classList.toggle('on',!!d.time);const l=tb.querySelector('[data-shtl]');if(l)l.textContent=d.time?hxTime(d.time):tr('Add a time')}const row=tb&&tb.parentNode,cl=row&&row.querySelector('[data-shtimeclr]');if(row){if(d.time&&!cl){const c=document.createElement('button');c.type='button';c.className='tk-o2';c.dataset.shtimeclr='';c.textContent=tr('Clear');row.insertBefore(c,row.querySelector('[data-shtimein]'))}else if(!d.time&&cl)cl.remove()}const rh=sh.querySelector('[data-shremh]');if(rh)rh.hidden=!!(d.due&&d.time)}
  const custom=d.due&&![tk,tm,nw].includes(d.due),pb=sh.querySelector('[data-shdate]');
  if(pb){pb.classList.toggle('on',!!custom);pb.innerHTML=li('cal')+esc(custom?fmtDay(d.due):tr('Pick date'))}
 };
@@ -1276,11 +1366,11 @@ const saveSheet=async()=>{
  const sh=R&&R.querySelector('.tksheet'),b=sh&&sh.querySelector('[data-tksave]');
  if(!title){hap('buzz');const f=sh&&sh.querySelector('.tk-fld.big');if(f&&f.animate&&!RM())f.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:260});toast(tr('Write a task first'));const i=sh&&sh.querySelector('[data-shf=title]');if(i)i.focus();return}
  if(b&&b.dataset.busy)return;if(b){b.dataset.busy=1;b.disabled=true}hap('press');
- const payload={title,subject:d.subject,priority:d.priority,dueDate:d.due||'',duration:d.dur,notes:d.notes||''};
+ const payload={title,subject:d.subject,priority:d.priority,dueDate:d.due||'',duration:d.dur,notes:d.notes||'',dueTime:d.due?(d.time||''):'',reminder:d.due&&d.time?d.reminder:'none',repeat:d.due?d.repeat:'none'};
  let ok=false;try{ok=SH.id?await CB.updateTask({id:SH.id,...payload}):await CB.addTask(payload)}catch(_){ok=false}
- if(b){b.disabled=false;delete b.dataset.busy}
+ if(b&&!ok){b.disabled=false;delete b.dataset.busy}
  if(!R||!R.isConnected)return;
- if(ok){hap('success');const editing=!!SH.id,future=payload.dueDate&&dayDiff(payload.dueDate)>0;closeSheet(true,editing?tr('Task updated'):future?hxTr('Task added · due {0}',fmtDay(payload.dueDate)):tr('Task added'))}
+ if(ok){hap('success');const editing=!!SH.id;if(b)flashBtn(b,editing?tr('Task updated'):tr('Task added'),900);setTimeout(()=>closeSheet(true),RM()?150:650)}
  else{hap('buzz');toast(tr('Could not save the task. Try again.'))}
 };
 /* ---- play ---- */
@@ -1290,6 +1380,7 @@ const tasksPlay3=()=>{
  const sc0=R.querySelector('[data-tsubs]');if(sc0)sc0.scrollLeft=TS.scx||0;
  if(TS.sOn){const i=R.querySelector('[data-tksq]');if(i){if(TS.sq){const r=R.querySelector('[data-tkres2]');if(r)hl(r,TS.sq)}if(TS.sFocus){TS.sFocus=false;setTimeout(()=>{try{i.focus()}catch(_){}},80)}}}
  if(SN)snackShow(false);
+ if(TS.sOn){const dock=R.querySelector('[data-tksdock]'),vv=window.visualViewport;if(dock&&vv){const K=host.__dzK||1;const f=()=>{if(!dock.isConnected){vv.removeEventListener('resize',f);vv.removeEventListener('scroll',f);return}const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);dock.style.setProperty('--kb',(kb/K)+'px');dock.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()}}
  const rr=()=>{const s=R.querySelector('[data-tsubs]');TS.scx=s?s.scrollLeft:0;go('Tasks',true)};
  const swap=i=>{if(i===TS.tab)return;hap('tick');TS.dir=i>TS.tab?1:-1;TS.tab=i;TS.lim=40;const ind=R.querySelector('[data-tkind]');R.querySelectorAll('[data-tktab]').forEach(b=>b.classList.toggle('on',+b.dataset.tktab===i));
   if(ind&&!RM())ind.style.transform='translateX('+(i*100)+'%)';
@@ -1308,12 +1399,16 @@ const tasksPlay3=()=>{
    if(q('[data-tkarc]')){const id=SH.id;hap('press');closeSheet(false);(async()=>{const ok=CB.archiveTask?await CB.archiveTask(id):false;if(!R||!R.isConnected)return;if(ok)snack(tr('Task archived'),tr('UNDO'),()=>{if(CB.unarchiveTask)CB.unarchiveTask(id)});else toast(tr('Could not archive the task. Try again.'))})();return}
    if(q('[data-tkdel]')){const id=SH.id,t=(D.tasks||[]).find(z=>String(z.id)===String(id));hap('press');closeSheet(false);if(t){const copy={...t};const pend=CB.deleteTask?CB.deleteTask(id):null;if(DZ.undoOffer)DZ.undoOffer('task',copy,pend)}return}
    if(q('[data-shdate]')){const i=R.querySelector('[data-shdatein]');if(i){hap('light');try{if(i.showPicker)i.showPicker();else{i.focus();i.click()}}catch(_){i.focus()}}return}
-   if(b=q('[data-sh]')){const a=b.dataset.sh;let v=b.dataset.v;if(a==='dur')v=+v;SH.d[a]=v;hap('tick');repaintSheet();return}
+   if(q('[data-shtimeclr]')){SH.d.time='';SH.d.reminder='none';hap('tick');repaintSheet();return}
+   if(q('[data-shtime]')){shTime();return}
+   if(b=q('[data-sh]')){shPick(b);return}
    return;
   }
+  if(q('[data-tkretry]')){hap('light');if(CB.retryTasks)CB.retryTasks();toast(tr('Trying again...'));return}
   if(q('[data-tkhs]')){hap('light');TS.sOn=true;TS.sFocus=true;TS.sq='';TS.ss='all';TS.lim=40;go('Tasks',true);return}
+  if(q('[data-tkhc]')){hap('light');TS.mo=0;TS.cd='';go('Task calendar');return}
   if(q('[data-tkhf]')){openFilter();return}
-  if(q('[data-tkha]')){hap('light');if(CB.loadArchive)CB.loadArchive();go('Task archive');return}
+  if(q('[data-tkha]')){hap('light');TS.as=false;TS.ap={};if(CB.loadArchive)CB.loadArchive();go('Task archive');return}
   if(q('[data-tksx]')){hap('light');TS.sOn=false;TS.sq='';TS.lim=40;go('Tasks',true);return}
   if(q('[data-tksqx]')){TS.sq='';const i=R.querySelector('[data-tksq]');if(i){i.value='';i.focus()}const r=R.querySelector('[data-tkres2]');if(r)r.innerHTML=searchRes();const x=R.querySelector('[data-tksqx]');if(x)x.hidden=true;return}
   if(b=q('[data-tkss]')){TS.ss=b.dataset.tkss;TS.lim=40;hap('tick');const sc=R.querySelectorAll('[data-tkss]');sc.forEach(x=>x.classList.toggle('on',x===b));const r=R.querySelector('[data-tkres2]');if(r){r.innerHTML=searchRes();hl(r,TS.sq)}return}
@@ -1353,14 +1448,14 @@ const searchRes=()=>{
  if(!P.out.length)h=empty('search','No matches','Try another word, or switch between To do and Completed.');
  return h+moreBtn(P.more);
 };
-const searchPage=()=>wrapD(`<div class="pg tk nohd" data-keepsc><div class="tk-sbar"><div class="tk-srch2"><span>${li('search')}</span><input data-tksq type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Search tasks'))}" value="${esc(TS.sq)}" aria-label="${esc(tr('Search tasks'))}"><button type="button" class="tk-qx" data-tksqx aria-label="${esc(tr('Clear'))}"${TS.sq?'':' hidden'}>${li('x')}</button></div><button type="button" class="tk-cancel" data-tksx>${esc(tr('Cancel'))}</button></div>${fchips('data-tkss',[['all','All'],['todo','To do'],['done','Completed']],TS.ss)}<div data-tkres2>${searchRes()}</div><div class="tk-pad"></div></div>${nav('tasks')}`);
+const searchPage=()=>wrapD(`<div class="pg tk nohd tk-spg" data-keepsc><div class="tk-hd"><div class="tk-ht"><div class="ttl tk-ttl">${tIc('search','tk-pi')}<span>${tr('Search')}</span></div><div class="sub2">${esc(tr('Find any task in a moment'))}</div></div><button type="button" class="tk-cancel" data-tksx>${esc(tr('Cancel'))}</button></div>${fchips('data-tkss',[['all','All'],['todo','To do'],['done','Completed']],TS.ss)}<div data-tkres2>${searchRes()}</div><div class="tk-sdpad"></div></div><div class="tk-sdock" data-tksdock><div class="tk-sf2"><span class="tk-si">${tIc('search')}</span><input data-tksq type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(tr('Search tasks'))}" value="${esc(TS.sq)}" aria-label="${esc(tr('Search tasks'))}"><button type="button" class="tk-qx" data-tksqx aria-label="${esc(tr('Clear'))}"${TS.sq?'':' hidden'}>${li('x')}</button></div></div>${nav('tasks')}`);
 /* ---- filter and sort sheet ---- */
 const tabCount=()=>TS.tab===0?actOpen().length:TS.tab===1?upList().length:cmpRows().length;
 const fsHtml=()=>{
  const F=TS.f,subs=subsOf();
  const o=(a,v,l,on,sty)=>`<button type="button" class="tk-o2${on?' on':''}" data-fs="${a}" data-v="${esc(String(v))}"${sty?` style="${sty}"`:''}>${l}</button>`;
  const dl=TS.tab===2?tr('Completed between'):tr('Due between');
- return `<div class="tk-ov" data-tkov></div><div class="tksheet tkfs" role="dialog" aria-modal="true" aria-label="${esc(tr('Filter and sort'))}"><div class="tk-dg" data-tkdrag><i class="tkgrab"></i><div class="tksh"><b>${esc(tr('Filter and sort'))}</b><button type="button" class="tk-x" data-tkx aria-label="${esc(tr('Close'))}">${li('x')}</button></div></div><div class="tksc">
+ return `<div class="tk-ov" data-tkov></div><div class="tksheet tkfs" role="dialog" aria-modal="true" aria-label="${esc(tr('Filter and sort'))}"><div class="tk-dg" data-tkdrag><i class="tkgrab"></i><div class="tksh"><b class="tk-ttl2">${tIc('filter','tk-pi2')}<span>${esc(tr('Filter and sort'))}</span></b><button type="button" class="tk-x" data-tkx aria-label="${esc(tr('Close'))}">${li('x')}</button></div></div><div class="tksc">
 ${TS.tab===2?'':`<div class="tk-fld"><small>${tr('Sort by')}</small><div class="tk-row">${[['smart','Smart'],['due','Deadline'],['priority','Priority'],['created','Newest']].map(([v,l])=>o('sort',v,tr(l),F.sort===v)).join('')}</div></div>`}
 <div class="tk-fld"><small>${tr('Priority')}</small><div class="tk-seg">${[['low','Low'],['medium','Medium'],['high','High']].map(([v,l])=>o('pri',v,`${li('flag')}${tr(l)}`,F.pri.includes(v))).join('')}</div></div>
 ${TS.tab===2?'':`<div class="tk-fld"><small>${tr('Status')}</small><div class="tk-row">${[['overdue','Overdue'],['soon','Due soon'],['none','No deadline'],['notes','Has notes']].map(([v,l])=>o('st',v,tr(l),F.st.includes(v))).join('')}</div></div>`}
@@ -1396,27 +1491,133 @@ const fsClick=(q)=>{let b;
 };
 /* ---- archive screen ---- */
 const aDate=iso=>{const d=iso?new Date(iso):null;return d&&!isNaN(d)?d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''};
-const aRow=t=>{const c=hxSubCol(t.subject),dt=aDate(t.archivedAt);
- return `<div class="trow tkr dn2 tk-cr" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span><span class="tkx">${esc(t.done?tr('Completed'):tr('Not finished'))}</span>${dt?`<span class="tkx">${esc(hxTr('Archived {0}',dt))}</span>`:''}</div></div><button type="button" class="tk-rs" data-unarc="${esc(t.id)}" aria-label="${esc(tr('Restore'))} ${esc(t.title)}">${li('undo')}<span>${esc(tr('Restore'))}</span></button><button type="button" class="tk-ib sm dng" data-arcdel="${esc(t.id)}" aria-label="${esc(tr('Delete forever'))} ${esc(t.title)}">${li('trash')}</button></div>`};
+const arcPick=()=>{if(!TS.ap)TS.ap={};return TS.ap};
+const arcIds=()=>(D.archived||[]).map(x=>String(x.id));
+const arcN=()=>{const ids=new Set(arcIds()),p=arcPick();return Object.keys(p).filter(k=>p[k]&&ids.has(k)).length};
+const arcTop=()=>{const n=arcN();
+ if(!TS.as)return `<button type="button" class="tk-selb" data-arcsel>${esc(tr('Select'))}</button>`;
+ if(n>0)return `<button type="button" class="tk-selb dng" data-arcdelsel aria-label="${esc(hxTr('Delete {0} selected',n))}"><span class="flk"><img class="trimg" src="/icons/trash.png" alt="" draggable="false"><span>${esc(tr('Delete'))}</span><b>${n}</b></span></button>`;
+ return `<button type="button" class="tk-selb on" data-arcsel><span class="flk">${esc(tr('Cancel'))}</span></button>`};
+const aRow=t=>{const c=hxSubCol(t.subject),dt=aDate(t.archivedAt),on=!!arcPick()[String(t.id)];
+ return `<div class="trow tkr dn2 tk-cr${on?' sel':''}" data-tid="${esc(t.id)}" data-arcrow="${esc(t.id)}" style="--sc:${c}"><span class="tk-pk" aria-hidden="true"><i>${CHECKS}</i></span><span class="tki" aria-hidden="true">${subGlyph(t.subject)}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span><span class="tkx">${esc(t.done?tr('Completed'):tr('Not finished'))}</span>${dt?`<span class="tkx">${esc(hxTr('Archived {0}',dt))}</span>`:''}</div></div><button type="button" class="tk-rs" data-unarc="${esc(t.id)}" aria-label="${esc(tr('Restore'))} ${esc(t.title)}">${li('undo')}<span>${esc(tr('Restore'))}</span></button><button type="button" class="tk-ib sm dng tk-arcdel" data-arcdel="${esc(t.id)}" aria-label="${esc(tr('Delete forever'))} ${esc(t.title)}"><img class="trimg" src="/icons/trash.png" alt="" draggable="false"></button></div>`};
 const archHtml=()=>{
  const st=D.archiveState||'idle',list=D.archived||[];
+ if(st!=='ready'||!list.length){TS.as=false;TS.ap={}}
+ else{const ids=new Set(arcIds()),p=arcPick();Object.keys(p).forEach(k=>{if(!ids.has(k))delete p[k]})}
  let body;
  if(st==='error')body=`<div class="tk-ban er">${li('alert')}<span>${esc(tr('Could not load the archive. Check your connection.'))}</span><button type="button" data-arcretry>${esc(tr('Retry'))}</button></div>`;
  else if(st!=='ready')body='<div class="tk-skw">'+'<div class="tk-sk"></div>'.repeat(4)+'</div>';
  else if(!list.length)body=empty('archive','Your archive is empty','Archived tasks are hidden from every list but never deleted. Archive a task from its edit sheet.');
  else body=list.slice().sort((a,b)=>String(b.archivedAt||'').localeCompare(String(a.archivedAt||''))).map(aRow).join('');
- return wrapD(`<div class="pg tk nohd" data-keepsc><div class="tk-hd"><button type="button" class="tk-ib" data-tkback aria-label="${esc(tr('Back'))}">${li('back')}</button><div class="tk-ht"><div class="ttl">${tr('Archive')}</div><div class="sub2">${esc(st==='ready'?hxTr(list.length===1?'{0} task':'{0} tasks',list.length):tr('Hidden from every list'))}</div></div></div><div class="tk-note">${li('inbox')}<span>${esc(tr('Nothing is archived automatically. Restore a task to bring it back, or delete it forever.'))}</span></div>${body}${st==='ready'&&list.length?`<button type="button" class="tk-delall" data-arcall>${li('trash')}<span>${esc(tr('Delete all archived tasks'))}</span></button>`:''}<div class="tk-pad"></div></div>${nav('tasks')}`);
+ const has=st==='ready'&&list.length>0,n=arcN(),all=has&&n===list.length;
+ const bar=has?`<div class="tk-fold${TS.as?'':' shut'}" data-arcbarw><div><div class="tk-selbar" data-arcbar data-n="${n}"><button type="button" class="tk-sa${all?' on':''}" data-arcall2 role="checkbox" aria-checked="${all}"><span class="tk-sab"><i>${CHECKS}</i></span><span>${esc(tr('Select all'))}</span></button><span class="tk-sc3" data-arccount>${esc(n?hxTr('{0} selected',n):tr('Tap tasks to select'))}</span><button type="button" class="tk-sx" data-arccancel>${esc(tr('Cancel'))}</button></div></div></div>`:'';
+ return wrapD(`<div class="pg tk nohd${TS.as?' tk-selmode':''}" data-keepsc data-arcpg><div class="tk-hd"><button type="button" class="tk-ib" data-tkback aria-label="${esc(tr('Back'))}">${li('back')}</button><div class="tk-ht"><div class="ttl tk-ttl">${tIc('archive','tk-pi')}<span>${tr('Archive')}</span></div><div class="sub2">${esc(st==='ready'?hxTr(list.length===1?'{0} task':'{0} tasks',list.length):tr('Hidden from every list'))}</div></div>${has?`<div class="tk-hi" data-arctop>${arcTop()}</div>`:''}</div><div class="tk-note">${li('inbox')}<span>${esc(tr('Nothing is archived automatically. Restore a task to bring it back, or delete it forever.'))}</span></div>${bar}${body}${has?`<button type="button" class="tk-delall" data-arcall><img class="trimg" src="/icons/trash.png" alt="" draggable="false"><span>${esc(tr('Delete all archived tasks'))}</span></button>`:''}<div class="tk-pad"></div></div>${nav('tasks')}`);
 };
+/* update the Select UI in place, so nothing redraws or jumps */
+const arcSync=(animTop)=>{
+ if(!R||!R.isConnected)return;const pg=R.querySelector('[data-arcpg]');if(!pg)return;
+ const p=arcPick(),n=arcN(),total=(D.archived||[]).length;
+ pg.classList.toggle('tk-selmode',!!TS.as);
+ pg.querySelectorAll('[data-arcrow]').forEach(r=>{const on=!!p[r.dataset.arcrow];r.classList.toggle('sel',on&&!!TS.as)});
+ const w=pg.querySelector('[data-arcbarw]');if(w)w.classList.toggle('shut',!TS.as);
+ const bar=pg.querySelector('[data-arcbar]');if(bar){bar.dataset.n=n;const a=bar.querySelector('[data-arcall2]');if(a){const all=total>0&&n===total;a.classList.toggle('on',all);a.setAttribute('aria-checked',String(all))}const c=bar.querySelector('[data-arccount]');if(c)c.textContent=n?hxTr('{0} selected',n):tr('Tap tasks to select')}
+ const top=pg.querySelector('[data-arctop]');if(top){const prev=top.firstElementChild,key=!TS.as?'i':n>0?'d':'c',was=top.dataset.k;if(was!==key||animTop){top.dataset.k=key;top.innerHTML=arcTop()}else if(key==='d'){const b=top.querySelector('.flk b');if(b)b.textContent=n}}
+};
+const arcOff=()=>{TS.as=false;TS.ap={};arcSync(true)};
 const archPlay=()=>{
  enter();if(SN)snackShow(false);
+ const pg0=R.querySelector('[data-arcpg]');const top0=R&&R.querySelector('[data-arctop]');if(top0)top0.dataset.k=!TS.as?'i':arcN()>0?'d':'c';
+ const delSelected=()=>{const p=arcPick(),have=new Set(arcIds()),ids=Object.keys(p).filter(k=>p[k]&&have.has(k));if(!ids.length)return;
+  confirmDlg(hxTr(ids.length===1?'Delete 1 task forever?':'Delete {0} tasks forever?',ids.length),tr('This cannot be undone. Completed history for these tasks is removed too.'),tr('Delete'),async()=>{
+   const rows=ids.map(id=>R&&R.querySelector('[data-arcrow="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]')).filter(Boolean);
+   if(!RM())rows.forEach(r=>{if(r.animate)r.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(24px)'}],{duration:240,easing:EASE,fill:'forwards'})});
+   const ok=CB.deleteArchived?await CB.deleteArchived(ids):false;
+   if(ok){hap('success');TS.as=false;TS.ap={}}else{hap('buzz');rows.forEach(r=>{r.getAnimations&&r.getAnimations().forEach(a=>a.cancel())});toast(tr('Some tasks could not be deleted. Try again.'))}
+   arcSync(true)})};
  R.onclick=e=>{const q=s=>e.target.closest(s);let b;
-  if(q('[data-tkback]')){hap('light');go('Tasks');return}
+  if(q('.tk-dw')||q('[data-tkdov]'))return;
+  if(q('[data-tkback]')){hap('light');if(TS.as){arcOff();return}go('Tasks');return}
   if(q('[data-arcretry]')){hap('light');if(CB.loadArchive)CB.loadArchive();return}
+  if(q('[data-arcdelsel]')){hap('medium');delSelected();return}
+  if(q('[data-arcsel]')){hap('tick');if(TS.as){arcOff()}else{TS.as=true;TS.ap={};arcSync(true)}return}
+  if(q('[data-arccancel]')){hap('light');arcOff();return}
+  if(q('[data-arcall2]')){const ids=arcIds(),all=ids.length>0&&arcN()===ids.length;TS.ap={};if(!all)ids.forEach(k=>{TS.ap[k]=1});hap('tick');arcSync();return}
+  if(TS.as&&(b=q('[data-arcrow]'))){const k=String(b.dataset.arcrow),p=arcPick();if(p[k])delete p[k];else p[k]=1;hap('tick');arcSync();return}
   if(b=q('[data-unarc]')){const id=b.dataset.unarc,row=b.closest('.trow');hap('light');if(row&&row.animate&&!RM())row.animate([{opacity:1},{opacity:0,transform:'translateX(18px)'}],{duration:220,easing:EASE,fill:'forwards'});if(CB.unarchiveTask)CB.unarchiveTask(id);snack(tr('Task restored to Tasks'),'',null);return}
-  if(b=q('[data-arcdel]')){const id=b.dataset.arcdel,t=(D.archived||[]).find(z=>String(z.id)===String(id));confirmDlg(tr('Delete this task forever?'),tr('This cannot be undone.')+(t?' "'+String(t.title).slice(0,40)+'"':''),tr('Delete'),async()=>{const ok=CB.deleteArchived?await CB.deleteArchived([id]):false;toast(ok?tr('Task deleted permanently'):tr('Could not delete the task. Try again.'))});return}
-  if(q('[data-arcall]')){const n=(D.archived||[]).length,ids=(D.archived||[]).map(z=>z.id);confirmDlg(hxTr(n===1?'Delete 1 task forever?':'Delete {0} tasks forever?',n),tr('This cannot be undone. Completed history for these tasks is removed too.'),tr('Delete all'),async()=>{const ok=CB.deleteArchived?await CB.deleteArchived(ids):false;toast(ok?tr('Archive cleared'):tr('Some tasks could not be deleted. Try again.'))});return}
+  if(b=q('[data-arcdel]')){const id=b.dataset.arcdel,t=(D.archived||[]).find(z=>String(z.id)===String(id));confirmDlg(tr('Delete this task forever?'),tr('This cannot be undone.')+(t?' "'+String(t.title).slice(0,40)+'"':''),tr('Delete'),async()=>{const ok=CB.deleteArchived?await CB.deleteArchived([id]):false;if(!ok)toast(tr('Could not delete the task. Try again.'))});return}
+  if(q('[data-arcall]')){const n=(D.archived||[]).length,ids=(D.archived||[]).map(z=>z.id);confirmDlg(hxTr(n===1?'Delete 1 task forever?':'Delete {0} tasks forever?',n),tr('This cannot be undone. Completed history for these tasks is removed too.'),tr('Delete all'),async()=>{const ok=CB.deleteArchived?await CB.deleteArchived(ids):false;if(!ok)toast(tr('Some tasks could not be deleted. Try again.'))});return}
  };
 };
+/* ---- calendar and statistics ---- */
+const mName=d=>d.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+const calData=()=>{
+ const due={},dn={};
+ (D.tasks||[]).forEach(t=>{if(!t.done&&t.dueDate){(due[t.dueDate]=due[t.dueDate]||[]).push(t)}else if(t.done){const k=cKey(t);if(k)(dn[k]=dn[k]||[]).push(t)}});
+ return {due,dn};
+};
+const streakOf=()=>{const days=new Set((D.tasks||[]).filter(t=>t.done).map(cKey).filter(Boolean));let st=0,d=new Date();if(!days.has(dkey(d)))d.setDate(d.getDate()-1);while(days.has(dkey(d))){st++;d.setDate(d.getDate()-1)}return st};
+const statsHtml=()=>{
+ const wk=TS.sp==='week',span=wk?7:28,lo=-(span-1);
+ const done=(D.tasks||[]).filter(t=>t.done&&cKey(t)&&dayDiff(cKey(t))>=lo&&dayDiff(cKey(t))<=0);
+ const log=(D.focusLog||[]).filter(x=>{const d=dayDiff(x.d);return d>=lo&&d<=0});
+ const focus=log.reduce((a,x)=>a+x.m,0),planned=done.reduce((a,t)=>a+(t.minutes||0),0);
+ const dated=done.filter(t=>t.dueDate),onT=dated.filter(t=>cKey(t)<=t.dueDate).length;
+ const nb=wk?7:4,buckets=new Array(nb).fill(0),labs=[];
+ done.forEach(t=>{const d=dayDiff(cKey(t));const i=wk?(nb-1+d):(nb-1-Math.floor((-d)/7));if(i>=0&&i<nb)buckets[i]++});
+ for(let i=0;i<nb;i++){if(wk){const d=new Date();d.setDate(d.getDate()-(nb-1-i));labs.push(d.toLocaleDateString(undefined,{weekday:'narrow'}))}else labs.push(i===nb-1?tr('This wk'):i===nb-2?tr('Last wk'):hxTr('{0} w ago',nb-1-i))}
+ const mx=Math.max(1,...buckets);
+ const bars=buckets.map((n,i)=>`<div class="tk-bc"><b>${n||''}</b><i class="${i===nb-1?'cur':''}" style="height:${n?Math.max(8,Math.round(n/mx*100)):3}%"></i><span>${esc(labs[i])}</span></div>`).join('');
+ const subs=[...new Set([...done.map(t=>t.subject),...log.map(x=>x.s)].filter(Boolean))];
+ const rows=subs.map(s=>({s,n:done.filter(t=>t.subject===s).length,p:done.filter(t=>t.subject===s).reduce((a,t)=>a+(t.minutes||0),0),f:log.filter(x=>x.s===s).reduce((a,x)=>a+x.m,0)})).sort((a,b)=>(b.f+b.p)-(a.f+a.p)).slice(0,8);
+ const none=!done.length&&!focus;
+ return `<div class="tk-sp"><div class="tk-fc" style="margin:0">${[['week','7 days'],['month','4 weeks']].map(([v,l])=>`<button type="button" class="tk-f${TS.sp===v?' on':''}" data-tksp="${v}">${esc(tr(l))}</button>`).join('')}</div></div>
+<div class="tk-st2"><div><b>${done.length}</b><span>${esc(tr('Tasks completed'))}</span></div><div><b>${dated.length?Math.round(onT/dated.length*100)+'%':'–'}</b><span>${esc(dated.length?hxTr('On time · {0} with a deadline',dated.length):tr('On time'))}</span></div><div><b>${streakOf()}</b><span>${esc(tr('Day streak'))}</span></div></div>
+<div class="tk-card2"><h4>${esc(tr('Tasks completed'))}<small>${esc(wk?tr('per day'):tr('per week'))}</small></h4>${none?`<p class="tk-mt">${esc(tr('Complete a task or run a Focus session and your numbers appear here.'))}</p>`:`<div class="tk-bars">${bars}</div>`}</div>
+<div class="tk-two"><div><small>${tIc('planned','tk-sm')}${esc(tr('Planned time'))}</small><b>${esc(hxMin(planned))}</b><em>${esc(tr('estimates of finished tasks'))}</em></div><div><small>${tIc('focus','tk-sm')}${esc(tr('Focus Room time'))}</small><b>${esc(hxMin(focus))}</b><em>${esc(tr('logged in Focus'))}</em></div></div>
+<div class="tk-note">${li('timer')}<span>${esc(tr('Focus time is saved per subject, not per task. So it sits next to your estimates and is never compared task by task.'))}</span></div>
+${rows.length?`<div class="tk-card2"><h4>${esc(tr('By subject'))}<small>${esc(tr('planned · focus'))}</small></h4>${rows.map(r=>`<div class="tk-sr" style="--sc:${hxSubCol(r.s)}"><span class="tks"><i></i>${esc(r.s)}</span><em>${esc(hxTr('{0} done',r.n))}</em><b>${esc(hxMin(r.p))} · ${esc(hxMin(r.f))}</b></div>`).join('')}</div>`:''}`;
+};
+const calHtml=()=>{
+ const now=new Date(),first=new Date(now.getFullYear(),now.getMonth()+TS.mo,1),{due,dn}=calData(),tk=todayKey();
+ if(!TS.cd)TS.cd=tk;
+ const lead=(first.getDay()+6)%7,dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+ let cells='';
+ for(let i=0;i<lead;i++)cells+='<span class="tk-cc"></span>';
+ for(let d=1;d<=dim;d++){const k=dkey(new Date(first.getFullYear(),first.getMonth(),d)),n=(due[k]||[]).length,m=(dn[k]||[]).length,late=k<tk&&n>0;
+  cells+=`<button type="button" class="tk-cd${k===tk?' now':''}${k===TS.cd?' sel':''}" data-tkday="${k}" aria-label="${esc(fmtDay(k))}${n?', '+hxTr('{0} due',n):''}${m?', '+hxTr('{0} done',m):''}"${k===TS.cd?' aria-pressed="true"':''}><span>${d}</span><i class="tk-dots">${n?`<u class="${late?'late':''}"></u>`:''}${m?'<u class="ok"></u>':''}</i></button>`}
+ const wd=[...Array(7)].map((_,i)=>new Date(2024,0,1+i).toLocaleDateString(undefined,{weekday:'narrow'}));
+ const sel=TS.cd,dueL=(due[sel]||[]).slice().sort(hxSmart),doneL=(dn[sel]||[]);
+ const lbl=dayLabel(sel)+(Math.abs(dayDiff(sel))<=1?' · '+fmtDay(sel):'');
+ const list=(dueL.length?dueL.map(t=>hxRow(t,true)).join(''):'')+(doneL.length?`<div class="tk-ds"><b>${esc(tr('Completed'))}</b><small>${doneL.length}</small></div>`+doneL.map(t=>hxRow(t,false)).join(''):'');
+ return wrapD(`<div class="pg tk nohd" data-keepsc><div class="tk-hd"><button type="button" class="tk-ib" data-tkback aria-label="${esc(tr('Back'))}">${li('back')}</button><div class="tk-ht"><div class="ttl tk-ttl"><span class="tk-pi tk-pcal">${calIcon(true)}</span><span>${tr('Calendar')}</span></div><div class="sub2">${esc(tr('Pick a day to see its tasks'))}</div></div></div>
+<div class="tk-cal"><div class="tk-cm"><button type="button" data-tkmo="-1" aria-label="${esc(tr('Previous month'))}">${li('chevl')}</button><b>${esc(mName(first))}</b><button type="button" data-tkmo="1" aria-label="${esc(tr('Next month'))}">${li('chevr')}</button></div>${TS.mo!==0?`<button type="button" class="tk-tod" data-tkmo="0">${esc(tr('Today'))}</button>`:''}<div class="tk-wd">${wd.map(w=>`<span>${esc(w)}</span>`).join('')}</div><div class="tk-days">${cells}</div><div class="tk-lg"><span><u></u>${esc(tr('Due'))}</span><span><u class="late"></u>${esc(tr('Overdue'))}</span><span><u class="ok"></u>${esc(tr('Done'))}</span></div></div>
+<div class="tk-ds" style="margin-top:16px"><b>${esc(lbl)}</b><small>${esc(hxTr(dueL.length===1?'{0} due':'{0} due',dueL.length))}</small><span style="flex:1"></span><button type="button" class="tk-lk" data-tkadd="${sel}">${tIc('add','tk-ad')}<span>${esc(tr('Add'))}</span></button></div>
+${list||`<div class="tk-mt2">${esc(tr('Nothing on this day.'))}</div>`}
+<h3 class="tk-h3">${tIc('stats','tk-h3i')}<span>${esc(tr('Statistics'))}</span></h3>${statsHtml()}<div class="tk-pad"></div></div>${nav('tasks')}`);
+};
+const calPlay=()=>{
+ enter();bindRows();if(SN)snackShow(false);
+ const redraw=()=>{go('Task calendar',true)};
+ R.onclick=e=>{const q=s=>e.target.closest(s);let b;
+  if(q('.tksheet')||q('[data-tkov]')){
+   if(q('[data-tkx]')){hap('light');closeSheet(false);return}
+   if(q('[data-tksave]')){saveSheet();return}
+   if(q('[data-tkarc]')){const id=SH.id;hap('press');closeSheet(false);(async()=>{const ok=CB.archiveTask?await CB.archiveTask(id):false;if(!R||!R.isConnected)return;if(ok)snack(tr('Task archived'),tr('UNDO'),()=>{if(CB.unarchiveTask)CB.unarchiveTask(id)});else toast(tr('Could not archive the task. Try again.'))})();return}
+   if(q('[data-tkdel]')){const id=SH.id,t=(D.tasks||[]).find(z=>String(z.id)===String(id));hap('press');closeSheet(false);if(t){const copy={...t};const pend=CB.deleteTask?CB.deleteTask(id):null;if(DZ.undoOffer)DZ.undoOffer('task',copy,pend)}return}
+   if(q('[data-shdate]')){const i=R.querySelector('[data-shdatein]');if(i){hap('light');try{if(i.showPicker)i.showPicker();else{i.focus();i.click()}}catch(_){i.focus()}}return}
+   if(q('[data-shtimeclr]')){SH.d.time='';SH.d.reminder='none';hap('tick');repaintSheet();return}
+   if(q('[data-shtime]')){shTime();return}
+   if(b=q('[data-sh]')){shPick(b);return}
+   return}
+  if(q('[data-tkback]')){hap('light');go('Tasks');return}
+  if(b=q('[data-tkmo]')){const v=+b.dataset.tkmo;TS.mo=v===0?0:TS.mo+v;hap('tick');redraw();return}
+  if(b=q('[data-tkday]')){TS.cd=b.dataset.tkday;hap('tick');redraw();return}
+  if(b=q('[data-tksp]')){TS.sp=b.dataset.tksp;hap('tick');redraw();return}
+  if(b=q('[data-tkadd]')){TS.preDue=b.dataset.tkadd;openSheet(null);return}
+  if(b=q('[data-edit]')){hap('light');openSheet(b.dataset.edit);return}
+ };
+};
+SCREENS.push({t:'Task calendar',d:'Calendar and statistics',g:'Tasks',spec:{m:'Month calendar with a day list and statistics.',h:'Light taps.',s:'No sounds.'},html:calHtml,play:calPlay});
 host.addEventListener('click',e=>{if(TS.sOn&&e.target.closest&&e.target.closest('.nav .nv')){TS.sOn=false;TS.sq=''}},true);
 SCREENS.push({t:'Task archive',d:'Archived tasks',g:'Tasks',spec:{m:'List of archived tasks.',h:'Light taps.',s:'No sounds.'},html:archHtml,play:archPlay});
 SCREENS[IDX('Tasks')].html=tasksHtml3;SCREENS[IDX('Tasks')].play=tasksPlay3;
@@ -1678,7 +1879,12 @@ function syncSound(){emitFocus();try{miniSync();liveNote()}catch(_){}
   else SND.stop(0.6);
 }
 const MODES={focus:'Focus',short:'Short break',long:'Long break'};
-const fmtT=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));const p=n=>String(n).padStart(2,'0');
+  // 60 minutes or more: hours and minutes ("1hr : 00"). Under 60 minutes: minutes and seconds with an s ("55 : 49s").
+  if(s>=3600)return Math.floor(s/3600)+'hr : '+p(Math.floor(s%3600/60));
+  return p(Math.floor(s/60))+' : '+p(s%60)+'s'};
+// The small floating timer is narrow, so it keeps a compact form.
+const fmtMini=s=>{s=Math.max(0,Math.ceil(s));const p=n=>String(n).padStart(2,'0');return s>=3600?Math.floor(s/3600)+'hr : '+p(Math.floor(s%3600/60)):p(Math.floor(s/60))+':'+p(s%60)};
 const fmtM=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':m+'m'};
 const isIdle=()=>!F.running&&F.left===F.total;
 const nextText=()=>F.mode==='focus'?(F.round>=roundsN()?longMin()+' min break next':shortMin()+' min break next'):'Back to focus next';
@@ -1688,21 +1894,23 @@ function onFocusScreen(){return SCREENS[CUR]&&SCREENS[CUR].t==='Focus'}
 function tick(){
   if(!F.running)return;
   F.left=Math.max(0,(F.end-Date.now())/1000);
-  if(F.left<=0){finish();return}
+  if(F.left<=0){finish();DZ.paintQaClock();return}
   if(F.left<=10.2&&F.left>0.4&&!dreadActive())dreadStart(F.left);
   if(onFocusScreen())paintTimer();
   else if(typeof miniPaint==='function')miniPaint();
+  DZ.paintQaClock();
 }
 function start(){if(F.running)return;preloadSfx('timerEnd');F.running=true;F.end=Date.now()+F.left*1000;clearInterval(tickId);tickId=setInterval(tick,250);
   if(CB.timerAlert){const foc=F.mode==='focus';CB.timerAlert({at:F.end+1200,title:tr(foc?'Focus round complete':'Break over'),body:tr(foc?'Great work! Take a '+(F.round>=roundsN()?longMin():shortMin())+' minute break.':'Ready for your next focus round?')})}
-  syncSound()}
-function pause(){F.left=Math.max(0,(F.end-Date.now())/1000);F.running=false;clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();syncSound()}
-function stop(){MINI_OFF=false;clearInterval(tickId);dreadStop();F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound()}
+  syncSound();DZ.paintQaClock()}
+function pause(){F.left=Math.max(0,(F.end-Date.now())/1000);F.running=false;clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();syncSound();DZ.paintQaClock()}
+function stop(){if(F.mode==='focus'&&F.left>0&&F.total-F.left>=60)lenNote(F.len,false);MINI_OFF=false;clearInterval(tickId);dreadStop();F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound();DZ.paintQaClock()}
 function finish(){
   clearInterval(tickId);dreadStop();try{playSfx('timerEnd',1)}catch(_){}F.running=false;if(CB.timerCancel)CB.timerCancel();emitFocus();MINI_OFF=false;
   const was=F.mode;
   hap('success');
   if(was==='focus'){
+    lenNote(F.len,true);
     if(CB.saveSession)CB.saveSession({minutes:F.len,subject:F.subj});
     if(F.task)F.askDone=F.task;
     if(!D.guest&&F.len>0)toast(xpToast(F.len));
@@ -1749,13 +1957,51 @@ const focusHtml=()=>{
     if(DZ.preFocusTask){const t=(D.tasks||[]).find(x=>String(x.id)===String(DZ.preFocusTask));DZ.preFocusTask='';if(t&&!t.done){F.task=String(t.id);if(t.subject)F.subj=t.subject;const m=Math.max(5,Math.min(180,Math.round(t.minutes||25)));if(!isIdle()||F.mode!=='focus'){clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();}F.len=m;setMode('focus',m);F.edit=false;F.subSheet=false;F.taskSheet=false}}
   }
   if(F.task){const t=(D.tasks||[]).find(x=>String(x.id)===String(F.task));if(!t||t.done)F.task=''}
+  try{lenInit()}catch(_){}
   return focusHtml0();
 };
 F.task='';F.subSheet=false;F.taskSheet=false;F.askDone='';
 const fOpenTasks=()=>{const sub=String(F.subj||'').toLowerCase(),o=t=>t.when==='overdue'?0:t.when==='today'?1:2;return (D.tasks||[]).filter(t=>!t.done&&(!sub||String(t.subject||'').toLowerCase()===sub)).sort((a,b)=>o(a)-o(b)||(a.minutes||25)-(b.minutes||25))};
 const fTask=()=>F.task?(D.tasks||[]).find(x=>String(x.id)===String(F.task)):null;
 const fLeft=()=>Math.max(0,Math.round((D.goalMin||60)-(D.todayMin||0)));
-const fRec=()=>{const t=fTask();if(t&&t.minutes)return Math.max(5,Math.min(180,Math.round(t.minutes)));const l=fLeft();return l<=0?25:l<=15?15:l<=32?25:l<=52?45:60};
+// ---- the timer length: remembered per account, and learned from the student's own finished rounds ----
+const LEN_K=()=>'studyos-focuslen:'+(D.email||'me');
+const lenLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LEN_K())||'{}')||{};return {last:Math.round(+o.last)||0,h:(Array.isArray(o.h)?o.h:[]).filter(x=>x&&x.m>=1&&x.m<=180).slice(-30)}}catch(_){return {last:0,h:[]}}};
+const lenSave=o=>{try{localStorage.setItem(LEN_K(),JSON.stringify({last:o.last,h:o.h.slice(-30)}))}catch(_){}};
+const lenNote=(m,ok)=>{const o=lenLoad();o.h.push({m:Math.round(m),ok:!!ok,at:Date.now()});lenSave(o)};
+const lenPick=m=>{const o=lenLoad();o.last=Math.round(m);lenSave(o)};
+// Weighted median of the rounds the student finished: newer rounds count more, and a length they usually quit early counts less.
+// Needs 3 finished rounds. Result is rounded to 5 minutes and kept between 10 and 90.
+const lenLearn=()=>{
+ const o=lenLoad(),done=o.h.filter(x=>x.ok);if(done.length<3)return 0;
+ const q={};o.h.forEach(x=>{const a=q[x.m]=q[x.m]||{n:0,q:0};a.n++;if(!x.ok)a.q++});
+ const rows=done.slice(-12).map((x,i,arr)=>{const a=q[x.m],pen=a.n>=3&&a.q/a.n>.5?.4:1;return {m:x.m,w:(1+i/arr.length)*pen}}).sort((a,b)=>a.m-b.m);
+ const tot=rows.reduce((a,r)=>a+r.w,0);let acc=0,med=rows[0].m;for(const r of rows){acc+=r.w;if(acc>=tot/2){med=r.m;break}}
+ return Math.max(10,Math.min(90,Math.round(med/5)*5));
+};
+let lenFor='';
+const lenInit=()=>{
+ if(!D.email||lenFor===D.email)return;lenFor=D.email;
+ if(F.running||!isIdle()||F.mode!=='focus')return;
+ const o=lenLoad(),m=(o.last>=1&&o.last<=180)?o.last:lenLearn();
+ if(m&&m!==F.len){F.len=m;setMode('focus',m)}
+};
+DZ.focusLen=()=>{try{lenInit()}catch(_){}return F.len};
+// What the Home clock shows: the chosen length while idle, and the live time left while a round (or break) runs or is paused.
+const clkWidth=t=>t.length>=5?74:t.length===4?58:46;
+const clkText=sec=>{sec=Math.max(0,Math.ceil(sec));if(sec>=6000)return Math.floor(sec/3600)+'h'+String(Math.floor(sec%3600/60)).padStart(2,'0');return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')};
+DZ.clockInfo=()=>{try{lenInit()}catch(_){}
+ const active=F.running||!isIdle();
+ if(active)return {txt:clkText(F.left),w:clkWidth(clkText(F.left)),live:F.running,paused:!F.running,brk:F.mode!=='focus',min:Math.ceil(F.left/60)};
+ const m=Math.max(1,Math.round(F.len||25)),t=m<100?String(m).padStart(2,'0')+':00':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
+ return {txt:t,w:clkWidth(t),live:false,paused:false,brk:false,min:m}};
+DZ.paintQaClock=()=>{
+ if(!R||!R.isConnected)return;const e=R.querySelector('[data-qclk]');if(!e)return;
+ const c=DZ.clockInfo();
+ if(e.textContent!==c.txt){e.textContent=c.txt;e.setAttribute('textLength',c.w)}
+ const b=e.closest('.hx-qa');if(b){b.classList.toggle('live',c.live);b.classList.toggle('paused',c.paused);b.classList.toggle('brk',c.brk)}
+};
+const fRec=()=>{const t=fTask();if(t&&t.minutes)return Math.max(5,Math.min(180,Math.round(t.minutes)));const l=fLeft(),ln=lenLearn();if(ln&&(l<=0||l>=ln))return ln;return l<=0?25:l<=15?15:l<=32?25:l<=52?45:60};
 const fMsg=()=>{
   if(F.mode!=='focus')return tr('Stand up, drink some water and rest your eyes.');
   const e=1-F.left/Math.max(1,F.total);
@@ -1798,7 +2044,7 @@ const focusHtml0=()=>{
   })();
   return wrap(`<div class="pg fcx" style="padding-bottom:0"><div class="fcx-top">${run?`<span class="fx-btn" data-fstop role="button" aria-label="${esc(tr('Stop'))}" style="left:8px">${ICO.x}</span>`:fxBtn('plus',idleFocus)}${fxBtn('sound',true)}<button type="button" class="fcx-sj${F.subj?' has':''}" data-fsubj${run?' disabled':''} aria-label="${esc(tr('Choose a subject'))}"><span class="fcx-sji" style="${F.subj?'--c:'+lpCol(F.subj):''}">${F.subj?subGlyph(F.subj):ICO.plus}</span><span class="fcx-sjt">${esc(F.subj||tr('No subject'))}</span>${run?'':'<span class="fcx-sjc">⌄</span>'}</button></div>
 ${ask}
-<div class="fcx-mode ${F.mode}"><i></i>${esc(tr(MODES[F.mode]).toUpperCase())}</div>
+<div class="fcx-mode ${F.mode}"><span class="fcx-mi">${clockSvg()}</span><span>${esc(tr(MODES[F.mode]).toUpperCase())}</span></div>
 <div class="fcx-clock${run?' run':''}"><div class="fcx-time" id="fct">${fmtT(F.left)}</div><div class="fcx-bar"><i id="fpb" style="width:${pct}%"></i></div><div class="fcx-msg" id="fmsg">${esc(run||!isIdle()?fMsg():tr(F.mode==='focus'?'Ready when you are.':'Time to recharge.'))}</div></div>
 <div class="fcx-rd"><span class="fcx-ds">${dots}</span><span>${esc(hxTr('Round {0} of {1}',F.round,rn))} · ${esc(tr(nextText()))}</span></div>
 ${idleFocus?`<div class="fcx-lens">${lens}</div>${edit}`:''}
@@ -1834,9 +2080,9 @@ const focusPlay=()=>{
     if(e.target.closest('[data-fgo]')){const b=e.target.closest('[data-fgo]');if(b.dataset.busy)return;b.dataset.busy='1';b.classList.add('lp-go');hap('success');try{CUE.go()}catch(_){}setTimeout(()=>{if(F.running)pause();else start();go('Focus',true)},200);return}
     if(e.target.closest('[data-fstop]')){hap('light');stop();go('Focus',true);return}
     if(e.target.closest('[data-fcustom]')&&isIdle()&&F.mode==='focus'){hap('light');F.edit=true;F.plusEdit=false;go('Focus',true);const i=$('[data-fin]',R);if(i){i.focus();i.select()}return}
-    if(e.target.closest('[data-fset]')){const i=$('[data-fin]',R),v=Math.round(+(i&&i.value));if(!(v>=1&&v<=180)){hap('error');toast('Enter 1 to 180 minutes');return}F.edit=false;F.len=v;setMode('focus',v);hap('success');go('Focus',true);return}
+    if(e.target.closest('[data-fset]')){const i=$('[data-fin]',R),v=Math.round(+(i&&i.value));if(!(v>=1&&v<=180)){hap('error');toast('Enter 1 to 180 minutes');return}F.edit=false;F.len=v;setMode('focus',v);lenPick(v);hap('success');go('Focus',true);return}
     const ln=e.target.closest('[data-flen]');
-    if(ln&&isIdle()&&F.mode==='focus'){F.edit=false;F.len=+ln.dataset.flen;setMode('focus',F.len);hap('tick');go('Focus',true);return}
+    if(ln&&isIdle()&&F.mode==='focus'){F.edit=false;F.len=+ln.dataset.flen;setMode('focus',F.len);lenPick(F.len);hap('tick');go('Focus',true);return}
     if(e.target.closest('[data-fsubj]')&&!F.running){F.subSheet=true;F.taskSheet=false;F.plusEdit=false;F.sndEdit=false;F.edit=false;hap('light');go('Focus',true);return}
     if(e.target.closest('[data-ftask]')&&!F.running){F.taskSheet=true;F.subSheet=false;F.edit=false;hap('light');go('Focus',true);return}
     if(e.target.closest('button[data-fcxclose2]')||e.target.classList.contains('fcx-sh')){F.subSheet=false;F.taskSheet=false;hap('light');go('Focus',true);return}
@@ -1869,7 +2115,7 @@ function miniPaint(){
   if(!miniEl)return;
   const foc=F.mode==='focus';
   const tm=miniEl.querySelector('.fcx-mt'),sb=miniEl.querySelector('.fcx-ms'),pg=miniEl.querySelector('.fcx-mp i'),bt=miniEl.querySelector('.fcx-mb');
-  if(tm)tm.textContent=fmtT(F.left);
+  if(tm)tm.textContent=fmtMini(F.left);
   if(sb)sb.textContent=(foc?tr('Focus'):tr('Break'))+(F.subj?' · '+F.subj:'')+(F.running?'':' · '+tr('Paused'));
   if(pg)pg.style.width=Math.round((1-F.left/Math.max(1,F.total))*100)+'%';
   if(bt){const icon=F.running?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.200" height="14" rx="1.500"/><rect x="13.800" y="5" width="4.200" height="14" rx="1.500"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.500v13l11-6.500z"/></svg>';if(bt.dataset.s!==(F.running?'1':'0')){bt.dataset.s=F.running?'1':'0';bt.innerHTML=icon}}
@@ -4023,7 +4269,7 @@ const HINTS={'Home':'Tap your picture to open your profile.','Tasks':'Swipe a ta
 function qhFix(h){
   if(typeof h!=='string'||h.indexOf('class="qh"')<0)return h;
   return h.replace(/<div class="qh"><button class="qback"([^>]*)>([\s\S]*?)<\/button><div class="qhi">([\s\S]*?)<\/div><\/div><div class="qpt">([\s\S]*?)<\/div>/,
-    (m,a,b,ic,t)=>`<div class="qh qhc"><button class="qback"${a}>${b}</button><div class="qpt">${t}</div><div class="qhi">${ic}</div></div>`);
+    (m,a,b,ic,t)=>{const k={'Add task':'task','Edit task':'task','Add note':'note'}[String(t).replace(/<[^>]*>/g,'').trim()];return `<div class="qh qhc${k?' qhn':''}"><button class="qback"${a}>${b}</button><div class="qpt">${k?`<img class="qti" src="/icons/qa-${k}.png" alt="" draggable="false">`:''}<span>${t}</span></div><div class="qhi">${k?'':ic}</div></div>`});
 }
 /* ---- Where "back" goes: the pages you really came from (a history stack), in the app and for the swipe ---- */
 const HIST=DZ.hist=[];
@@ -4086,7 +4332,7 @@ function paintSides(){
   try{host.style.background=host.__dzSide&&R?getComputedStyle(R).backgroundColor:''}catch(_){}
 }
 const ro=new ResizeObserver(layout);ro.observe(host);layout();
-const KEEP=['Home','Tasks','Task archive','Friends','Study','Learning path','Weekly target','My subjects','Sync and offline','Gem Shop','Gift gems'];
+const KEEP=['Home','Tasks','Task archive','Task calendar','Friends','Study','Learning path','Weekly target','My subjects','Sync and offline','Gem Shop','Gift gems'];
 let LASTH='',LASTI=-1;
 function refresh(){if(DZ.dragging){DZ.pend=true;return}
   try{const ae=document.activeElement;if(R&&ae&&R.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&CUR>=0&&SCREENS[CUR].t==='Tasks')return}catch(_){}if(CUR>=0&&KEEP.includes(SCREENS[CUR].t)){
@@ -4515,12 +4761,15 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v7.500M12 17.800v.2"/></svg>'
   };
   const badgeOf=(m,wait)=>m.state==='accepted'?(wait?'check':'gift'):m.state==='pending'?'clock':m.state==='incoming'?'bell':'plus';
+  const INVI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>';
   const gfMember=(m,i)=>{
     const b=badgeOf(m,gfWait());
-    return `<button type="button" class="gf-f ${m.state}${GF.open===m.id?' sel':''}" style="--i:${i||0}" data-gfm="${esc(m.id)}" aria-label="${esc(m.name)}"><span class="gf-ring"><span class="gf-pic">${sq(DZ.pfFace(m.id,m.avatar||'',m.picture||''))}</span></span><i class="gf-bd ${b}" aria-hidden="true">${BADGE[b]}</i><b>${esc(String(m.name||'Friend').split(' ')[0])}</b></button>`;
+    return `<button type="button" class="gf-f ${m.state}${GF.open===m.id?' sel':''}" style="--i:${i||0}" data-gfm="${esc(m.id)}" aria-label="${esc(m.name)}"><span class="gf-ring"><span class="gf-pic">${sq(DZ.pfFace(m.id,m.avatar||'',m.picture||''))}</span></span><i class="gf-bd ${b}" aria-hidden="true">${BADGE[b]}</i></button>`;
   };
   const gfPopHtml=()=>{
     const I=gfInfo();if(!I||!GF.open)return '';
+    if(GF.open==='__add'){const none=I.mem.filter(x=>x.state==='none');if(!none.length)return '';
+      return `<div class="gf-pop gf-pls"><div class="gf-lh"><b>${esc(tr('Invite friends to send gifts together'))}</b><small>${esc(tr('When they accept, your gifts reach them too.'))}</small></div>${none.map(x=>`<div class="gf-li"><span class="gf-lp">${sq(DZ.pfFace(x.id,x.avatar||'',x.picture||''))}</span><span class="gf-ln">${esc(x.name||'Friend')}</span><button type="button" class="gf-pb" data-gfinv="${esc(x.id)}">${esc(tr('INVITE'))}</button></div>`).join('')}</div>`}
     const m=I.mem.find(x=>x.id===GF.open);if(!m)return '';
     const nm=esc(String(m.name||'Friend').split(' ')[0]);
     if(m.state==='none')return `<div class="gf-pop"><span class="gf-pi">${BADGE.plus}</span><div><b>${T2x('Invite {0} to send gifts together',nm)}</b><small>${esc(tr('When they accept, your gifts reach them too.'))}</small></div><button type="button" class="gf-pb" data-gfinv="${esc(m.id)}">${esc(tr('INVITE'))}</button></div>`;
@@ -4531,18 +4780,22 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   const gfBtn=I=>{
     const gift=(DZ.SI&&DZ.SI.gift)||'';
     if(!I.loaded)return {cls:'off',label:tr('Loading...'),cost:'',note:''};
+    // One button does everything: first receive the gifts that friends sent you, then send yours, then show the time left.
+    if(I.inbox)return {cls:'rc',label:tr('Claim Gifts'),cost:`<span class="gf-cost gf-rcn"><i>${GEM}</i>+${esc(Number(I.inbox.total).toLocaleString())}</span>`,note:T2x(I.inbox.count===1?'{0} friend sent you a gift':'{0} friends sent you gifts',I.inbox.count)};
     if(I.wait)return {cls:'wait',label:T2x('SEND GIFTS AGAIN IN {0}',gfFmt(I.wait)),cost:'',note:tr('Gifts can go out once every 24 hours.')};
-    if(!I.acc.length)return {cls:'inv',label:tr('INVITE A FRIEND TO START'),cost:'',note:tr('Tap a friend above. Gifts go to friends who accept.')};
+    if(!I.acc.length)return {cls:'inv',label:tr('INVITE A FRIEND TO START'),cost:'',note:tr('Tap the invite button above. Gifts go to friends who accept.')};
     if((D.gems||0)<I.need)return {cls:'off',label:tr('Not enough gems'),cost:'',note:T2x('You need {0} gems. You have {1}.',I.need,D.gems||0)};
     return {cls:'',label:T2x(I.acc.length===1?'SEND {0} GIFT':'SEND {0} GIFTS',I.acc.length),cost:`<span class="gf-cost"><i>${GEM}</i>${I.need}</span>`,note:T2x('{0} gems each. A gift cannot be taken back.',I.price)};
   };
+  const gfAddBtn=I=>I.mem.some(m=>m.state==='none')?`<button type="button" class="gf-f gf-add${GF.open==='__add'?' sel':''}" data-gfadd aria-label="${esc(tr('Invite friends'))}"><span class="gf-ring"><span class="gf-pic">${INVI}</span></span></button>`:'';
   const gfHtml=()=>{
     const I=gfInfo();if(!I)return '';
     const B=gfBtn(I),gift=(DZ.SI&&DZ.SI.gift)||'';
     const inc=I.incoming.length?`<div class="gf-inc" role="status"><span>${BADGE.bell}</span>${esc(T2x(I.incoming.length===1?'{0} friend invited you':'{0} friends invited you',I.incoming.length))}</div>`:'';
+    const inRow=I.mem.filter(m=>m.state!=='none').slice(0,12);
     return `<section class="gf" data-gf>
-<h2 class="gf-t">${esc(tr('Send gems to your friends'))}</h2>${inc}${I.inbox?`<button type="button" class="gf-rc" data-gfrc aria-live="polite"><span class="gf-ri">${gift}</span><span class="gf-rt" data-gfrt>${esc(tr('Receive gifts from your friends'))}</span><span class="gf-rn"><i>${GEM}</i>+${esc(Number(I.inbox.total).toLocaleString())}</span></button>`:''}
-<div class="gf-row" data-gfrow>${I.mem.slice(0,12).map((m,i)=>gfMember(m,i)).join('')}</div>
+<h2 class="gf-t">${esc(tr('Send gems to your friends'))}</h2>${inc}
+<div class="gf-row" data-gfrow>${inRow.map((m,i)=>gfMember(m,i)).join('')}${gfAddBtn(I)}</div>
 <div class="gf-popw" data-gfpop>${gfPopHtml()}</div>
 <button type="button" class="gf-go ${B.cls}" data-gfsend aria-live="polite"><i class="gf-bi" data-gfbi>${gift}</i><span class="gf-gl" data-gflab>${esc(B.label)}</span>${B.cost}</button>
 <small class="gf-n" data-gfnote>${esc(B.note)}</small></section>`;
@@ -4569,6 +4822,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   DZ.gfHome=()=>{
     const I=gfInfo();if(!I||!I.loaded)return '';
     const inc=I.incoming.length;
+    if(I.inbox)return `<button type="button" class="hx-gf" data-gfhome><span class="hx-gi">${(DZ.SI&&DZ.SI.gift)||''}</span><span class="hx-gt2"><b>${esc(tr('Gifts are ready'))}</b><small>${esc(T2x('Claim {0} gems from your friends',Number(I.inbox.total).toLocaleString()))}</small></span><span class="hx-gc2">›</span></button>`;
     if(!(I.acc.length&&!I.wait&&(D.gems||0)>=I.need)&&!inc)return '';
     const txt=inc&&!(I.acc.length&&!I.wait)?T2x(inc===1?'{0} friend invited you to send gifts':'{0} friends invited you to send gifts',inc):T2x(I.acc.length===1?'Send {0} gift ({1} gems)':'Send {0} gifts ({1} gems)',I.acc.length,I.need);
     return `<button type="button" class="hx-gf" data-gfhome><span class="hx-gi">${(DZ.SI&&DZ.SI.gift)||''}</span><span class="hx-gt2"><b>${esc(tr(inc&&!(I.acc.length&&!I.wait)?'Gift circle':'Gifts are ready'))}</b><small>${esc(txt)}</small></span><span class="hx-gc2">›</span></button>`;
@@ -4578,6 +4832,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     GF.tm=setInterval(()=>{
       if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Feed'){clearInterval(GF.tm);return}
       if(GF.busy)return;
+      {const I0=gfInfo();if(I0&&I0.inbox)return}
       const b=$('[data-gfsend]',R),l=$('[data-gflab]',R);if(!b||!l)return;
       const w=gfWait();
       if(w){const t=T2x('SEND GIFTS AGAIN IN {0}',gfFmt(w));if(l.textContent!==t)l.textContent=t}
@@ -4589,8 +4844,8 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const I=gfInfo();if(!I||!I.loaded)return;
     if(I.wait){hap('light');toast(T2x('You can send again in {0}',gfFmt(I.wait)));const bb=$('[data-gfsend]',R);if(bb&&bb.animate)bb.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:260});return}
     if(!I.acc.length){
-      hap('light');const first=I.mem.find(m=>m.state==='incoming')||I.mem.find(m=>m.state==='none');
-      if(first){GF.open=first.id;const w=$('[data-gfpop]',R);if(w)w.innerHTML=gfPopHtml();$$('.gf-f',R).forEach(x=>x.classList.toggle('sel',x.dataset.gfm===GF.open))}
+      hap('light');const inc0=I.mem.find(m=>m.state==='incoming'),none0=I.mem.some(m=>m.state==='none');
+      if(inc0||none0){GF.open=inc0?inc0.id:'__add';const w=$('[data-gfpop]',R);if(w)w.innerHTML=gfPopHtml();$$('.gf-f',R).forEach(x=>x.classList.toggle('sel',(x.dataset.gfm||'__add')===GF.open))}
       else toast(tr('Invite a friend first.'));
       return;
     }
@@ -4644,7 +4899,6 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
       if(r.data&&Array.isArray(r.data.members)){GF.data=r.data;GF.at=Date.now();gfSave()}
       else if(GF.data){GF.data.nextAt=Date.now()+864e5;gfSave()}
       hap('success');
-      toast(T2x((r.data&&r.data.sent||n)===1?'{0} gift sent!':'{0} gifts sent!',(r.data&&r.data.sent)||n));
       setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Feed')gfRepaint()},450);
     }else{
       // it did not go through: the gems that flew were only a picture, nothing was taken
@@ -4659,10 +4913,10 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
   const gfClaim=async()=>{
     if(GF.busy||!R||!R.isConnected)return;
     const I0=gfInfo();if(!I0||!I0.inbox)return;
-    const btn=$('[data-gfrc]',R);if(!btn)return;
+    const btn=$('[data-gfsend]',R);if(!btn)return;
     GF.busy=true;DZ.dragging=true;GF.open='';
     hap('cta');
-    btn.classList.add('busy');const rt=$('[data-gfrt]',R);if(rt)rt.textContent=tr('Opening your gifts...');
+    btn.classList.add('busy');const rt=$('[data-gflab]',R);if(rt)rt.textContent=tr('Opening your gifts...');
     const reduce=SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
     const reqP=(async()=>{try{return CB.giftClaim?await CB.giftClaim():null}catch(_){return null}})();
     const layer=document.createElement('div');layer.className='gf-fl';host.appendChild(layer);
@@ -4691,7 +4945,7 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     const fail=msg=>{
       hap('buzz');toast(msg||tr('Could not reach the server. Try again.'));
       slide(false).then(()=>{layer.remove()});
-      GF.busy=false;DZ.dragging=false;btn.classList.remove('busy');if(rt)rt.textContent=tr('Receive gifts from your friends');
+      GF.busy=false;DZ.dragging=false;btn.classList.remove('busy');if(rt)rt.textContent=tr('Claim Gifts');
       if(DZ.pend){DZ.pend=false;refresh()}
     };
     if(!(r&&r.ok&&r.data)){fail(r&&r.message);return}
@@ -4716,6 +4970,8 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
       setTimeout(()=>{
         if(ring&&ring.animate&&!reduce)ring.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.3},{transform:'scale(.96)',offset:.6},{transform:'scale(1)'}],{duration:520,easing:'cubic-bezier(.2,.9,.3,1.3)'});
         hap('light');spark(sx,sy,['#7fd0ff','#ffd23f','#ffffff','#ff9aa8'],10);
+        {const pc=document.createElement('span');pc.className='gf-pn';pc.innerHTML='<i>'+GEM+'</i>+'+fmtN(amount);pc.style.left=sx+'px';pc.style.top=(sy-30)+'px';layer.appendChild(pc);
+         if(pc.animate&&!reduce)pc.animate([{opacity:0,transform:'translate(-50%,6px) scale(.8)'},{opacity:1,transform:'translate(-50%,-6px) scale(1)',offset:.25},{opacity:1,transform:'translate(-50%,-12px) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-26px) scale(.95)'}],{duration:1500,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=()=>pc.remove();else setTimeout(()=>pc.remove(),1500)}
         for(let k=0;k<n;k++){
           setTimeout(()=>{
             const g=document.createElement('span');g.className='gf-gem';g.innerHTML=GEM;layer.appendChild(g);
@@ -4746,35 +5002,33 @@ ${x.custom&&!x.total?`<button type="button" class="sj-rm" data-sja="del" data-n=
     await slide(false);layer.remove();
     GF.busy=false;DZ.dragging=false;
     if(Array.isArray(d.members)){GF.data=d;GF.at=Date.now();gfSave()}
-    toast(T2x(gifts.length===1?'You received {0} gems from 1 friend!':'You received {0} gems from {1} friends!',fmtN(total),gifts.length));
-    setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Feed')gfRepaint()},200);
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Feed'){gfRepaint();const nb=$('[data-gfsend]',R);if(nb&&nb.animate&&!reduce)nb.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})}
     if(DZ.pend){DZ.pend=false;refresh()}
   };
   const gfClick=async e=>{
     const t=e.target;
-    if(t.closest('[data-gfrc]')){gfClaim();return true}
-    if(t.closest('[data-gfsend]')){gfRun();return true}
-    const m=t.closest('[data-gfm]');
+    if(t.closest('[data-gfsend]')){const I1=gfInfo();if(I1&&I1.inbox)gfClaim();else gfRun();return true}
+    const m=t.closest('[data-gfm],[data-gfadd]');
     if(m){
       if(GF.busy)return true;
-      const id=m.dataset.gfm;GF.open=GF.open===id?'':id;hap('tick');
+      const id=m.dataset.gfm||'__add';GF.open=GF.open===id?'':id;hap('tick');
       const w=$('[data-gfpop]',R);if(w){w.innerHTML=gfPopHtml();const p=w.firstElementChild;if(p&&p.animate&&!SOFT)p.animate([{opacity:0,transform:'translateY(-6px) scale(.97)'},{opacity:1,transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.9,.3,1)'})}
-      $$('.gf-f',R).forEach(x=>x.classList.toggle('sel',x.dataset.gfm===GF.open));
+      $$('.gf-f',R).forEach(x=>x.classList.toggle('sel',(x.dataset.gfm||'__add')===GF.open));
       return true;
     }
     const inv=t.closest('[data-gfinv]');
     if(inv){
       if(inv.dataset.busy)return true;inv.dataset.busy='1';hap('press');inv.textContent='…';
       const id=inv.dataset.gfinv;let r=null;try{r=CB.giftInvite?await CB.giftInvite(id):null}catch(_){r=null}
-      if(r&&r.ok){const st=(r.data&&r.data.status)||'pending';const mm=GF.data&&GF.data.members.find(x=>x.id===id);if(mm)mm.state=st==='accepted'?'accepted':'pending';gfSave();hap('success');toast(tr(st==='accepted'?'Gift circle joined!':'Invite sent'));}
+      if(r&&r.ok){const st=(r.data&&r.data.status)||'pending';const mm=GF.data&&GF.data.members.find(x=>x.id===id);if(mm)mm.state=st==='accepted'?'accepted':'pending';gfSave();hap('success');inv.textContent=tr(st==='accepted'?'JOINED':'SENT');inv.classList.add('done');await new Promise(res=>setTimeout(res,900));if(!R||!R.isConnected)return true}
       else{hap('buzz');toast((r&&r.message)||tr('Could not send the invite.'))}
-      GF.open=id;gfRepaint();return true;
+      {const left=GF.data&&GF.data.members.some(x=>x.state==='none');GF.open=(GF.open==='__add'&&left)?'__add':id}gfRepaint();return true;
     }
     const yes=t.closest('[data-gfyes]'),no=t.closest('[data-gfno]');
     if(yes||no){
       const b=yes||no,id=b.dataset.gfyes||b.dataset.gfno;if(b.dataset.busy)return true;b.dataset.busy='1';hap(yes?'press':'light');
       let r=null;try{r=CB.giftRespond?await CB.giftRespond(id,!!yes):null}catch(_){r=null}
-      if(r&&r.ok){const mm=GF.data&&GF.data.members.find(x=>x.id===id);if(mm)mm.state=yes?'accepted':'none';gfSave();if(yes){hap('success');try{CUE.reveal()}catch(_){}}toast(tr(yes?'Gift circle joined!':'Invite declined'))}
+      if(r&&r.ok){const mm=GF.data&&GF.data.members.find(x=>x.id===id);if(mm)mm.state=yes?'accepted':'none';gfSave();if(yes){hap('success');try{CUE.reveal()}catch(_){}}b.textContent=tr(yes?'JOINED':'DECLINED');await new Promise(res=>setTimeout(res,800));if(!R||!R.isConnected)return true}
       else{hap('buzz');toast((r&&r.message)||tr('Could not answer that invite.'))}
       GF.open='';gfRepaint();return true;
     }
@@ -4898,7 +5152,7 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
   };
   const fdHtml=()=>{
     fdCacheLoad();gfCacheLoad();
-    return wrapD(`<div class="pg pgs fd" data-fdsc><div class="fd-hd"><h1>${esc(tr('Feed'))}</h1><div class="fd-hb"><button type="button" class="fd-ib" data-fdbell aria-label="${esc(tr('Feed notifications'))}">${BELL}</button><button type="button" class="fd-ib" data-fdfr aria-label="${esc(tr('Friends and leaderboard'))}">${PPL2}</button><button type="button" class="fd-ib" data-fdadd aria-label="${esc(tr('Add a friend'))}">${PL}</button></div></div>${gfHtml()}<div class="fd-list" data-fdlist>${fdListHtml()}</div><div class="fd-pad"></div></div>${nav('feed')}`);
+    return wrapD(`<div class="pg pgs fd" data-fdsc><div class="fd-hd"><h1>${esc(tr('Feed'))}</h1><div class="fd-hb"><button type="button" class="fd-ib" data-fdfr aria-label="${esc(tr('Friends and leaderboard'))}">${PPL2}</button><button type="button" class="fd-ib" data-fdadd aria-label="${esc(tr('Add a friend'))}">${PL}</button></div></div>${gfHtml()}<div class="fd-list" data-fdlist>${fdListHtml()}</div><div class="fd-pad"></div></div>${nav('feed')}`);
   };
   const fdRepaint=()=>{
     const box=R&&R.isConnected?$('[data-fdlist]',R):null;
@@ -5247,6 +5501,11 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
     if(ov&&ov.animate)ov.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});
     return true;
   };
+  /* the Feed notification switches now live in Settings > Notifications > Feed */
+  DZ.fnRows=()=>{fnLoadLocal();return fnRowsHtml()};
+  DZ.fnToggle=k=>fnToggle(k);
+  DZ.fnFetch=async()=>{let r=null;try{r=CB.feedPrefs?await CB.feedPrefs():null}catch(_){r=null}
+    if(r&&r.ok&&r.data&&R&&R.isConnected){Object.assign(FN.p,{likes:r.data.likes!==false,comments:r.data.comments!==false,friends:r.data.friends!==false});fnSaveLocal();const l=R.querySelector('[data-fnpage]');if(l)l.innerHTML=fnRowsHtml()}};
   const fnToggle=async k=>{
     if(FN.busy[k])return;FN.busy[k]=1;
     const was=FN.p[k];FN.p[k]=!was;fnSaveLocal();hap(FN.p[k]?'press':'light');
@@ -5317,7 +5576,6 @@ ${fr.length?`<div class="fx-sec">Leaderboard · gems</div><div class="fx-pod">${
         const tg=e.target.closest('[data-fntg]');if(tg){fnToggle(tg.dataset.fntg);return}
         if(e.target.closest('.fd-ns'))return;
       }
-      if(e.target.closest('[data-fdbell]')){fnOpen();return}
       if(FC.open){
         if(e.target.closest('[data-fdcsx]')||e.target.closest('[data-fdcsov]')){hap('light');fdCmClose();return}
         if(e.target.closest('[data-fdcsem]')){hap('light');emToggle();return}
@@ -5496,19 +5754,151 @@ ${suggBlock(12)}`);
 
   // 5) Invite friends to start new Friend Streaks
   const loadInv=async()=>{if(FF.invLoading)return;FF.invLoading=true;let r=null;try{r=CB.streakInvites?await CB.streakInvites():null}catch(_){r=null}
-    FF.invLoading=false;FF.inv=r&&r.ok?r:{invited:[],remaining:3,perDay:3,err:true};if(SCREENS[CUR]&&SCREENS[CUR].t==='Streak invite')go('Streak invite',true)};
+    FF.invLoading=false;FF.inv=r&&r.ok?r:{invited:[],remaining:3,perDay:3,err:true};siSync()};
+  const SI={n:4};
+  const siSub=left=>left===null?tr('Checking your invites…'):hxTr(left===1?'{0} invite remaining':'{0} invites remaining',left);
+  const siCard=(f,i,left,done)=>{const id=String(f.id),on=done.has(id),dis=!on&&(left===null||left===0);
+    return `<div class="si-card" data-sicard="${esc(id)}" style="--k:${i}">${face({id:f.id,name:f.name,avatar:f.avatar,picture:f.picture})}<b class="si-nm">${esc(f.name||'Friend')}</b><button type="button" class="si-b${on?' on':''}${dis?' off':''}" data-ffinv="${esc(id)}" aria-label="${esc((on?tr('Invited'):tr('Invite'))+' '+(f.name||''))}"${on||dis?' disabled':''}>${esc(tr(on?'INVITED':'INVITE'))}</button></div>`};
   const inv=()=>{const fr=(D.friends||[]),I=FF.inv,left=I?I.remaining:null,done=new Set((I&&I.invited)||[]);
-    const list=fr.length?`<div class="ff-list ff-inv">${fr.map((f,i)=>{const on=done.has(String(f.id));return `<div class="ff-row" style="--k:${i}">${face({id:f.id,name:f.name,avatar:f.avatar,picture:f.picture})}<span class="ff-nm"><b>${esc(f.name)}</b>${f.streak?`<small>${f.streak} day streak</small>`:''}</span><button type="button" class="ff-invb${on?' on':''}" data-ffinv="${esc(f.id)}"${on||left===0?' disabled':''}>${on?'INVITED':'INVITE'}</button></div>`}).join('')}</div>`
+    const n=Math.min(SI.n,fr.length);
+    const list=fr.length?`<div class="si-grid" data-sigrid>${fr.slice(0,n).map((f,i)=>siCard(f,i,left,done)).join('')}</div>`
       :`<div class="ff-empty"><i>${ADDU}</i><b>No friends yet</b><p>Add friends first, then invite them to a Friend Streak.</p><button type="button" class="ff-btn" data-ffadd>FIND FRIENDS</button></div>`;
-    return scr(`<div class="ff-hd"><button type="button" class="ff-bk" data-ffback aria-label="Close">${XX}</button><span></span><span></span></div><h1 class="ff-h1 sm">Invite friends to start new Friend Streaks!</h1><p class="ff-left">${I===null?'Checking your invites…':left+' '+(left===1?'invite':'invites')+' remaining'}</p>${list}`,'ff-invp')};
-  reg('Streak invite',inv,()=>{enter();anim();if(!FF.inv)loadInv();R.onclick=async e=>{if(common(e))return;
-    if(e.target.closest('[data-ffadd]')){hap('light');go('Find friends');return}
-    const b=e.target.closest('[data-ffinv]');if(!b||b.disabled)return;b.disabled=true;b.textContent='…';hap('press');
-    let r=null;try{r=CB.streakInvite?await CB.streakInvite(b.dataset.ffinv):null}catch(_){r=null}
-    if(r&&r.ok){FF.inv=FF.inv||{invited:[],remaining:3};FF.inv.invited=[...(FF.inv.invited||[]),b.dataset.ffinv];FF.inv.remaining=r.remaining;toast('Friend Streak invite sent!');go('Streak invite',true)}
-    else{b.disabled=false;b.textContent='INVITE';toast((r&&r.message)||'Could not send the invite.')}}});
-  DZ.openStreakInvite=()=>{FF.inv=null;go('Streak invite')};
+    return scr(`<div class="si-top"><div class="si-fl" data-sifl role="img" aria-label="${esc(tr('Streak flame'))}"></div><h1 class="si-h">${esc(tr('Who can you count on? Start a Friend Streak with them!'))}</h1><p class="si-left" data-sileft aria-live="polite">${esc(siSub(left))}</p></div>${list}<div class="si-ft"><button type="button" class="si-more" data-simore${fr.length>n?'':' hidden'}>${esc(tr('SEE MORE FRIENDS'))}</button><button type="button" class="si-go" data-sigo>${esc(tr('CONTINUE'))}</button></div>`,'ff-sip')};
+  /* update the buttons and the count in place, so the flame and the cards never redraw or jump */
+  const siSync=popId=>{
+    if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Streak invite')return;
+    const I=FF.inv,left=I?I.remaining:null,done=new Set((I&&I.invited)||[]);
+    const sub=R.querySelector('[data-sileft]');
+    if(sub){const t=siSub(left);if(sub.textContent!==t){sub.textContent=t;if(sub.animate&&!SOFT)sub.animate([{opacity:.25,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+    R.querySelectorAll('[data-ffinv]').forEach(b=>{const id=b.dataset.ffinv,on=done.has(id),dis=!on&&(left===null||left===0);
+      b.classList.toggle('on',on);b.classList.toggle('off',dis);b.classList.remove('busy');b.disabled=on||dis;
+      const t=tr(on?'INVITED':'INVITE');if(b.textContent!==t)b.textContent=t;
+      if(on&&id===popId&&b.animate&&!SOFT)b.animate([{transform:'scale(.9)'},{transform:'scale(1.07)',offset:.6},{transform:'none'}],{duration:360,easing:'cubic-bezier(.2,.9,.3,1.2)'})});
+  };
+  reg('Streak invite',inv,()=>{enter();if(!FF.inv)SI.n=4;if(!FF.inv)loadInv();
+    if(DZ.flame){try{DZ.flame.destroy()}catch(_){}DZ.flame=null}
+    const fh=R.querySelector('[data-sifl]');if(fh)DZ.flame=createFlame(fh,{state:'idle'});
+    if(!SOFT){
+      if(fh&&fh.animate)fh.animate([{opacity:0,transform:'translateY(-14px) scale(.7)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'backwards'});
+      R.querySelectorAll('.si-h,.si-left').forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,delay:140+k*70,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+      R.querySelectorAll('.si-card').forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(14px) scale(.96)'},{opacity:1,transform:'none'}],{duration:340,delay:240+Math.min(k,7)*55,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+    }
+    R.onclick=async e=>{if(common(e))return;
+      if(e.target.closest('[data-ffadd]')){hap('light');go('Find friends');return}
+      if(e.target.closest('[data-sigo]')){hap('light');back();return}
+      if(e.target.closest('[data-sifl]')){hap('streakIgnite');if(DZ.flame)DZ.flame.increase();return}
+      if(e.target.closest('[data-simore]')){
+        const fr=D.friends||[],from=SI.n,to=Math.min(fr.length,from+4),I=FF.inv,left=I?I.remaining:null,done=new Set((I&&I.invited)||[]);
+        const g=R.querySelector('[data-sigrid]');if(!g||to<=from)return;hap('light');
+        g.insertAdjacentHTML('beforeend',fr.slice(from,to).map((f,k)=>siCard(f,from+k,left,done)).join(''));SI.n=to;
+        if(!SOFT)[...g.querySelectorAll('.si-card')].slice(from).forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(14px) scale(.96)'},{opacity:1,transform:'none'}],{duration:320,delay:k*55,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+        if(to>=fr.length){const m=R.querySelector('[data-simore]');if(m)m.hidden=true}
+        const last=g.lastElementChild;if(last&&last.scrollIntoView)setTimeout(()=>{try{last.scrollIntoView({block:'nearest',behavior:SOFT?'auto':'smooth'})}catch(_){}},60);
+        return}
+      const b=e.target.closest('[data-ffinv]');if(!b||b.disabled)return;
+      const id=b.dataset.ffinv;b.disabled=true;b.classList.add('busy');b.textContent='…';hap('press');
+      let r=null;try{r=CB.streakInvite?await CB.streakInvite(id):null}catch(_){r=null}
+      if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Streak invite')return;
+      if(r&&r.ok){FF.inv=FF.inv||{invited:[],remaining:3};FF.inv.invited=[...(FF.inv.invited||[]),id];FF.inv.remaining=r.remaining;hap('success');siSync(id);if(DZ.flame)DZ.flame.increase()}
+      else{b.disabled=false;b.classList.remove('busy');b.textContent=tr('INVITE');hap('buzz');toast((r&&r.message)||'Could not send the invite.')}}});
+  DZ.openStreakInvite=()=>{FF.inv=null;SI.n=4;go('Streak invite')};
 
+
+  /* ---------- Score on LinkedIn: a Study Score card, "ADD TO LINKEDIN" (LinkedIn's Add to Profile form, prefilled), share as a post ---------- */
+  const LI={d:null,err:'',busy:false,how:false,tm:0};
+  const LIN='<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#0a66c2"/><path d="M9.6 15.8h4.6V30H9.6zM11.9 8.6a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.400zM17.3 15.8h4.400v1.940h.06c.62-1.160 2.120-2.380 4.360-2.380 4.660 0 5.520 3.060 5.520 7.040V30H27V23.100c0-1.640-.03-3.760-2.290-3.760-2.290 0-2.640 1.790-2.640 3.640V30h-4.600z" fill="#fff"/></svg>';
+  const liFmtMin=m=>{m=Math.max(0,Math.round(m||0));return m<60?hxTr('{0} min',m):(m%60?hxTr('{0} h {1} min',Math.floor(m/60),m%60):hxTr('{0} h',Math.floor(m/60)))};
+  const liUrl=()=>{const d=LI.d,n=new Date();
+    const q=new URLSearchParams({startTask:'CERTIFICATION_NAME',name:'StudyOS Study Score '+d.score+'/100',organizationName:'StudyOS',issueYear:String(n.getFullYear()),issueMonth:String(n.getMonth()+1),certUrl:CB.scoreUrl(d.share.id),certId:'STUDYOS-'+String(d.share.id).slice(0,8).toUpperCase()});
+    return 'https://www.linkedin.com/profile/add?'+q.toString()};
+  const liHtml=()=>{
+    const when=new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'}),nm=esc(D.fullName||D.first||tr('Student'));
+    return `<div class="scr n nd li"><div class="li-pg">
+<button type="button" class="li-x" data-lix aria-label="${esc(tr('Close'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div class="li-card"><div class="li-l2"></div><div class="li-ph"><div class="li-band"></div>
+<div class="li-prof"><span class="li-av">${DZ.pfFace?DZ.pfFace('me',D.avatar||'',D.picture||''):''}</span><span class="li-in">${LIN}</span></div>
+<div class="li-nm">${nm}</div><div class="li-hl">${esc(tr('Student'))} · StudyOS</div><div class="li-sep"></div>
+<h3 class="li-t">${esc(tr('Licenses & certifications'))}</h3>
+<div class="li-cert"><img class="li-ico" src="/icons/icon-192.png" alt="" draggable="false"><div class="li-ct"><b>${esc(tr('StudyOS Study Score'))}</b><small>${esc(tr('StudyOS'))} · ${esc(hxTr('Issued {0}',when))}</small>
+<div class="li-sc"><b data-liscore>–</b><span>/100</span><em data-lilevel hidden></em></div></div></div>
+<div class="li-mini"><span><b data-lifm>–</b>${esc(tr('Focus'))}</span><span><b data-litk>–</b>${esc(tr('Tasks'))}</span><span><b data-liad>–</b>${esc(tr('Study days'))}</span></div>
+</div></div>
+<h1 class="li-h">${esc(tr('Add your Study Score to your LinkedIn profile'))}</h1>
+<div class="li-err" data-lierr hidden><span></span><button type="button" data-liretry>${esc(tr('Retry'))}</button></div>
+<button type="button" class="li-how" data-lihow aria-expanded="false">${esc(tr('How is it calculated?'))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="tk-fold shut" data-lihowp><div><p class="li-hp">${esc(tr('A number from 0 to 100 for your last 30 days. Focus time counts up to 40 points, finished tasks 30, study days 20 and tasks finished on time 10. On-time is only counted once you have 3 finished tasks with a deadline. It comes from your own StudyOS activity.'))}</p></div></div>
+<div class="li-opts">
+<div class="li-row"><div><b>${esc(tr('Public score link'))}</b><small data-lisw>${esc(tr('Off. LinkedIn needs it to show your score.'))}</small></div><button type="button" class="li-tg" role="switch" aria-checked="false" data-liswitch aria-label="${esc(tr('Public score link'))}"><i></i></button></div>
+<div class="li-lk" data-lilk hidden><span data-liurl></span><button type="button" data-licopy>${esc(tr('Copy'))}</button><button type="button" data-lireset>${esc(tr('New link'))}</button></div>
+<button type="button" class="li-sh" data-lishare>${esc(tr('Share as a post'))}</button></div>
+<div class="li-ft"><button type="button" class="li-go" data-ligo>${esc(tr('ADD TO LINKEDIN'))}</button></div>
+</div></div>`};
+  const liCount=(el,to)=>{if(!el)return;if(SOFT||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||to<=0){el.textContent=String(to);return}
+    const t0=performance.now(),dur=Math.min(900,300+to*8);const step=now=>{if(!el.isConnected)return;const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=String(Math.round(to*e));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+  const liPaint=(first)=>{
+    if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Score on LinkedIn')return;
+    const d=LI.d,q=s=>R.querySelector(s);
+    const err=q('[data-lierr]');if(err){err.hidden=!LI.err;const sp=err.querySelector('span');if(sp)sp.textContent=LI.err||''}
+    if(d){
+      if(first)liCount(q('[data-liscore]'),d.score);else{const e=q('[data-liscore]');if(e)e.textContent=String(d.score)}
+      const lv=q('[data-lilevel]');if(lv){lv.textContent=tr(d.level);lv.hidden=false}
+      const fm=q('[data-lifm]');if(fm)fm.textContent=liFmtMin(d.focusMinutes);
+      const tk=q('[data-litk]');if(tk)tk.textContent=String(d.tasksDone);
+      const ad=q('[data-liad]');if(ad)ad.textContent=String(d.activeDays);
+      const on=!!(d.share&&d.share.on),sw=q('[data-liswitch]');
+      if(sw){sw.classList.toggle('on',on);sw.setAttribute('aria-checked',String(on))}
+      const st=q('[data-lisw]');if(st)st.textContent=on?tr('On. Anyone with the link sees your name and score.'):tr('Off. LinkedIn needs it to show your score.');
+      const lk=q('[data-lilk]');if(lk){lk.hidden=!on;const u=q('[data-liurl]');if(u&&on)u.textContent=CB.scoreUrl(d.share.id).replace(/^https?:\/\//,'')}
+    }
+  };
+  const liLoad=async()=>{
+    LI.err='';liPaint();let r=null;try{r=CB.scoreGet?await CB.scoreGet():null}catch(_){r=null}
+    if(!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='Score on LinkedIn')return;
+    if(r&&r.ok){LI.d=r.data;LI.err=''}else{LI.err=(r&&r.message)||tr('Could not load your score.')}
+    liPaint(true)};
+  const liAsk=(title,msg,label,fn)=>{
+    if(!R||R.querySelector('.li-dlg'))return;
+    R.insertAdjacentHTML('beforeend',`<div class="li-ov" data-liov></div><div class="li-dw"><div class="li-dlg" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><b>${esc(title)}</b><p>${esc(msg)}</p><div class="li-dr"><button type="button" class="li-dc">${esc(tr('Not now'))}</button><button type="button" class="li-dok">${esc(label)}</button></div></div></div>`);
+    const ov=R.querySelector('[data-liov]'),wr=R.querySelector('.li-dw'),dl=R.querySelector('.li-dlg');
+    if(!SOFT&&dl.animate){ov.animate([{opacity:0},{opacity:1}],{duration:200,fill:'both'});dl.animate([{opacity:0,transform:'translateY(10px) scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both'})}
+    let busy=false;const close=()=>{if(ov.isConnected)ov.remove();if(wr.isConnected)wr.remove()};
+    ov.addEventListener('click',e=>{e.stopPropagation();if(!busy)close()});wr.addEventListener('click',e=>{if(e.target===wr){e.stopPropagation();if(!busy)close()}});
+    dl.querySelector('.li-dc').addEventListener('click',e=>{e.stopPropagation();if(busy)return;hap('light');close()});
+    const ok=dl.querySelector('.li-dok');ok.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;busy=true;hap('press');ok.disabled=true;dl.querySelector('.li-dc').disabled=true;ok.innerHTML='<span class="li-spin"></span>';let good=false;try{good=await fn()}catch(_){good=false}close();return good});
+  };
+  const liSetShare=async(on,rotate)=>{
+    if(LI.busy)return false;LI.busy=true;let r=null;try{r=CB.scoreShare?await CB.scoreShare(on,rotate):null}catch(_){r=null}LI.busy=false;
+    if(r&&r.ok){if(LI.d)LI.d.share=r.share;liPaint();return true}
+    hap('buzz');toast((r&&r.message)||tr('Could not change the public link.'));return false};
+  const liOpen=btn=>{const d=LI.d;if(!d||!d.share||!d.share.on||!d.share.id)return;hap('success');if(btn&&DZ.flash)DZ.flash(btn,tr('Opening LinkedIn…'),1400);setTimeout(()=>{try{CB.openLink(liUrl())}catch(_){toast(tr('Could not open LinkedIn.'))}},350)};
+  const liConsent=()=>tr('LinkedIn needs a web link to check your score. Anyone with the link can see your name and score, nothing else. You can turn it off any time.');
+  reg('Score on LinkedIn',liHtml,()=>{enter();LI.d=null;LI.err='';
+    if(!SOFT){const q=s=>R.querySelectorAll(s);
+      q('.li-card').forEach(el=>el.animate&&el.animate([{opacity:0,transform:'translateY(22px) scale(.97)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'}));
+      q('.li-h,.li-how,.li-opts').forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:360,delay:180+k*70,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))}
+    liLoad();
+    R.onclick=async e=>{const q=s=>e.target.closest(s);let b;
+      if(q('.li-dw')||q('[data-liov]'))return;
+      if(q('[data-lix]')){hap('light');back();return}
+      if(q('[data-liretry]')){hap('light');liLoad();return}
+      if(b=q('[data-lihow]')){const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(o));b.classList.toggle('open',o);const f=R.querySelector('[data-lihowp]');if(f)f.classList.toggle('shut',!o);hap('tick');return}
+      if(b=q('[data-ligo]')){
+        if(!LI.d){hap('light');toast(LI.err?tr('Could not load your score. Tap Retry.'):tr('Still loading your score…'));return}
+        if(LI.busy)return;
+        if(LI.d.share&&LI.d.share.on){liOpen(b);return}
+        hap('light');liAsk(tr('Make your score public?'),liConsent(),tr('Make public'),async()=>{const ok=await liSetShare(true);if(ok)liOpen(R.querySelector('[data-ligo]'));return ok});return}
+      if(q('[data-liswitch]')){
+        if(!LI.d){hap('light');return}if(LI.busy)return;
+        if(LI.d.share&&LI.d.share.on){hap('tick');await liSetShare(false);return}
+        hap('light');liAsk(tr('Make your score public?'),liConsent(),tr('Make public'),()=>liSetShare(true));return}
+      if(b=q('[data-licopy]')){try{await navigator.clipboard.writeText(CB.scoreUrl(LI.d.share.id));hap('tick');if(DZ.flash)DZ.flash(b,tr('Copied'),1000)}catch(_){toast(tr('Could not copy'))}return}
+      if(q('[data-lireset]')){hap('light');liAsk(tr('Make a new link?'),tr('The link you already added to LinkedIn will stop working. You can add your score again with the new one.'),tr('New link'),()=>liSetShare(true,true));return}
+      if(q('[data-lishare]')){
+        if(!LI.d){hap('light');return}hap('light');
+        const d=LI.d,link=d.share&&d.share.on&&d.share.id?'\n'+CB.scoreUrl(d.share.id):'';
+        if(CB.share)CB.share(hxTr('My StudyOS Study Score is {0}/100 for the last 30 days.',d.score)+link);return}
+    }});
+  
   // Profile: ADD FRIENDS opens Find friends; a dashed "+" circle after Friend streaks opens the invite page
   {const k=IDX('Profile');if(k>=0){const ph=SCREENS[k].html,pp=SCREENS[k].play;
     SCREENS[k].html=()=>{let h=ph();const a=h.search(/<div class="sec[^"]*">(<span>)?Friend streaks/);
@@ -5933,7 +6323,7 @@ function backDest(t,commit){
   else if(t==='Add task'){to=DZ.taskFrom||'Tasks';if(commit&&DZ.tpReset)DZ.tpReset()}
   else if(Q.includes(t))to='Quick add';
   else if(t==='Delete account')to='Privacy settings';
-  else if(t==='Task archive')to='Tasks';
+  else if(t==='Task archive'||t==='Task calendar')to='Tasks';
   else if(t==='Edit avatar')to='Edit profile';
   else if(['Weekly report','Weekly target','Learning path','Badges','Exam mode'].includes(t)){to=(t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';if(commit)DZ.badgesFrom=null}
   else if(['Friends','Edit profile','Settings'].includes(t))to='Profile';

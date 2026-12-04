@@ -83,6 +83,13 @@ const studentSchema = new mongoose.Schema(
       last: { type: mongoose.Schema.Types.Mixed, default: null },
     },
 
+    // "Score on LinkedIn": the public score page is off until the student turns it on. The id is a random,
+    // unguessable code in the link (resetting it kills old links). scoreTz is the phone's UTC offset in minutes,
+    // so "today" and "on time" are counted in the student's own days.
+    scoreShareOn: { type: Boolean, default: false },
+    scoreShareId: { type: String, trim: true, maxlength: 40 },
+    scoreTz: { type: Number, default: 0, min: -840, max: 840 },
+
     // Email addresses from Google sign-in count as verified (see services/accountEmails.js).
     emailVerified: {
       type: Boolean,
@@ -100,6 +107,7 @@ const studentSchema = new mongoose.Schema(
 );
 
 studentSchema.index({ email: 1 }, { unique: true });
+studentSchema.index({ scoreShareId: 1 }, { unique: true, sparse: true });
 
 module.exports =
   mongoose.models.Student ||

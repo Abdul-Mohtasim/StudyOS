@@ -408,6 +408,9 @@ function normalizeTask(task) {
     notes: typeof task.notes === "string" ? task.notes : "",
     createdAt: task.createdAt || "",
     archivedAt: task.archivedAt || "",
+    dueTime: typeof task.dueTime === "string" ? task.dueTime : "",
+    reminder: ["at", "10", "60", "1440"].includes(task.reminder) ? task.reminder : "none",
+    repeat: ["daily", "weekdays", "weekly", "monthly"].includes(task.repeat) ? task.repeat : "none",
     // Tasks finished before completion times were stored fall back to updatedAt.
     completedAt:
       task.completedAt || (task.completed ? task.updatedAt : "") || "",
@@ -3065,6 +3068,50 @@ useEffect(() => {
     }
   }, [notice, student]);
 
+  // Phone reminders for tasks with a due time. Rebuilt whenever the task list changes, so edits, completions,
+  // deletes and archiving never leave an old reminder behind. Only the next 60 are scheduled.
+  useEffect(() => {
+    if (!IS_NATIVE || !authToken) return undefined;
+    const timer = setTimeout(async () => {
+      try {
+        const KEY = "studyos_task_rem_ids";
+        let old = [];
+        try { old = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { old = []; }
+        if (old.length) await LocalNotifications.cancel({ notifications: old.map((id) => ({ id })) });
+        if ((await reminderPermission()) !== "granted") { localStorage.setItem(KEY, "[]"); return; }
+        const now = Date.now();
+        const list = [];
+        for (const t of tasks) {
+          if (t.completed || !t.dueDate || !t.dueTime || !t.reminder || t.reminder === "none") continue;
+          const [yy, mm, dd] = String(t.dueDate).slice(0, 10).split("-").map(Number);
+          const [hh, mi] = t.dueTime.split(":").map(Number);
+          if (!(yy && mm && dd) || !Number.isFinite(hh) || !Number.isFinite(mi)) continue;
+          const due = new Date(yy, mm - 1, dd, hh, mi, 0, 0).getTime();
+          const lead = t.reminder === "at" ? 0 : Number(t.reminder) * 60000;
+          const at = due - lead;
+          if (!(at > now + 5000)) continue;
+          let h = 0;
+          for (const ch of String(t.id)) h = (h * 31 + ch.charCodeAt(0)) % 900000;
+          const when = t.reminder === "at" ? "now" : t.reminder === "10" ? "in 10 minutes" : t.reminder === "60" ? "in 1 hour" : "tomorrow";
+          list.push({ at, id: 1000000 + h, title: t.title, body: `${t.subject || "Task"} · due ${when} (${t.dueTime})` });
+        }
+        list.sort((a, b) => a.at - b.at);
+        const take = list.slice(0, 60);
+        const seen = new Set();
+        const uniq = take.filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true)));
+        if (!uniq.length) { localStorage.setItem(KEY, "[]"); return; }
+        try {
+          await LocalNotifications.createChannel({ id: "studyos-tasks", name: "Task reminders", description: "Reminds you before a task is due", importance: 4, vibration: true, visibility: 1 });
+        } catch { /* the default channel is used */ }
+        await LocalNotifications.schedule({
+          notifications: uniq.map((n) => ({ id: n.id, title: n.title, body: n.body, channelId: "studyos-tasks", smallIcon: "ic_stat_studyos", schedule: { at: new Date(n.at), allowWhileIdle: true } })),
+        });
+        localStorage.setItem(KEY, JSON.stringify(uniq.map((n) => n.id)));
+      } catch { /* reminders are a bonus; the tasks themselves are unaffected */ }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [tasks, authToken]);
+
   function retryDataLoads() {
     setReloadVersion((current) => current + 1);
   }
@@ -3991,13 +4038,16 @@ const visibleTasks = sortTasks(
         throw new Error(data.message || "Could not update the task.");
       }
 
-      setTasks((current) =>
-        current.map((item) =>
+      setTasks((current) => {
+        const updated = current.map((item) =>
           item.id === id
             ? data.task ? normalizeTask(data.task) : { ...item, completed: !task.completed }
             : item
-        )
-      );
+        );
+        // A repeating task creates its next copy on the server when it is finished.
+        if (data.next && !updated.some((x) => x.id === (data.next._id || data.next.id))) return [normalizeTask(data.next), ...updated];
+        return updated;
+      });
 
       if (!task.completed) { haptic.success(); widgetTaskDone(); appIconEvents.taskDone(id); }
       setNotice("");
@@ -5253,8 +5303,27 @@ async function undoDeleteTask() {
           notes: t.notes || "",
           createdAt: t.createdAt || "",
           completedAt: t.completedAt || "",
+          dueTime: t.dueTime || "",
+          reminder: t.reminder || "none",
+          repeat: t.repeat || "none",
         };
       }),
+      tasksState: tasksLoading && tasks.length === 0 ? "loading" : tasksError && tasks.length === 0 ? "error" : "ready",
+      tasksError: tasksError || "",
+      // Focus Room minutes per day and subject for the last 60 days (used by the Tasks statistics).
+      focusLog: (() => {
+        const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const since = Date.now() - 60 * 864e5;
+        const map = new Map();
+        focusSessions.forEach((x) => {
+          const at = new Date(x.completedAt);
+          const dur = Number(x.durationMinutes);
+          if (Number.isNaN(at.getTime()) || at.getTime() < since || !(dur > 0)) return;
+          const k = `${keyOf(at)}|${x.subject || ""}`;
+          map.set(k, (map.get(k) || 0) + dur);
+        });
+        return [...map.entries()].map(([k, m]) => { const i = k.indexOf("|"); return { d: k.slice(0, i), s: k.slice(i + 1), m: Math.round(m) }; });
+      })(),
       archived: archivedTasks.map((t) => ({
         id: t.id,
         title: t.title,
@@ -5456,8 +5525,9 @@ async function undoDeleteTask() {
     },
     deleteTask: (id) => deleteTask(id),
     // Edit a task that already exists (title, subject, priority, due date).
-    updateTask: async ({ id, title, subject, priority, dueDate, duration, notes }) => {
+    updateTask: async ({ id, title, subject, priority, dueDate, duration, notes, dueTime, reminder, repeat }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }
+      if (reminder && reminder !== "none") requestReminderPermission().catch(() => {});
       const cleanTitle = String(title || "").trim().slice(0, 120);
       if (!id || !cleanTitle) return false;
       try {
@@ -5471,6 +5541,7 @@ async function undoDeleteTask() {
             dueDate: dueDate || null,
             ...(Number.isInteger(Number(duration)) && Number(duration) >= 1 && Number(duration) <= 720 ? { duration: Number(duration) } : {}),
             ...(typeof notes === "string" ? { notes: notes.slice(0, 500) } : {}),
+            ...(dueDate ? { dueTime: dueTime || "", reminder: reminder || "none", repeat: repeat || "none" } : {}),
           }),
         });
         const data = await response.json().catch(() => ({}));
@@ -5536,7 +5607,7 @@ async function undoDeleteTask() {
             subject: old.subject || "Personal",
             duration: parseInt(old.time, 10) || 25,
             priority: old.priority || "medium",
-            ...(old.dueDate ? { dueDate: old.dueDate } : {}),
+            ...(old.dueDate ? { dueDate: old.dueDate, dueTime: old.dueTime || "", reminder: old.reminder || "none", repeat: old.repeat || "none" } : {}),
           }),
         });
         const data = await response.json().catch(() => ({}));
@@ -5548,6 +5619,22 @@ async function undoDeleteTask() {
         setNotice(error.message || "Could not restore the task.");
       }
     },
+    retryTasks: () => retryDataLoads(),
+    // Score on LinkedIn: the Study Score, the public link switch, and opening a web page.
+    scoreGet: async () => {
+      if (!authToken) return { ok: false, message: "Sign in first." };
+      const { ok, data, status } = await nativeApi(`/api/score?tz=${new Date().getTimezoneOffset()}`, "GET", null, authToken);
+      if (ok) return { ok: true, data };
+      return { ok: false, message: status === 0 ? "No connection. Try again." : status === 404 ? "Score is not on your server yet. Deploy the latest backend." : (data.message || data.error || "Could not load your score.") };
+    },
+    scoreShare: async (on, rotate) => {
+      if (!authToken) return { ok: false, message: "Sign in first." };
+      const { ok, data, status } = await nativeApi("/api/score/share", "PUT", { on: !!on, ...(rotate ? { rotate: true } : {}) }, authToken);
+      if (ok) return { ok: true, share: data.share };
+      return { ok: false, message: status === 0 ? "No connection. Try again." : (data.message || data.error || "Could not change the public link.") };
+    },
+    scoreUrl: (id) => `${API_BASE_URL || window.location.origin}/score/${encodeURIComponent(id)}`,
+    openLink: (url) => { if (!/^https:\/\//i.test(String(url))) return; if (!window.open(url, "_blank", "noopener")) window.location.href = url; },
     // Archive: hide a task without deleting it. Restore brings it back. Permanent delete only works on archived tasks.
     loadArchive: async () => {
       if (!authToken) return false;
@@ -5616,8 +5703,9 @@ async function undoDeleteTask() {
       setArchivedTasks((current) => current.filter((x) => !gone.includes(x.id)));
       return gone.length === ids.length;
     },
-    addTask: async ({ title, subject, priority, dueDate, duration, notes }) => {
+    addTask: async ({ title, subject, priority, dueDate, duration, notes, dueTime, reminder, repeat }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }
+      if (reminder && reminder !== "none") requestReminderPermission().catch(() => {});
       try {
         const response = await fetch(`${API_BASE_URL}/api/tasks`, {
           method: "POST",
@@ -5629,6 +5717,7 @@ async function undoDeleteTask() {
             priority: PRIORITIES.includes(priority) ? priority : "medium",
             ...(dueDate ? { dueDate } : {}),
             ...(typeof notes === "string" && notes.trim() ? { notes: notes.trim().slice(0, 500) } : {}),
+            ...(dueDate ? { dueTime: dueTime || "", reminder: reminder || "none", repeat: repeat || "none" } : {}),
           }),
         });
         const data = await response.json().catch(() => ({}));

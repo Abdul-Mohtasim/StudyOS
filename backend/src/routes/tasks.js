@@ -4,6 +4,34 @@ const mongoose = require("mongoose");
 const Task = require("../models/Task");
 const requireAuth = require("../middleware/auth");
 const { parsePriority, parseOptionalDate } = require("../utils/studyFields");
+const { REPEATS, nextDueDate } = require("../utils/recurrence");
+
+const REMINDERS = ["none", "at", "10", "60", "1440"];
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const todayKey = () => new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10); // a day of slack for every time zone
+
+// Checks the optional dueTime / reminder / repeat fields. Returns { ok, values } or { ok:false, message }.
+function parseSchedule(body, hasDate) {
+  const out = {};
+  if (body.dueTime !== undefined) {
+    if (typeof body.dueTime !== "string" || (body.dueTime !== "" && !TIME_RE.test(body.dueTime))) return { ok: false, message: "Due time must be HH:MM." };
+    out.dueTime = body.dueTime;
+  }
+  if (body.reminder !== undefined) {
+    if (!REMINDERS.includes(body.reminder)) return { ok: false, message: "Unknown reminder." };
+    out.reminder = body.reminder;
+  }
+  if (body.repeat !== undefined) {
+    if (!REPEATS.includes(body.repeat)) return { ok: false, message: "Unknown repeat." };
+    out.repeat = body.repeat;
+  }
+  if (hasDate === false) {
+    if (out.repeat && out.repeat !== "none") return { ok: false, message: "A repeating task needs a due date." };
+    if (out.reminder && out.reminder !== "none") return { ok: false, message: "A reminder needs a due date." };
+    out.dueTime = "";
+  }
+  return { ok: true, values: out };
+}
 
 const router = express.Router();
 
@@ -106,7 +134,11 @@ router.post("/", async (req, res, next) => {
       cleanNotes = notes.trim();
     }
 
+    const sched = parseSchedule(req.body, Boolean(cleanDueDate));
+    if (!sched.ok) return res.status(400).json({ message: sched.message });
+
     const task = await Task.create({
+      ...sched.values,
       student: req.student._id,
       notes: cleanNotes,
       title: cleanTitle,
@@ -146,6 +178,9 @@ router.patch("/:id", async (req, res, next) => {
       "dueDate",
       "notes",
       "archived",
+      "dueTime",
+      "reminder",
+      "repeat",
     ];
     const updates = {};
     const suppliedFields = Object.keys(req.body);
@@ -212,6 +247,12 @@ router.patch("/:id", async (req, res, next) => {
         updates.completedAt = value ? new Date() : null;
       }
 
+      if (field === "dueTime" || field === "reminder" || field === "repeat") {
+        const one = parseSchedule({ [field]: value });
+        if (!one.ok) return res.status(400).json({ message: one.message });
+        updates[field] = one.values[field];
+      }
+
       if (field === "archived") {
         if (typeof value !== "boolean") {
           return res.status(400).json({ message: "Archived must be true or false." });
@@ -248,6 +289,14 @@ router.patch("/:id", async (req, res, next) => {
       }
     }
 
+    // A task with no due date cannot repeat or remind: clear those fields so the data stays consistent.
+    if (updates.dueDate === null) Object.assign(updates, { dueTime: "", reminder: "none", repeat: "none" });
+    if ((updates.repeat && updates.repeat !== "none") || (updates.reminder && updates.reminder !== "none")) {
+      const now = await Task.findOne({ _id: id, student: req.student._id, deletedAt: null }).select("dueDate").lean();
+      const willHaveDate = updates.dueDate !== undefined ? Boolean(updates.dueDate) : Boolean(now && now.dueDate);
+      if (!willHaveDate) return res.status(400).json({ message: "A repeating task or reminder needs a due date." });
+    }
+
     const task = await Task.findOneAndUpdate(
       {
         _id: id,
@@ -271,9 +320,36 @@ router.patch("/:id", async (req, res, next) => {
       try { await require("../services/feedAlerts").friendActivity(req.student._id, req.student); } catch { /* never blocks saving */ }
     }
 
+    // A repeating task that was just finished creates the next one, once. repeatSpawned is claimed atomically,
+    // so two taps (or two phones) can never create two copies.
+    let next = null;
+    if (updates.completed === true && task.repeat && task.repeat !== "none" && task.dueDate && !task.repeatSpawned) {
+      const claimed = await Task.findOneAndUpdate({ _id: task._id, repeatSpawned: false }, { $set: { repeatSpawned: true } });
+      const due = claimed ? nextDueDate(task.dueDate, task.repeat, todayKey()) : null;
+      if (due) {
+        try {
+          next = await Task.create({
+            student: task.student,
+            title: task.title,
+            subject: task.subject,
+            duration: task.duration,
+            priority: task.priority,
+            notes: task.notes,
+            dueDate: due,
+            dueTime: task.dueTime,
+            reminder: task.reminder,
+            repeat: task.repeat,
+          });
+        } catch (e) {
+          await Task.updateOne({ _id: task._id }, { $set: { repeatSpawned: false } });
+        }
+      }
+    }
+
     return res.status(200).json({
       message: "Task updated successfully.",
       task,
+      ...(next ? { next } : {}),
     });
   } catch (error) {
     next(error);

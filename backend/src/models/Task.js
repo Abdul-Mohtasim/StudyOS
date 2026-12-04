@@ -66,6 +66,29 @@ const taskSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Optional time of day ("HH:MM") and reminder, used for phone notifications. A reminder needs a due date.
+    dueTime: {
+      type: String,
+      default: "",
+      match: [/^$|^([01]\d|2[0-3]):[0-5]\d$/, "Due time must be HH:MM."],
+    },
+    reminder: {
+      type: String,
+      enum: ["none", "at", "10", "60", "1440"],
+      default: "none",
+    },
+
+    // Recurring task: when it is finished the next one is created (once; repeatSpawned guards against duplicates).
+    repeat: {
+      type: String,
+      enum: ["none", "daily", "weekdays", "weekly", "monthly"],
+      default: "none",
+    },
+    repeatSpawned: {
+      type: Boolean,
+      default: false,
+    },
+
     // Set when the student archives the task (hidden from the lists, never deleted). null = not archived.
     archivedAt: {
       type: Date,

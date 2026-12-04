@@ -44,12 +44,12 @@ function Skeleton() {
   );
 }
 
-function Shell({ dark, title, sub, onBack, children, footer, loading }) {
+function Shell({ dark, title, sub, onBack, children, footer, loading, icon }) {
   return (
     <div className={`np${dark ? " np-dark" : ""}`}>
       <div className="np-head">
         <button type="button" className="np-back" onClick={() => { haptic.tap?.(); onBack(); }} aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-        <h1 className="np-title">{title}</h1>
+        <h1 className="np-title">{icon && <img className="np-ticon" src={icon} alt="" draggable="false" />}<span>{title}</span></h1>
         <span className="np-hspace" aria-hidden="true" />
       </div>
       <div className="np-scroll">
@@ -215,7 +215,7 @@ export function NativeFlashcards({ dark, fc, notes, subjects, initSubject = "", 
   const shownCards = fc.cards.filter((c) => !q.trim() || `${c.front} ${c.back} ${c.subject}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
-    <Shell dark={dark} title={tr("Flashcards")} sub={tr("Cards come back at growing intervals.")} onBack={onBack} loading={Boolean(fc.loading) && !fc.cards.length}>
+    <Shell dark={dark} icon="/icons/qa-cards.png" title={tr("Flashcards")} sub={tr("Cards come back at growing intervals.")} onBack={onBack} loading={Boolean(fc.loading) && !fc.cards.length}>
       <div className="np-stats">
         <div><b>{fc.dueCount}</b><small>{tr("Due now")}</small></div>
         <div><b>{learning}</b><small>{tr("Learning")}</small></div>
@@ -506,7 +506,7 @@ export function NativeNotes({ dark, loading, notes, setNotes, subjects, tasks, e
 
   if (edit) {
     return (
-      <Shell dark={dark} title={tr(edit.id ? "Edit note" : "New note")} onBack={() => setEdit(null)}>
+      <Shell dark={dark} icon="/icons/qa-note.png" title={tr(edit.id ? "Edit note" : "New note")} onBack={() => setEdit(null)}>
         <div className="np-card">
           <label className="np-label">{tr("Title")}</label>
           <input className="np-input" maxLength={120} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder={tr("Photosynthesis")} />
