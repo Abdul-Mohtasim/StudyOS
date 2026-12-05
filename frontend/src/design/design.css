@@ -5899,3 +5899,107 @@ html[data-palette="mono"] .dz .scr.n:not(.nd){--tkon:#1e1e1e}
 .dz .cxdemo b{display:block;font:800 15px var(--body);letter-spacing:.04em}
 .dz .cxdemo span{display:block;margin-top:3px;font:600 12.5px var(--body);opacity:.65}
 .dz .cxdemo:active{transform:scale(.98);background:rgba(255,255,255,.1)}
+/* Mega chest icon in the shop: the full gold chest (lid + base) */
+.dz .ch-ic .ch-mg{position:relative;display:block;width:72px;aspect-ratio:347/280}
+.dz .ch-ic .ch-mg img{position:absolute;left:0;width:100%;height:auto;display:block}
+.dz .ch-ic .ch-mg .mgl{top:0}
+.dz .ch-ic .ch-mg .mgb{top:45.35%}
+/* gem prize page: text above the pile */
+.dz .cx.rainy .cx-cap{color:#e8f1f4;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.dz .cx.rainy .cx-big{margin:0}
+.dz .cx.rainy .cx-cap em{color:#ff8fae}
+/* Chest rules update: orange COMMON label, pip colours, upgrade ring, early opening, gem counter */
+.dz .cx.chain.s0 .cx-lab{color:#E8912D}
+.dz .cx.chain.s0 .cx-pips i.cur{background:#E8912D;color:#fff}
+.dz .cx.chain.s0 .cx-pips i.rm{background:#4a3a2a;color:#8a6b49}
+.dz .cx.chain.s0 .cx-pips i.sp{background:#2a2118}
+.dz .cx.chain.s1 .cx-pips i.sp{background:#1F5E92}
+.dz .cx.chain.s1 .cx-pips i.cur{background:#fff;color:#2a7fd0}
+.dz .cx.chain.s1 .cx-pips i.rm{background:rgba(255,255,255,.3)}
+.dz .cx-ring{position:absolute;left:50%;top:50%;width:120%;aspect-ratio:1;border-radius:50%;border:6px solid #fff;pointer-events:none;z-index:3}
+.dz .cx.chain.opn .c0,.dz .cx.chain.opn .c1{opacity:0;visibility:hidden}
+.dz .cx.chain.opn .cx-ch{opacity:1;visibility:visible}
+.dz .cx.chain.opn .cx-pips,.dz .cx.chain.opn .cx-tap,.dz .cx.chain.opn .cx-lab{opacity:0}
+.dz .cx-cnt{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:6;display:flex;align-items:center;gap:8px;font:800 20px var(--body);color:#fff}
+.dz .cx-cg{width:22px;height:26px;display:block}.dz .cx-cg svg{width:100%;height:100%;display:block}
+/* ===== Chest idle life: rising stars, rocking chest, square shadow under the Common chest ===== */
+.dz .cx-stars{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.dz .cx-stars .cx-sp,.dz .cx-stars .cx-pt{will-change:transform,opacity}
+.dz .cx-sc,.dz .cx-ch{will-change:transform}
+.dz .cx.chain.s0 .cx-sh{left:7%;right:7%;bottom:-5%;height:9%;background:rgba(0,0,0,.5);opacity:1;clip-path:none;border-radius:12px}
+.dz .cx.chain.s0 .cx-st{aspect-ratio:347/330}
+.dz .cx.chain.s0 .cx-sh{bottom:-3%}
+/* ===== Chest realism: floor shadow, realistic stars, dust, rays ===== */
+.dz .cx.chain.s0 .cx-sh{left:1.4%;right:1.4%;top:64.8%;bottom:auto;height:33.9%;background:#435250;opacity:1;clip-path:none;border-radius:28px}
+.dz .cx-sh{will-change:transform,opacity}
+@keyframes cx-twk{from{transform:scale(.55);opacity:.55}to{transform:scale(1.08);opacity:1}}
+.dz .cx-s1{position:absolute;left:0;top:0;display:block;will-change:transform,opacity}
+.dz .cx-s1 svg{position:relative;width:100%;height:100%;display:block;animation:cx-twk var(--tw,.5s) ease-in-out infinite alternate}
+.dz .cx-s1 u{position:absolute;left:-90%;top:-90%;width:280%;height:280%;border-radius:50%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.3}
+.dz .cx-dt{position:absolute;left:0;top:0;display:block;border-radius:50%;background:#fff;opacity:0;will-change:transform,opacity}
+.dz .cx-stars .cx-pt{opacity:0}
+.dz .cx-rays{position:absolute;left:50%;top:38%;width:240%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,232,150,.55) 0 7deg,rgba(255,232,150,0) 7deg 22deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 62%);mask-image:radial-gradient(circle,#000 0,transparent 62%)}
+.dz .cx-fg{position:absolute;left:50%;top:38%;pointer-events:none;will-change:transform,opacity}
+.dz .cx-fg svg{width:100%;height:100%;display:block}
+/* ===== Epic key, 3D lid, background transition, counter colour ===== */
+.dz .cx.chain.s2 .cx-st{perspective:900px}
+.dz .cx-key{position:absolute;left:50%;top:62.8%;z-index:5;pointer-events:none;will-change:transform,opacity;opacity:0;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.dz .cx-key svg{width:100%;height:100%;display:block;overflow:visible}
+.dz .cx-lkg{position:absolute;left:50%;top:62.8%;width:48%;aspect-ratio:1;margin:-24% 0 0 -24%;border-radius:50%;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(circle,rgba(255,240,160,.95),rgba(255,200,70,.42) 45%,rgba(255,200,70,0) 70%)}
+.dz .cx.chain .cx-lid{backface-visibility:hidden;transform-style:preserve-3d}
+.dz .cx-vg{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 28%,rgba(8,4,30,.72) 100%)}
+.dz .cx-shock{position:absolute;left:50%;top:39%;width:60%;aspect-ratio:1;margin:-30% 0 0 -30%;border-radius:50%;opacity:0;pointer-events:none;
+  border:10px solid rgba(255,228,140,.85);box-shadow:0 0 44px 12px rgba(255,200,80,.5),inset 0 0 40px 6px rgba(255,200,80,.35)}
+/* gem counter at the top (it was dark brown on dark navy): light pink, with a soft shadow */
+.dz .cx .cx-cnt,.dz .cx .cx-cnt b{color:#ff9db8!important;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+/* ===== Chest sprites (the three chests from the new art sheet) ===== */
+.dz .cx.chain .cx-st{top:auto;bottom:46%}
+.dz .cx.chain.s0 .cx-st{width:min(63vw,266px);aspect-ratio:374/288}
+.dz .cx.chain.s1 .cx-st{width:min(68vw,292px);aspect-ratio:378/303}
+.dz .cx.chain.s2 .cx-st{width:min(82vw,350px);aspect-ratio:372/301}
+.dz .cx .fr{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;backface-visibility:hidden}
+.dz .cx .fr.f-tp,.dz .cx .fr.f-o1,.dz .cx .fr.f-o2{opacity:0}
+.dz .cx .tp .f-tp,.dz .cx.tp .f-tp{opacity:1}
+.dz .cx .tp .f-cl,.dz .cx.tp .f-cl{opacity:0}
+.dz .cx .cx-ch .fr.f-o1,.dz .cx .cx-ch .fr.f-o2,.dz .cx .cx-ch .fr.f-cl{transition:opacity .075s linear}
+.dz .cx .cx-ch.o1 .f-o1{opacity:1}
+.dz .cx .cx-ch.o1 .f-cl,.dz .cx .cx-ch.o1 .f-tp{opacity:0}
+.dz .cx .cx-ch.o2 .f-o2{opacity:1}
+.dz .cx .cx-ch.o2 .f-o1{opacity:0}
+/* the shadow lies on the floor under every chest (it does not move with the chest; the code only squeezes it) */
+.dz .cx.chain .cx-sh,.dz .cx.chain.s0 .cx-sh,.dz .cx.chain.s1 .cx-sh,.dz .cx.chain.s2 .cx-sh{left:9%;right:9%;top:auto;bottom:-4.5%;height:8%;clip-path:none;border-radius:14px;opacity:1}
+.dz .cx.chain.s0 .cx-sh{background:rgba(0,0,0,.5)}
+.dz .cx.chain.s1 .cx-sh{background:rgba(8,52,104,.4)}
+.dz .cx.chain.s2 .cx-sh{background:rgba(48,18,108,.45)}
+/* the key goes to the gem lock of the Epic chest (measured from the art: 49.3% across, 63.6% down) */
+.dz .cx-key{left:49.3%;top:63.6%}
+.dz .cx-lkg{left:49.3%;top:63.6%;width:42%;margin:-21% 0 0 -21%}
+/* ===== Common and Rare open too (picture 3 and 4 of the sheet) ===== */
+.dz .cx .cx-sc.o1 .f-o1,.dz .cx .cx-sc.o2 .f-o2{opacity:1}
+.dz .cx .cx-sc.o1 .f-cl,.dz .cx .cx-sc.o1 .f-tp{opacity:0}
+.dz .cx .cx-sc.o2 .f-o1{opacity:0}
+.dz .cx .cx-sc .fr{transition:opacity .075s linear}
+/* ===== Real chest opening: hinged 3D lid, glowing mouth, light column, bloom, lens streak, flying coins / gems / stars ===== */
+.dz .cx .o3on .fr{opacity:0!important;transition:none!important}
+.dz .cx .o3{position:absolute;inset:0;perspective:760px;pointer-events:none}
+.dz .cx .o3>img,.dz .cx .o3>i{position:absolute;display:block}
+.dz .cx .o3>img{left:0;top:0;width:100%;user-select:none;-webkit-user-drag:none;will-change:transform,opacity}
+.dz .cx .o3-lf{backface-visibility:hidden}
+.dz .cx .o3-fu{height:100%}
+.dz .cx .o3-mo{left:17%;width:66%;border-radius:50% 50% 6% 6%/80% 80% 10% 10%;filter:blur(2px);transform-origin:50% 100%;opacity:.35;will-change:transform,opacity;
+  background:radial-gradient(ellipse at 50% 100%,#fff 0,var(--c2) 26%,var(--c1) 56%,rgba(0,0,0,0) 80%)}
+.dz .cx .o3-co{left:26%;width:48%;height:200%;transform-origin:50% 100%;opacity:0;filter:blur(7px);mix-blend-mode:screen;will-change:transform,opacity;
+  background:linear-gradient(to top,var(--c2) 0,var(--c1) 22%,rgba(255,255,255,0) 100%)}
+.dz .cx .o3-bl{left:50%;width:100%;aspect-ratio:1;border-radius:50%;opacity:0;mix-blend-mode:screen;will-change:transform,opacity;
+  background:radial-gradient(circle,#fff 0,var(--c2) 24%,var(--c1) 46%,rgba(0,0,0,0) 70%)}
+.dz .cx .o3-ls{left:50%;width:180%;height:5%;border-radius:50%;opacity:0;mix-blend-mode:screen;filter:blur(1.5px);will-change:transform,opacity;
+  background:linear-gradient(90deg,rgba(255,255,255,0),#fff 32%,#fff 68%,rgba(255,255,255,0))}
+.dz .cx .o3-ry{mix-blend-mode:screen;will-change:transform,opacity}
+.dz .cx-pp{position:absolute;left:0;top:0;display:block;pointer-events:none;will-change:transform,opacity}
+.dz .cx-pp svg{width:100%;height:100%;display:block}
+.dz .cx-pp.coin{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c0,#ffc83a 45%,#c47a00);box-shadow:inset 0 0 0 2px rgba(150,80,0,.55),0 0 8px rgba(255,200,60,.6)}
+.dz .cx-pp.gem{filter:drop-shadow(0 0 6px rgba(255,120,160,.7))}
+.dz .cx-pp.star{filter:drop-shadow(0 0 5px currentColor)}

@@ -14,8 +14,9 @@ import cxUp1 from './assets/cx_up1.wav';
 import cxUp2 from './assets/cx_up2.wav';
 import cxOpen from './assets/cx_open.wav';
 import cxGems from './assets/cx_gems.wav';
+import cxEpic from './assets/cx_epic.wav';
 
-const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl, timerEnd: timerEndUrl, cxT1, cxT2, cxT3, cxUp1, cxUp2, cxOpen, cxGems };
+const URLS = { chest: chestUrl, nudge: nudgeUrl, league: leagueUrl, lpLoop: lpLoopUrl, lpGo: lpGoUrl, timerEnd: timerEndUrl, cxT1, cxT2, cxT3, cxUp1, cxUp2, cxOpen, cxGems, cxEpic };
 let AC = null;
 const BUF = {}, LOAD = {};
 const ctx = () => {
@@ -45,7 +46,7 @@ export function fadeSfx(s, ms = 45) {
     s.stop(t + ms / 1000 + .02);
   } catch (e) { /* already stopped */ }
 }
-export function playSfx(name, volume = 1) {
+export function playSfx(name, volume = 1, rate = 1) {
   const c = ctx();
   if (!c) return null;
   try { if (c.state === 'suspended') c.resume(); } catch (e) { /* ignore */ }
@@ -53,7 +54,7 @@ export function playSfx(name, volume = 1) {
     if (!buf) return null;
     try {
       const s = c.createBufferSource(), g = c.createGain();
-      s.buffer = buf; g.gain.value = volume; s.connect(g); g.connect(c.destination); s.start(0);
+      s.buffer = buf; s.playbackRate.value = rate; g.gain.value = volume; s.connect(g); g.connect(c.destination); s.start(0);
       s._g = g;
       return s;
     } catch (e) { return null; }
