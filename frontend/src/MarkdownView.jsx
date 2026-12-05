@@ -1,5 +1,5 @@
 import React from "react";
-import { Check } from "lucide-react";
+import { Check } from "./GIcons";
 import { parseChecklistLine } from "./studyHelpers";
 
 // A tiny, safe markdown renderer for notes. It builds React elements (never

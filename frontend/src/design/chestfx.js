@@ -43,7 +43,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* The three chests, split at the seam between the lid and the body (rows measured from the art, in image pixels).
    [lid picture, body picture (starts 5 px above the seam so the two overlap), inside-of-the-open-lid picture, fully open picture] */
 const OPEN_ART = { c: [cLid, cBase, cIn, cO2], r: [rLid, rBase, rIn, rO2], e: [eLid, eBase, eIn, eO2] };
-const OPEN_DIM = { c: { w: 374, h: 288, s: 160, b: 155 }, r: { w: 400, h: 330, s: 182, b: 128 }, e: { w: 372, h: 301, s: 158, b: 153 } };
+const OPEN_DIM = { c: { w: 374, h: 288, s: 160, b: 155 }, r: { w: 374, h: 288, s: 160, b: 155 }, e: { w: 372, h: 301, s: 158, b: 153 } };
 const hexA = (h, a) => { const v = parseInt(h.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
 const OPEN_COL = { c: ['#ffb347', '#fff0b8'], r: ['#ffd23f', '#fff6c8'], e: ['#b66bff', '#f1dcff'] };
 /* The lid is a spring: it starts slowly (the hinge creaks), swings up fast, overshoots a little and settles. x(0)=0, x'(0)=0. */

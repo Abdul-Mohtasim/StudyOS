@@ -1,7 +1,7 @@
 // Email features: forgot/reset password, email confirmation, email settings,
 // "email me this note" and "email me these flashcards".
 import { useCallback, useEffect, useState } from "react";
-import { Mail, Send, Check, X, Loader2 } from "lucide-react";
+import { Mail, Send, Check, X, Loader2 } from "./GIcons";
 import "./emailFeatures.css";
 import CollapsibleCard from "./CollapsibleCard";
 

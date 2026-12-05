@@ -2500,7 +2500,7 @@ DZ.icYes=async id=>{
 };
 const icAsk=async(mode,extra)=>{
   if(!CB.intelApi||ICN.zBusy)return;ICN.zBusy=true;ICN.zErr='';ICN.ans=null;icKeep(()=>go('Intelligence',true));
-  const res=await CB.intelApi('/zuno/ask','POST',Object.assign({mode},extra||{}));ICN.zBusy=false;const p=res&&res.data;
+  const res=await CB.intelApi('/flame/ask','POST',Object.assign({mode},extra||{}));ICN.zBusy=false;const p=res&&res.data;
   if(res&&res.ok&&p&&p.ok)ICN.ans=p;else ICN.zErr=(p&&p.message)||'Flame could not answer right now. The rest of StudyOS works as usual.';
   icKeep(()=>go('Intelligence',true));
 };
@@ -2617,7 +2617,7 @@ const icPlay=()=>{
     const np=e.target.closest('[data-icnewpath]');if(np){hap('light');await icNewPath(np.dataset.icnewpath);return}
     const zm=e.target.closest('[data-iczmode]');if(zm){hap('light');icSaveInputs();ICN.zmode=zm.dataset.iczmode;ICN.ans=null;ICN.zErr='';icKeep(()=>go('Intelligence',true));return}
     if(e.target.closest('[data-iczgo]')&&ICN.data){hap('light');icSaveInputs();const mode=ICN.zmode||'ask',x={};if(ICN.zq)x.question=ICN.zq;if(ICN.zsub)x.subject=ICN.zsub;if(mode==='breakdown'&&ICN.data.nextTask)x.taskId=ICN.data.nextTask.id;await icAsk(mode,x);return}
-    if(e.target.closest('[data-iczsave]')&&ICN.ans&&ICN.ans.data&&ICN.ans.data.cards){hap('light');const r=await CB.intelApi('/zuno/flashcards','POST',{confirm:true,subject:ICN.zsub||'',cards:ICN.ans.data.cards});if(r&&r.ok&&r.data&&r.data.ok){toast('Saved '+r.data.saved+' card'+(r.data.saved===1?'':'s')+'.');ICN.ans=null;icKeep(()=>go('Intelligence',true))}else toast((r&&r.data&&r.data.message)||'Could not save the cards.');return}
+    if(e.target.closest('[data-iczsave]')&&ICN.ans&&ICN.ans.data&&ICN.ans.data.cards){hap('light');const r=await CB.intelApi('/flame/flashcards','POST',{confirm:true,subject:ICN.zsub||'',cards:ICN.ans.data.cards});if(r&&r.ok&&r.data&&r.data.ok){toast('Saved '+r.data.saved+' card'+(r.data.saved===1?'':'s')+'.');ICN.ans=null;icKeep(()=>go('Intelligence',true))}else toast((r&&r.data&&r.data.message)||'Could not save the cards.');return}
     const fb=e.target.closest('[data-icfb]');
     if(fb){hap('light');const [k,a]=fb.dataset.icfb.split('|');await icFb(k,a);icKeep(()=>go('Intelligence',true));return}
     const fc=e.target.closest('[data-icfocus]');
@@ -3099,6 +3099,7 @@ const hasItem=k=>!!(D.shop&&(D.shop.owned||[]).indexOf(k)>=0);
 const msgHtml=()=>SMSG?`<div class="sh-msg${SMSG.ok?' ok':''}" role="status">${esc(SMSG.text)}</div>`:'';
 
 /* ---- the Gem Shop page ---- */
+
 const LI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const SI={
  freeze:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 26 19 10l11 5 9-9 12 11 2 19-5 15-5-5-6 9-6-8-9 6-4-12-6-6z" fill="#3fa9f5"/><path d="M19 10l11 5 9-9 12 11-8 5-12-3-14 8z" fill="#8fd4ff"/><path d="M11 26l9-3 6 14-5 18-4-12-6-6z" fill="#2f8fe6" opacity=".55"/><path d="M24 24l4 4-4 4-4-4zM44 34l3.500 3.500-3.500 3.500-3.500-3.500z" fill="#fff"/><path d="M33 33c3 4 6 6 6 9a6 6 0 0 1-12 0c0-3 3-5 6-9z" fill="#1f7fe0"/></svg>',
@@ -3539,36 +3540,19 @@ host.addEventListener('click',e=>{
   const XCL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const MED={1:['#ffc533','#d99a00'],2:['#c3ccd6','#8f9daa'],3:['#e0a266','#b4743a']};
   const medal=n=>{const c=MED[n];return `<svg viewBox="0 0 32 40" class="lq-md" role="img" aria-label="${n}"><path d="M9 22 5 38l7-3 4 5 4-5 7 3-4-16z" fill="${c[1]}"/><circle cx="16" cy="14" r="12" fill="${c[0]}"/><circle cx="16" cy="14" r="9" fill="none" stroke="${c[1]}" stroke-width="1.600" opacity=".5"/><text x="16" y="19.500" text-anchor="middle" font-size="14" font-weight="800" font-family="Nunito,system-ui,sans-serif" fill="#fff">${n}</text></svg>`};
-  // Every way to earn XP. The numbers match the server (services/league.js).
-  const XPR=[
-    ['focus','Focus time','1 XP for every minute you focus',()=>DZ.QI.focus],
-    ['tasks','Finish a task','5 XP + 1 XP per 5 minutes of the task (25 min = 10 XP), up to 150 a day',()=>DZ.QI.task],
-    ['planner','Study plan task','5 XP each, up to 7 a day',()=>DZ.QI.plan],
-    ['notes','Write a note','5 XP each, up to 5 a day',()=>DZ.QI.note],
-    ['cards','Make a flashcard','2 XP each, up to 10 a day',()=>DZ.QI.study],
-    ['review','Review a flashcard','1 XP each, up to 30 a day',()=>DZ.QI.quiz],
-    ['grades','Log a grade','5 XP each, up to 3 a day',()=>DZ.QI.progress],
-    ['days','Study every day','10 XP for each day you study or finish a task',()=>flameIconHtml(26)],
-    ['goal','Reach your daily goal','20 XP each day you reach your daily focus goal',()=>DZ.QI.ach],
-    ['boost','XP boost from a chest','Extra XP while a chest boost is running',()=>`<img src="${potionUrl}" alt="" draggable="false">`]
-  ];
   const leftTxt=ms=>{const H=36e5,D1=864e5;if(ms>=D1){const n=Math.ceil(ms/D1);return n+(n===1?' DAY':' DAYS')}if(ms>=H){const n=Math.ceil(ms/H);return n+(n===1?' HOUR':' HOURS')}return Math.max(1,Math.ceil(ms/6e4))+' MIN'};
   const nm=n=>Number(n||0).toLocaleString();
   const tierName=i=>(TROPHIES[Math.max(0,Math.min(9,i))]||TROPHIES[0]).n;
   const row=(r,i,zone)=>{
     const col=DZ.fxCol?DZ.fxCol(r.name||'?'):'#c9b8c3';
     const face=DZ.pfFace?DZ.pfFace(r.me?'me':r.id,r.me?(D.avatar||r.avatar):r.avatar,r.me?(D.picture||r.picture||''):r.picture):'';
-    return `<div class="lq-r${r.me?' me':''}${zone?' zn':''}${LG.nf?' nf':''}" data-rid="${esc(r.id)}" data-xp="${r.xp|0}"${r.me?'':` data-fid="${esc(r.id)}" role="button"`} style="--k:${Math.min(i,12)}"><span class="lq-rk${zone?' red':''}">${i<3?medal(i+1):i+1}</span><span class="lq-avw"><span class="lq-av" style="background:${col}">${face}</span>${r.me?(!D.guest&&DZ.stButton?DZ.stButton():''):(DZ.stBadgeFor?DZ.stBadgeFor(r.id):'')}</span><span class="lq-nm"><b>${esc(r.name)}${r.me?'<em class="lq-you">You</em>':''}</b><small><span title="${esc(tr('Tasks done'))}"><i>${TSKI}</i>${nm(r.tasks)}</span><span title="${esc(tr('Subjects'))}"><i>${SUBI}</i>${nm(r.subjects)}</span></small></span><span class="lq-xp"><u>${nm(r.xp)}</u> XP</span></div>`;
+    const fr=!r.me&&r.friend!==false;   // everyone in this list besides you is a friend
+    const redXp=zone&&(r.me||fr);       // the score turns red only for you and your friends, never for anyone else
+    return `<div class="lq-r${r.me?' me':''}${zone?' zn':''}${LG.nf?' nf':''}" data-rid="${esc(r.id)}" data-xp="${r.xp|0}"${r.me?'':` data-fid="${esc(r.id)}" role="button"`} style="--k:${Math.min(i,12)}"><span class="lq-rk${zone?' red':''}">${i<3?medal(i+1):i+1}</span><span class="lq-avw"><span class="lq-av" style="background:${col}">${face}</span>${r.me?(!D.guest&&DZ.stButton?DZ.stButton():''):(DZ.stBadgeFor?DZ.stBadgeFor(r.id):'')}</span><span class="lq-nm"><b>${esc(r.name)}${r.me?'<em class="lq-you">You</em>':''}</b><small>${fr?'<span class="lq-fr" aria-label="Friend"><i class="lq-fi" aria-hidden="true"></i><b>Friend</b></span>':''}<span title="${esc(tr('Tasks done'))}"><img class="lq-si" src="/icons/tick-done.png" alt="" draggable="false">${nm(r.tasks)}</span><span title="${esc(tr('Subjects'))}"><img class="lq-si" src="/icons/s-subject.png" alt="" draggable="false">${nm(r.subjects)}</span></small></span><span class="lq-xp${redXp?' red':''}"><u>${nm(r.xp)}</u> XP</span></div>`;
   };
   // loading screen: the real title, then soft grey shapes where the trophies and the friends will appear
   const sb=(w,h,x)=>`<i class="lq-sb" style="width:${w};height:${h};${x||''}"></i>`;
   const skel=()=>`<div class="lq-skt">${[0,1,2,3,4].map(i=>`<i class="lq-sb lq-skc${i===1?' big':''}"></i>`).join('')}</div><div class="lq-skd">${sb('100%','7px','border-radius:4px')}</div><div class="lq-l">${[0,1,2,3,4,5].map(i=>`<div class="lq-r lq-skr" style="--k:${i}">${sb('22px','22px','border-radius:50%;flex:none')}${sb('46px','46px','border-radius:50%;flex:none')}<span class="lq-nm">${sb((58-i*4)+'%','14px')}${sb('36%','11px')}</span>${sb('40px','13px','flex:none')}</div>`).join('')}</div>`;
-  const xpSheet=()=>{
-    const d=LG.data,me=d&&d.rows.find(r=>r.me),b=(me&&me.b)||{};
-    const rows=XPR.map(([k,t,x,ic])=>{const v=b[k]||0;return `<div class="lq-xr"><span class="lq-xi">${ic()}</span><div><b>${t}</b><small>${x}</small></div>${v?`<span class="lq-xv">+${nm(v)}</span>`:''}</div>`}).join('');
-    const fresh=LG.sheetNew;LG.sheetNew=false;
-    return `<div class="lq-sheet${fresh?' in':''}" data-lqs><div class="lq-bk" data-lqclose></div><div class="lq-sh2" role="dialog" aria-label="How to earn XP"><i class="lq-grab"></i><h2>How to earn XP</h2><p>Your XP is counted for 7 days. The top 3 move up to the next trophy.</p><div class="lq-xt"><span>Your XP this week</span><b>${nm(me?me.xp:0)} XP</b></div><div class="lq-xl">${rows}</div><button type="button" class="lq-btn big" data-lqclose>GOT IT</button></div></div>`;
-  };
   const lgHtml=()=>{
     lgCache();
     const d=LG.data,tier=d?Math.max(0,Math.min(9,d.tier|0)):0;
@@ -3583,14 +3567,10 @@ host.addEventListener('click',e=>{
     else if(!d)list='';
     else list=rows.map((r,i)=>(zoneAt>=0&&i===zoneAt?`<div class="lq-dz"><i>${ADN}</i><b>DEMOTION ZONE</b><i>${ADN}</i></div>`:'')+row(r,i,zoneAt>=0&&i>=zoneAt)).join('');
     const trophies=TROPHIES.map((t,i)=>`<div class="lq-t ${i<tier?'done':i===tier?'cur':'fut'}" data-lgt="${i}" role="img" aria-label="${t.n}"><img src="${t.src}" width="${t.w}" height="${t.h}" alt="" draggable="false" decoding="async"><i class="lq-sh"></i></div>`).join('');
-    const day=d?Math.max(1,Math.min(7,Math.floor((Date.now()-d.start)/864e5)+1)):1;
-    const dots=d?`<div class="lq-days" role="img" aria-label="Day ${day} of 7">${[1,2,3,4,5,6,7].map(n=>`<i class="${n<day?'on':n===day?'cur':''}"></i>`).join('')}</div>`:'';
-    const info=d?(tier<9?`<p class="lq-info">Finish in the top ${d.top||3} with at least ${d.minXp||50} XP to reach the ${tierName(tier+1)} League.</p>`:'<p class="lq-info">You are in the highest league. Keep studying to stay on top!</p>'):'';
-    const how=d&&!D.guest?`<button type="button" class="lq-how" data-lqhow><span>How to earn XP</span><i>${CHV2}</i></button>`:'';
     const nt=LG.note&&Date.now()-LG.noteAt<6e5?LG.note:null;
     const note=nt?`<div class="lq-note${nt.up?' up':''}" role="status"><span>${nt.up?`You moved up to the ${tierName(nt.to)} League!`:`You stayed in the ${tierName(nt.to)} League. Finish in the top 3 this week to move up.`}</span><button type="button" data-lgx aria-label="Close">${XCL}</button></div>`:'';
     const cta=d&&rows.length<2&&!D.guest?`<div class="lq-add"><p>Add friends to compete in your league.</p><button type="button" class="lq-btn" data-lgfind>FIND FRIENDS</button></div>`:'';
-    return wrapD(`<div class="pg pgs lq" data-lgsc><div class="lq-h"><h1>${tierName(tier)} League</h1><div class="lq-sub"><i>${CLK2}</i><span data-lgleft>${d?leftTxt(Math.max(0,d.end-Date.now())):'7 DAYS'}</span></div></div><div class="lq-ts" data-lgts>${trophies}</div>${dots}${info}${how}${note}<div class="lq-l">${list}</div>${cta}<div class="lq-pad"></div></div>${nav('league')}${LG.sheet?xpSheet():''}`);
+    return wrapD(`<div class="pg pgs lq"><div class="lq-top"><div class="lq-h"><h1>${tierName(tier)} League</h1><div class="lq-sub"><i>${CLK2}</i><span data-lgleft>${d?leftTxt(Math.max(0,d.end-Date.now())):'7 DAYS'}</span></div></div><div class="lq-ts" data-lgts>${trophies}</div></div>${note}<div class="lq-scroll" data-lgsc><div class="lq-l">${list}</div>${cta}<div class="lq-pad"></div></div></div>${nav('league')}`);
   };
   const lgRedraw=()=>{
     if(!SCREENS[CUR]||SCREENS[CUR].t!=='League')return;
@@ -3690,9 +3670,6 @@ host.addEventListener('click',e=>{
     const tm=setInterval(()=>{if(run!==RUN||!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='League'){clearInterval(tm);return}
       const d=LG.data;if(!d)return;const ms=d.end-Date.now();const s=R.querySelector('[data-lgleft]');if(s)s.textContent=leftTxt(Math.max(0,ms));if(ms<=0&&!LG.loading)lgLoad(true)},30000);
     R.onclick=e=>{
-      if(e.target.closest('[data-lqclose]')){hap('light');LG.sheet=false;lgRedraw();return}
-      if(LG.sheet)return;
-      if(e.target.closest('[data-lqhow]')){hap('light');LG.sheet=true;LG.sheetNew=true;lgRedraw();return}
       if(e.target.closest('[data-lgretry]')){hap('light');LG.err='';lgLoad(true);lgRedraw();return}
       if(e.target.closest('[data-lgfind]')){hap('light');if(DZ.openFindFriends)DZ.openFindFriends();return}
       if(e.target.closest('[data-lgx]')){hap('light');LG.note=null;lgRedraw();return}

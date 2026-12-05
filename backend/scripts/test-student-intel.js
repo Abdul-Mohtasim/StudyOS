@@ -268,7 +268,7 @@ const busy = []; for (let d = 0; d < 20; d += 1) busy.push([d, 17, 40, "Math"]);
 async function service() {
   let pass2 = 0, f2 = 0;
   const ok2 = (n, c, d) => { if (c) pass2++; else { f2++; console.log("FAIL", n, d === undefined ? "" : (typeof d === "string" ? d : JSON.stringify(d)).slice(0, 500)); } };
-  const INT = req("intelligence"), ACT = req("actions"), ZU = req("zuno"), EV = req("events"), MON = req("monitor"), F = req("features"), PRV = req("provider");
+  const INT = req("intelligence"), ACT = req("actions"), ZU = req("flame"), EV = req("events"), MON = req("monitor"), F = req("features"), PRV = req("provider");
   const mk = (n) => String(n).repeat(24).slice(0, 24);
   const A = mk("1"), B = mk("2"), NEWB = mk("3");
   for (const id of [A, B, NEWB]) M.Student.insert({ _id: id, scoreTz: 0 });

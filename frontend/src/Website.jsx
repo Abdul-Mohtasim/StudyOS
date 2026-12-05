@@ -75,7 +75,7 @@ import {
   TrendingDown,
   Minus,
   TriangleAlert,
-} from "lucide-react";
+} from "./GIcons";
 import { STUDYOS_LOGO_SRC } from "./brand";
 import "./website.css";
 

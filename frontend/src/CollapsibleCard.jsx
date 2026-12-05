@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "./GIcons";
 import "./collapsible.css";
 
 // A settings card that shows only its title and a one-line summary.

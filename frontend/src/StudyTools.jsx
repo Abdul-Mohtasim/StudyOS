@@ -14,7 +14,7 @@ import {
   Wifi,
   WifiOff,
   Check,
-} from "lucide-react";
+} from "./GIcons";
 import { GRADES, describeNext, generateCardsFromNote, isDue, nextSchedule, normalizeCard } from "./srs";
 import { Capacitor } from "@capacitor/core";
 import CollapsibleCard from "./CollapsibleCard";

@@ -84,7 +84,7 @@ import {
   TrendingDown,
   Minus,
   TriangleAlert,
-} from "lucide-react";
+} from "./GIcons";
 
 // The public website page only exists in the website build (VITE_TARGET is "app" for the phone app).
 const IS_APP_BUILD = import.meta.env.VITE_TARGET === "app";

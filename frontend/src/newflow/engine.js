@@ -3,13 +3,12 @@
 // Ported from the approved design file StudyOS_Final_Design_v14.html.
 import { haptic } from "../haptics";
 import { translate as tr } from "../i18n";
-import zunoUrl from "./assets/alien/p0.webp";
 import introUrl from "./assets/intro.mp3";
 import clip0Url from "./assets/clip0.mp3";
 import lessonUrl from "./assets/lesson.mp3";
 import "./flow.css";
 import { FLM, flameInner, palOf } from "../design/flameicon.js";
-import { znHtml, znInit, znStopAll, znSet, znTalk, znFace } from "./zuno";
+import { znHtml, znInit, znStopAll, znSet, znTalk, znFace } from "./flame";
 import { Capacitor } from "@capacitor/core";
 import { saveDraft, fmtMin, TIME_WINDOWS, blocksFor, modeOf, daysUntil, setCustomTime, fmtClock, hhmmMinus, LEAD_MINUTES, HORIZONS, labelDays, recommendStreak, saveStreakGoal, STREAK_REWARDS, examXp, EXAM_XP, gainTexts, fmtMinT, fmtHoursT } from "../profile.js";
 import chestBaseRare from "../design/assets/chest_base_rare.png";
@@ -22,7 +21,7 @@ import chestGreyUrl from "../design/assets/chest_grey.png";
 export function mountNewUserFlow(host, opts = {}) {
 host.classList.add('nuf');host.setAttribute('data-own-haptics','');
 const stage=document.createElement('div');stage.className='nuf-stage';host.appendChild(stage);
-let R=null,RUN=0,CUR=0;const MASC=[zunoUrl];
+let R=null,RUN=0,CUR=0;const MASC=['/old-mascot-removed'];
 const SCREENS=[];
 const IDX=t=>SCREENS.findIndex(s=>s.t===t);
 const HMAP={tick:'tap',light:'tap',medium:'press',heavy:'confirm',success:'success',hard:'welcome',thud:'press',buzz:'error',tap:'tap'};

@@ -8,7 +8,7 @@ const { forgetStudent } = requireAuth;
 const intel = require("../services/intelligence");
 const events = require("../services/events");
 const actions = require("../services/actions");
-const zuno = require("../services/zuno");
+const flame = require("../services/flame");
 const monitor = require("../services/monitor");
 const F = require("../services/intel/features");
 const RET = require("../services/intel/retention");
@@ -131,8 +131,9 @@ router.get("/path", heavy, async (req, res) => {
 });
 
 // Flame assistant. Off until the student turns it on; every answer is checked; nothing is saved without confirm:true.
-router.get("/zuno/status", light, async (req, res) => { try { res.json(await zuno.status(req.student._id)); } catch (error) { fail(req, res, error, "Could not load that."); } });
-router.post("/zuno/ask", ai, async (req, res) => { try { send(res, await zuno.ask(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Flame could not answer right now."); } });
-router.post("/zuno/flashcards", ai, async (req, res) => { try { send(res, await zuno.saveFlashcards(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Could not save the cards."); } });
+// "/zuno/*" paths are the old names, kept only so apps installed before the rename keep working.
+router.get(["/flame/status", "/zuno/status"], light, async (req, res) => { try { res.json(await flame.status(req.student._id)); } catch (error) { fail(req, res, error, "Could not load that."); } });
+router.post(["/flame/ask", "/zuno/ask"], ai, async (req, res) => { try { send(res, await flame.ask(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Flame could not answer right now."); } });
+router.post(["/flame/flashcards", "/zuno/flashcards"], ai, async (req, res) => { try { send(res, await flame.saveFlashcards(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Could not save the cards."); } });
 
 module.exports = router;
