@@ -297,6 +297,9 @@ router.patch("/:id", async (req, res, next) => {
       if (!willHaveDate) return res.status(400).json({ message: "A repeating task or reminder needs a due date." });
     }
 
+    let oldDue;                                                                  // only looked up when the due date is being changed (to log a move)
+    if (updates.dueDate !== undefined) { try { const o = await Task.findOne({ _id: id, student: req.student._id, deletedAt: null }).select("dueDate").lean(); oldDue = o ? o.dueDate : undefined; } catch { /* optional */ } }
+
     const task = await Task.findOneAndUpdate(
       {
         _id: id,
@@ -321,6 +324,15 @@ router.patch("/:id", async (req, res, next) => {
     }
 
     try { require("../services/intelligence").invalidate(req.student._id); } catch { /* the insight cache is only an optimisation */ }
+    try {                                                                         // learning events (best effort, see services/events.js)
+      const ev = require("../services/events"), sid = req.student._id, base = { entityKind: "task", entityId: String(task._id), subject: task.subject };
+      if (updates.completed === true) await ev.safe(sid, { ...base, type: "TASK_COMPLETED", idem: String(task._id) });
+      if (updates.archivedAt) await ev.safe(sid, { ...base, type: "TASK_ARCHIVED", idem: String(task._id) });
+      if (oldDue && updates.dueDate && updates.dueDate !== oldDue) {
+        const days = Math.round((Date.parse(`${updates.dueDate}T00:00:00Z`) - Date.parse(`${oldDue}T00:00:00Z`)) / 864e5);
+        await ev.safe(sid, { ...base, type: days > 0 ? "TASK_POSTPONED" : "TASK_RESCHEDULED", idem: `${task._id}:${updates.dueDate}`, meta: { days } });
+      }
+    } catch { /* never blocks saving */ }
     // Finishing a task pays ONE Common chest (once per task id; see services/chests.js). It is only earned here and opened by the student later.
     let chest = null;
     if (updates.completed === true) {

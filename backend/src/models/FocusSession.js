@@ -22,6 +22,9 @@ const focusSessionSchema = new mongoose.Schema(
       required: true,
     },
 
+    // The task this session was for (optional). Lets StudyOS learn how long a task REALLY takes (see services/intel/durations.js).
+    task: { type: mongoose.Schema.Types.ObjectId, ref: "Task", default: null },
+
     // The subject the student was studying (optional).
     subject: {
       type: String,

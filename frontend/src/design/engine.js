@@ -769,6 +769,7 @@ const homeClick=(e)=>{
   const cc=e.target.closest('[data-coach]');
   if(cc){hap('light');const id=cc.dataset.coach;if(e.target.closest('[data-cx]')){try{recordCoach(id,'dismiss')}catch(x){}CDIS[id]=1;go('Home');return}try{recordCoach(id,'tap')}catch(x){}coachGo(cc.dataset.cgo);return}
   if(e.target.closest('.fab')){hap('light');go('Quick add');return}
+  if(e.target.closest('[data-ichome]')){hap('light');DZ.icRun(e.target.closest('[data-ichome]').dataset.ichome);return}
   if(e.target.closest('[data-gfhome]')){hap('light');go('Feed');return}
   if(e.target.closest('[data-seeall]')){hap('light');go('Tasks');return}
 };
@@ -973,6 +974,7 @@ ${hxGoalCard(g,tm,pct)}
 ${hxWeek()}
 <div class="hx-qas">${qaBtn('task','Add task')}${qaBtn('focus','Focus')}${qaBtn('note','Note')}${qaBtn('cards','Cards')}</div>
 ${DZ.gfHome?DZ.gfHome():''}
+${DZ.icHome?DZ.icHome():''}
 ${od?`<div class="hx-od" data-seeall role="button"><b>${hxTr(od===1?'{0} task is overdue':'{0} tasks are overdue',od)}</b><span>${tr('See all')}</span></div>`:''}
 ${examCard}${coachHtml()}
 <div class="rw hx-th"><b>${tr('Today')}</b><span class="mut" data-seeall role="button">${tr('See all')}</span></div>${prog}
@@ -1899,18 +1901,18 @@ function tick(){
   else if(typeof miniPaint==='function')miniPaint();
   DZ.paintQaClock();
 }
-function start(){if(F.running)return;preloadSfx('timerEnd');F.running=true;F.end=Date.now()+F.left*1000;clearInterval(tickId);tickId=setInterval(tick,250);
+function start(){if(F.running)return;preloadSfx('timerEnd');if(F.mode==='focus'&&F.total-F.left<2&&!D.guest&&CB.intelApi){F.evId=String(Date.now());try{DZ.intelEv('FOCUS_STARTED',{planned:Math.round(F.total/60)},F.evId,F.subj)}catch(_){}}F.running=true;F.end=Date.now()+F.left*1000;clearInterval(tickId);tickId=setInterval(tick,250);
   if(CB.timerAlert){const foc=F.mode==='focus';CB.timerAlert({at:F.end+1200,title:tr(foc?'Focus round complete':'Break over'),body:tr(foc?'Great work! Take a '+(F.round>=roundsN()?longMin():shortMin())+' minute break.':'Ready for your next focus round?')})}
   syncSound();DZ.paintQaClock()}
 function pause(){F.left=Math.max(0,(F.end-Date.now())/1000);F.running=false;clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();syncSound();DZ.paintQaClock()}
-function stop(){if(F.mode==='focus'&&F.left>0&&F.total-F.left>=60)lenNote(F.len,false);MINI_OFF=false;clearInterval(tickId);dreadStop();F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound();DZ.paintQaClock()}
+function stop(){if(F.mode==='focus'&&F.evId&&F.left>0&&!D.guest){try{DZ.intelEv('FOCUS_ABANDONED',{minutes:Math.max(0,Math.min(600,Math.floor((F.total-F.left)/60))),planned:Math.round(F.total/60)},F.evId,F.subj)}catch(_){}F.evId=''}if(F.mode==='focus'&&F.left>0&&F.total-F.left>=60)lenNote(F.len,false);MINI_OFF=false;clearInterval(tickId);dreadStop();F.running=false;setMode('focus',F.len);if(CB.timerCancel)CB.timerCancel();syncSound();DZ.paintQaClock()}
 function finish(){
   clearInterval(tickId);dreadStop();try{playSfx('timerEnd',1)}catch(_){}F.running=false;if(CB.timerCancel)CB.timerCancel();emitFocus();MINI_OFF=false;
   const was=F.mode;
   hap('success');
   if(was==='focus'){
     lenNote(F.len,true);
-    if(CB.saveSession)CB.saveSession({minutes:F.len,subject:F.subj});
+    if(CB.saveSession)CB.saveSession({minutes:F.len,subject:F.subj,taskId:F.task||''});F.evId='';
     if(F.task)F.askDone=F.task;
     if(!D.guest&&F.len>0)toast(xpToast(F.len));
     if(F.round>=roundsN())setMode('long',longMin());else setMode('short',shortMin());
@@ -1953,10 +1955,12 @@ function fxLocked(name){
 const focusHtml=()=>{
   if(!F.running){
     if(DZ.preFocusSubj){F.subj=DZ.preFocusSubj;DZ.preFocusSubj='';if(!DZ.preFocusTask){F.task=''}}
-    if(DZ.preFocusTask){const t=(D.tasks||[]).find(x=>String(x.id)===String(DZ.preFocusTask));DZ.preFocusTask='';if(t&&!t.done){F.task=String(t.id);if(t.subject)F.subj=t.subject;const m=Math.max(5,Math.min(180,Math.round(t.minutes||25)));if(!isIdle()||F.mode!=='focus'){clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();}F.len=m;setMode('focus',m);F.edit=false;F.subSheet=false;F.taskSheet=false}}
+    if(DZ.preFocusLen&&!DZ.preFocusTask){DZ.plLen=Math.max(5,Math.min(180,Math.round(DZ.preFocusLen)));DZ.preFocusLen=0;if(isIdle()&&F.mode==='focus'){F.len=DZ.plLen;setMode('focus',DZ.plLen);F.edit=false}}
+    if(DZ.preFocusTask){DZ.preFocusLen=0;const t=(D.tasks||[]).find(x=>String(x.id)===String(DZ.preFocusTask));DZ.preFocusTask='';if(t&&!t.done){F.task=String(t.id);if(t.subject)F.subj=t.subject;const m=Math.max(5,Math.min(180,Math.round(t.minutes||25)));if(!isIdle()||F.mode!=='focus'){clearInterval(tickId);dreadStop();if(CB.timerCancel)CB.timerCancel();}F.len=m;setMode('focus',m);F.edit=false;F.subSheet=false;F.taskSheet=false}}
   }
   if(F.task){const t=(D.tasks||[]).find(x=>String(x.id)===String(F.task));if(!t||t.done)F.task=''}
   try{lenInit()}catch(_){}
+  if(DZ.plLen){const m=DZ.plLen;DZ.plLen=0;if(isIdle()&&F.mode==='focus'&&F.len!==m){F.len=m;setMode('focus',m)}}
   return focusHtml0();
 };
 F.task='';F.subSheet=false;F.taskSheet=false;F.askDone='';
@@ -2249,8 +2253,11 @@ const batGet=()=>{const k='studyos.badgeAt.v1:'+(D.email||'me');if(BAT&&BATK===k
 const batNote=list=>{const m=batGet();let ch=0;const boot=Date.now()-BAT_BOOT<25000;
   list.forEach((b,i)=>{if(!b[1]||m[b[2]])return;m[b[2]]=boot?{t:Date.now()-30*864e5+i*6e4,e:1}:{t:Date.now()};ch=1});
   if(ch)try{localStorage.setItem(BATK,JSON.stringify(m))}catch(_){}};
-const recentBadges=n=>{const m=batGet();return badgeList().filter(b=>b[1]).sort((x,y)=>((m[y[2]]||{}).t||0)-((m[x[2]]||{}).t||0)).slice(0,n)};
-const badgeIsNew=k=>{const m=(batGet()||{})[k];return !!m&&!m.e&&Date.now()-m.t<3*864e5};
+const recentBadges=n=>{const m=batGet();return badgeList().filter(b=>b[1]).sort((x,y)=>(badgeIsNew(y[2])-badgeIsNew(x[2]))||(((m[y[2]]||{}).t||0)-((m[x[2]]||{}).t||0))).slice(0,n)};
+/* NEW tags come from the SERVER (services/chests.js): a badge is NEW while the server counts it unlocked and its chest is not paid yet.
+   The phone's own numbers and dates are never used as proof for a reward. DZ.chs is filled by DZ.chestSync (see the chest block). */
+const RCS=DZ.chs={newMap:{},pending:[],at:0,ok:false,busy:false,pilled:false};
+const badgeIsNew=k=>!!RCS.newMap[k];
 const badgeList=()=>{
   const t=D.tasksDone||0,s=Math.max(D.streak||0,D.bestStreak||0),h=D.hours||0,n=D.notesCount||0,ss=D.sessionsCount||0;
   const L=(label,key,cur,need)=>[label,cur>=need,key,cur,need];
@@ -2270,7 +2277,7 @@ const badgesHtml=()=>{
   const xp=Math.round((D.hours||0)*60+(D.tasksDone||0)*10),lv=1+Math.floor(xp/1000),cur=xp%1000;
   const list=badgeList(),on=list.filter(b=>b[1]),off=list.filter(b=>!b[1]);
   const own=showcaseOn(),pins=pinList();
-  const one=b=>{const h=bdg2(b,true);if(!own||!b[1])return h;return h.replace('<div class="badge','<div data-pin="'+b[2]+'" class="badge pinnable'+(pins.indexOf(b[2])>=0?' pinned':''))};
+  const one=b=>{if(b[1]&&badgeIsNew(b[2]))return bdg2(b,true).replace('<div class="badge','<div data-bnew="'+b[2]+'" class="badge bnewb').replace('<div class="bimg">','<span class="ach-new">NEW</span><div class="bimg">');const h=bdg2(b,true);if(!own||!b[1])return h;return h.replace('<div class="badge','<div data-pin="'+b[2]+'" class="badge pinnable'+(pins.indexOf(b[2])>=0?' pinned':''))};
   const pinBox=own?`<div class="pinhint">Tap an unlocked badge to pin it to your profile <b>${pins.length}/3</b></div>`:`<div class="card pinlock" data-prolock><div><b>Badge Showcase</b><small>Pin your 3 favourite badges to your profile</small></div><span>Unlock</span></div>`;
   return wrapD(`<div class="pg pgs" style="padding-top:38px">${head('Badges',ICO.back)}
 <div class="card dkc" style="border-radius:26px;padding:16px 18px"><div class="rw" style="align-items:baseline"><b style="font:700 34px var(--display);color:#c9b8c3">Level ${lv}</b><span style="font:700 14px var(--body);color:#cfd2d6">${cur} / 1000 XP</span></div><div class="bar2" style="background:#3c4450;margin:10px 0 8px;height:10px;border-radius:5px"><i style="width:${cur/10}%;background:#c9b8c3;border-radius:5px"></i></div><div style="font:600 13px var(--body);color:#cfd2d6">${1000-cur} XP to Level ${lv+1}</div></div>
@@ -2336,7 +2343,7 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 };
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
-  const SIC={'data-sgo="Weekly report"':['s-report','#2e9bfe'],'data-sgo="Weekly target"':['s-target','#e02f24'],'data-sgo="Exam mode"':['s-exam','#fe392f'],'data-sgo="Learning path"':['s-path','#7613fe'],'data-sgo="Badges"':['s-badges','#fec413'],'data-open="flashcards"':['s-cards','#10cfe3'],'data-open="subjects"':['s-notes','#fe1387'],'data-open="grades"':['s-grades','#24e062']};
+  const SIC={'data-sgo="Weekly report"':['s-report','#2e9bfe'],'data-sgo="Weekly target"':['s-target','#e02f24'],'data-sgo="Exam mode"':['s-exam','#fe392f'],'data-sgo="Learning path"':['s-path','#7613fe'],'data-sgo="Badges"':['s-badges','#fec413'],'data-open="flashcards"':['s-cards','#10cfe3'],'data-open="subjects"':['s-notes','#fe1387'],'data-open="grades"':['s-grades','#24e062'],'data-sgo="Intelligence"':['s-intel','#19d9b0']};
   const row=(attr,t,m)=>{const q=SIC[attr];return `<div class="trow srow" ${attr} style="height:auto;min-height:68px;margin-top:8px;cursor:pointer">${q?`<span class="sti" style="--c:${q[1]}"><img class="sic" src="/icons/${q[0]}.png" alt="" draggable="false"></span>`:''}<div style="flex:1;min-width:0"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`};
   return wrapD(`<div class="pg nohd"><div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
@@ -2344,7 +2351,8 @@ ${((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')
 ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
-${row('data-open="grades"','Grades','Track your marks')}</div>
+${row('data-open="grades"','Grades','Track your marks')}
+${D.guest?'':row('data-sgo="Intelligence"','Intelligence Center','Your study score, plan and personal tips')}</div>
 </div>${nav('study')}`);
 };
 const backTo=(e)=>{if(e.target.closest('.hd span:first-child')&&e.target.closest('.hd span:first-child').innerHTML.trim()){hap('light');const to=(SCREENS[CUR]&&SCREENS[CUR].t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';DZ.badgesFrom=null;go(to);return true}return false};
@@ -2354,6 +2362,8 @@ SCREENS.push({t:'Study',d:'Study hub',spec:{m:'',h:'',s:NS},html:studyHtml,play:
 }}});
 const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCREENS.push({t:name,d:name,spec:{m:'',h:'',s:NS},html,play:()=>{enter();R.onclick=e=>{
   if(backTo(e))return;
+  const bn=e.target.closest('[data-bnew]');
+  if(bn&&name==='Badges'){hap('light');if(DZ.openBadgeChest)DZ.openBadgeChest(bn.dataset.bnew);return}
   const pn=e.target.closest('[data-pin]');
   if(pn&&name==='Badges'){hap('light');const k=pn.dataset.pin,a=pinList(),i=a.indexOf(k);if(i>=0)a.splice(i,1);else{if(a.length>=3){toast('Showcase is full. Tap a pinned badge to remove it.');return}a.push(k)}
     D.showcase=a.join(',');if(CB.savePref)CB.savePref('showcase',D.showcase);const sp=$('.pgs',R),y=sp?sp.scrollTop:0;go('Badges',true);const n2=$('.pgs',R);if(n2)n2.scrollTop=y;return}
@@ -2362,6 +2372,278 @@ const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCR
   if(e.target.closest('[data-fstart]')){hap('press');go('Focus');return}
 }}})};
 wire('Weekly report',weekHtml);wire('Badges',badgesHtml);wire('Exam mode',examHtml);
+/* ---- Reward collection: active boosts, waiting chests, chest odds, collectibles and history. All of it comes from the server (/api/chests/collection). ---- */
+const RW=DZ.rw={data:null,at:0,busy:false,err:'',odds:'common',tick:0};
+const RWUN={sound:'Focus Soundscapes',focusplus:'Focus Plus',report:'Weekly Report Plus',exam:'Exam Mode Pro',widgets:'Widget Pack',badges:'Badge Showcase',theme_ocean:'Ocean theme',theme_forest:'Forest theme',theme_sunset:'Sunset theme',theme_mono:'Mono theme'};
+const RWCN={common:'Common',rare:'Rare',epic:'Epic'};
+const rwLeft=ms=>{const m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);return h?h+' h'+(m%60?' '+(m%60)+' min':''):m+' min'};
+const rwText=r=>{
+  if(!r)return '';
+  const c=r.conv;
+  if(r.kind==='gems')return c?'+'+r.gems+' gems ('+(c.from==='freeze'?'Streak Freezes were full':'you already had '+(c.name||RWUN[c.item]||'it'))+')':'+'+r.gems+' gems';
+  if(r.kind==='xp')return 'XP Boost x'+r.mult+' for '+r.minutes+' min';
+  if(r.kind==='double')return 'Double Gems for '+Math.round((r.doubleMin||60)/60)+' h';
+  if(r.kind==='freeze')return 'Streak Freeze';
+  if(r.kind==='unlock')return RWUN[r.item]||r.item||'Unlock';
+  return r.name||'Collectible';
+};
+const rwKeep=fn=>{const sp=$('.pgs',R),y0=sp?sp.scrollTop:0;fn();const n2=$('.pgs',R);if(n2)n2.scrollTop=y0};
+const rwLoad=async force=>{
+  if(D.guest||!CB.chestApi||RW.busy)return;
+  if(!force&&RW.data&&Date.now()-RW.at<20000)return;
+  if(!force&&!RW.data&&RW.failAt&&Date.now()-RW.failAt<15000)return;
+  RW.busy=true;let r=null;try{r=await CB.chestApi('/collection')}catch(_){r=null}RW.busy=false;
+  if(r&&r.ok&&r.data&&Array.isArray(r.data.items)){RW.data=r.data;RW.at=Date.now();RW.err=''}
+  else{RW.err=(r&&r.data&&r.data.message)||'Could not load your rewards. Check your connection.';RW.failAt=Date.now()}
+  if(SCREENS[CUR]&&SCREENS[CUR].t==='Rewards')rwKeep(()=>go('Rewards',true));
+};
+DZ.rwLoad=rwLoad;
+DZ.rwGo=()=>{RW.at=0;DZ.rewardsFrom=(SCREENS[CUR]&&SCREENS[CUR].t)||'Gem Shop';go('Rewards')};
+const rwBody=d=>{
+  const now=Date.now(),xb=d.xpBoost&&d.xpBoost.until>now?d.xpBoost:null,dg=d.doubleUntil>now;
+  const boosts=`<div class="rw-card"><div class="rw-h">Active boosts</div>
+<div class="rw-row"><b>XP Boost</b><span data-rwleft="${xb?xb.until:0}" data-pre="${xb?'x'+xb.mult+' · ':''}">${xb?'x'+xb.mult+' · '+rwLeft(xb.until-now)+' left':'None running'}</span></div>
+<div class="rw-row"><b>Double Gems</b><span data-rwleft="${dg?d.doubleUntil:0}" data-pre="">${dg?rwLeft(d.doubleUntil-now)+' left':'None running'}</span></div>
+<div class="rw-row"><b>Streak Freezes</b><span>${d.freezes} of ${d.freezeMax}</span></div>
+<div class="rw-row"><b>Your gems</b><span>${Number(d.gems||0).toLocaleString()}</span></div>
+<p class="rw-note">${d.chestsOpened} chest${d.chestsOpened===1?'':'s'} opened · ${Number(d.chestGemsTotal||0).toLocaleString()} gems from chests</p></div>`;
+  const waiting=d.pending.length?`<div class="rw-card"><div class="rw-h">Chests waiting <i>${d.pending.length}</i></div>${d.pending.map(p=>`<div class="rw-row"><b><u class="rw-dot ${p.chest}"></u>${RWCN[p.chest]||'Common'} chest<small>${esc(p.label||'')}</small></b><button type="button" class="rw-open" data-ropen="${esc(p.id)}" data-rtier="${esc(p.chest)}">OPEN</button></div>`).join('')}</div>`:'';
+  const od=d.odds.find(o=>o.chest===RW.odds)||d.odds[0];
+  const odds=`<div class="rw-card"><div class="rw-h">What a chest can hold</div><div class="rw-tabs">${d.odds.map(o=>`<button type="button" class="rw-tab${o.chest===od.chest?' on':''}" data-rodds="${o.chest}">${esc(o.label)}</button>`).join('')}</div>${od.rows.map(r=>`<div class="rw-row"><b>${esc(r.name)}</b><span>${r.pct}%</span></div>`).join('')}<div class="rw-row"><b>Extra bonus drop (on top of the prize)</b><span>${od.bonusPct}%</span></div><p class="rw-note">The server draws every prize. Chests are earned by studying and are never sold. Something you already own, or a 3rd Streak Freeze, is paid as gems.</p></div>`;
+  const own=d.items.filter(i=>i.owned).length;
+  const tile=i=>i.owned?`<div class="rw-it ${i.rarity}"><i>${esc(i.catName)}</i><b>${esc(i.name)}</b>${i.text?`<small>${esc(i.text)}</small>`:''}</div>`:`<div class="rw-it lock"><i>${esc(i.catName)}</i><b>${esc(i.name)}</b><small>Not found yet</small></div>`;
+  const grp=(r,label)=>{const L=d.items.filter(i=>i.rarity===r);return `<div class="rw-sub">${label}<i>${L.filter(i=>i.owned).length} / ${L.length}</i></div><div class="rw-grid">${L.map(tile).join('')}</div>`};
+  const coll=`<div class="rw-card"><div class="rw-h">Collection <i>${own} / ${d.items.length}</i></div>${grp('legendary','Legendary')}${grp('rare','Rare')}${grp('common','Common')}</div>`;
+  const pr=d.personal&&d.personal.personalize?d.personal.tiers.filter(t=>t.notes.length||t.pity):[];
+  const how=`<div class="rw-card"><div class="rw-h">Your odds today</div>${pr.length?pr.map(t=>`<div class="rw-row"><b>${RWCN[t.chest]} chest<small>${esc(t.notes.concat(t.pity?[t.pity]:[]).join(' '))}</small></b></div>`).join(''):`<div class="rw-msg">${d.personal&&d.personal.personalize===false?'Personalised odds are off, so the base odds above apply.':'No changes right now. The base odds above apply.'}</div>`}<p class="rw-note">How it works: the chest type is fixed by what you earned. Each prize category can become at most 30% more or less likely, for example a Streak Freeze when your streak is at risk, or a comeback boost. A low study score or low grades never lower a reward. Bad-luck protection: after 5 chests of one kind in a row without a high-value prize, those prizes are 1.5 times as likely, after 8 twice as likely, never guaranteed. You can switch personalisation off in the Intelligence Center.</p></div>`;
+  const un=`<div class="rw-card"><div class="rw-h">Premium unlocks</div>${d.unlocks.filter(u=>u.live).map(u=>`<div class="rw-row"><b>${esc(u.name)}</b><span class="${u.owned?'rw-yes':'rw-no'}">${u.owned?'Owned':'Not yet'}</span></div>`).join('')}</div>`;
+  const hist=`<div class="rw-card"><div class="rw-h">Reward history</div>${d.history.length?d.history.map(h=>`<div class="rw-hr"><div><b><u class="rw-dot ${h.chest}"></u>${RWCN[h.chest]||'Common'} chest</b><small>${esc(h.label)} · ${new Date(h.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></div><div class="rw-hp">${esc(rwText(h.reward))}${h.bonus?`<em>Bonus: ${esc(rwText(h.bonus))}</em>`:''}${h.why&&h.why.length?`<em>Why: ${esc(h.why.join(' '))}</em>`:''}</div></div>`).join(''):'<div class="rw-msg">No chests opened yet. Finish a task to earn your first one.</div>'}</div>`;
+  return boosts+waiting+odds+how+un+coll+hist;
+};
+const rwHtml=()=>wrapD(`<div class="pg pgs" style="padding-top:38px">${head('Rewards',ICO.back)}${RW.data?rwBody(RW.data):`<div class="rw-msg">${RW.err?esc(RW.err):'Loading your rewards...'}</div>${RW.err?'<button type="button" class="rw-open" style="display:block;margin:14px auto" data-rretry>TRY AGAIN</button>':''}`}</div>`);
+const rwPlay=()=>{
+  enter();rwLoad(false);
+  clearInterval(RW.tick);
+  RW.tick=setInterval(()=>{
+    if(!SCREENS[CUR]||SCREENS[CUR].t!=='Rewards'||!R){clearInterval(RW.tick);return}
+    $$('[data-rwleft]',R).forEach(n=>{const u=+n.dataset.rwleft;if(!u)return;const l=u-Date.now();n.textContent=l>0?(n.dataset.pre||'')+rwLeft(l)+' left':'None running'});
+  },15000);
+  R.onclick=e=>{
+    const bk=e.target.closest('.hd span:first-child');
+    if(bk&&bk.innerHTML.trim()){hap('light');const to=DZ.rewardsFrom||'Gem Shop';DZ.rewardsFrom=null;go(to);return}
+    if(e.target.closest('[data-rretry]')){hap('light');RW.err='';RW.failAt=0;rwKeep(()=>go('Rewards',true));rwLoad(true);return}
+    const o=e.target.closest('[data-ropen]');
+    if(o){hap('light');if(DZ.openRewardChest)DZ.openRewardChest({id:o.dataset.ropen},o.dataset.rtier);return}
+    const t=e.target.closest('[data-rodds]');
+    if(t){hap('light');RW.odds=t.dataset.rodds;rwKeep(()=>go('Rewards',true));return}
+  };
+};
+SCREENS.push({t:'Rewards',d:'Reward collection',spec:{m:'Active boosts, chests waiting, chest odds, collectibles and your reward history.',h:'A light tap on every button.',s:NS},html:rwHtml,play:rwPlay});
+
+/* ---- Intelligence Center: the student's study score and why, tips, a plan, subjects, exams, focus, reward personalisation and privacy controls.
+   Everything shown comes from /api/intelligence/overview (the server's own calculations on the student's own records). Nothing here is invented. ---- */
+const ICN=DZ.ic={data:null,at:0,busy:false,err:'',done:{},confirm:false};
+const ICH=DZ.ich={data:null,at:0,busy:false,failAt:0};
+const icMin=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'};
+const icKeep=fn=>{const sp=$('.pgs',R),y0=sp?sp.scrollTop:0;fn();const n2=$('.pgs',R);if(n2)n2.scrollTop=y0};
+const icLoad=async force=>{
+  if(D.guest||!CB.intelApi||ICN.busy)return;
+  if(!force&&ICN.data&&Date.now()-ICN.at<60000)return;
+  if(!force&&!ICN.data&&ICN.failAt&&Date.now()-ICN.failAt<15000)return;
+  ICN.busy=true;let r=null;try{r=await CB.intelApi('/overview?tz='+new Date().getTimezoneOffset())}catch(_){r=null}ICN.busy=false;
+  if(r&&r.ok&&r.data&&r.data.score){ICN.data=r.data;ICN.at=Date.now();ICN.err=''}
+  else{ICN.err=(r&&r.data&&r.data.message)||'Could not load your insights. Check your connection.';ICN.failAt=Date.now()}
+  if(SCREENS[CUR]&&SCREENS[CUR].t==='Intelligence')icKeep(()=>go('Intelligence',true));
+};
+const icFb=async(key,action)=>{
+  ICN.done[key]=action;
+  if(CB.intelApi)try{await CB.intelApi('/feedback','POST',{key,action})}catch(_){/* a lost tap only means the suggestion may come back */}
+};
+const icBar=(p,max)=>`<i class="ic-bar"><b style="width:${max?Math.max(0,Math.min(100,Math.round(p/max*100))):0}%"></b></i>`;
+const icSw=(on,attr)=>`<button type="button" class="ic-sw${on?' on':''}" ${attr} role="switch" aria-checked="${on?'true':'false'}"><i></i></button>`;
+const icTz=()=>new Date().getTimezoneOffset();
+DZ.intelEv=(type,meta,id,subj)=>{if(D.guest||!CB.intelApi)return;try{const p=CB.intelApi('/events','POST',{type,idem:String(id||Date.now()).slice(0,40)+type.slice(0,4),subject:String(subj||''),meta});if(p&&p.catch)p.catch(()=>{})}catch(_){}};
+const ICB={start_focus:r=>'START '+((r.action.params&&r.action.params.minutes)||25)+' MIN',open_flashcards:()=>'OPEN CARDS',open_screen:()=>'OPEN',preview_plan:()=>'SEE THE PLAN',reschedule_task:()=>'REVIEW THE MOVE',propose_task:()=>'REVIEW'};
+const icTag=r=>'<i class="ic-tag '+esc(r.basis)+'">'+(r.basis==='fact'?'Counted from your records':r.basis==='llm'?'Written by AI':'Estimate, '+esc(r.confidenceLabel||'low')+' confidence')+'</i>';
+const icPend=r=>{const p=ICN.pend,a=p.params||{};return '<div class="ic-conf"><p>'+esc(p.type==='reschedule_task'?'Move "'+(a.title||'this task')+'" from '+a.from+' to '+a.to+'?':'Add this task?')+'</p><div class="ic-act"><button type="button" class="rw-open" data-icyes="'+esc(r.id)+'">YES, DO IT</button><button type="button" class="ic-no" data-iccancel>CANCEL</button></div></div>'};
+const icRecCard=(r,big)=>'<div class="ic-rec'+(big?' ic-best':'')+'"><b>'+esc(r.title)+'</b><p>'+esc(r.body)+'</p>'+icTag(r)+'<small>Why: '+esc(r.why)+'</small>'+(r.evidence||[]).filter(e=>e!==r.why).slice(0,3).map(e=>'<small>&bull; '+esc(e)+'</small>').join('')+(ICN.pend&&ICN.pend.id===r.id?icPend(r):'<div class="ic-act"><button type="button" class="rw-open" data-icgo="'+esc(r.id)+'">'+esc((ICB[r.action.type]||(()=>'OPEN'))(r))+'</button><button type="button" class="ic-no" data-icfb="'+esc(r.key)+'|reject">NOT NOW</button></div>')+'</div>';
+const icFind=id=>{const d=ICN.data||ICH.data;if(!d)return null;return (d.recommendations||[]).find(x=>x.id===id)||(d.best&&d.best.id===id?d.best:null)};
+// Opens the screen a prepared action points at. Only navigation happens here; anything that changes data goes through the server (icYes).
+const icOpen=p=>{const a=p.params||{};
+  if(p.type==='start_focus'){if(DZ.focusBusy&&DZ.focusBusy()){toast(tr('A focus session is running. Open Focus to continue.'));go('Focus');return}DZ.preFocusSubj=a.subject||'';DZ.preFocusTask=a.taskId||'';DZ.preFocusLen=a.taskId?0:a.minutes;go('Focus');return}
+  if(p.type==='open_flashcards'){if(CB.open)CB.open('flashcards',a.subject||'');return}
+  if(p.type==='preview_plan'){ICN.showPlan=true;go('Intelligence');setTimeout(()=>{const e=$('[data-icplan]',R);if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})},120);return}
+  if(p.type==='open_screen'){
+    if(a.screen==='Notes'){if(CB.open)CB.open('subjects',a.subject||'');return}
+    if(a.screen==='Flashcards'){if(CB.open)CB.open('flashcards',a.subject||'');return}
+    const m={Tasks:'Tasks',Focus:'Focus',Study:'Study',Intelligence:'Intelligence','Exam mode':'Exam mode','Weekly target':'Weekly target'}[a.screen];if(m)go(m)}
+};
+DZ.icRun=async id=>{
+  const r=icFind(id);if(!r||!CB.intelApi)return;
+  const res=await CB.intelApi('/actions/prepare?tz='+icTz(),'POST',{id});
+  const p=res&&res.data;
+  if(!res||!res.ok||!p||!p.ok){toast((p&&p.message)||'This suggestion is out of date. Refreshing.');ICN.at=0;ICH.at=0;if(SCREENS[CUR]&&SCREENS[CUR].t==='Intelligence')icLoad(true);return}
+  if(p.needsConfirm){ICN.pend={id,type:p.type,params:p.params};if(SCREENS[CUR]&&SCREENS[CUR].t==='Intelligence')icKeep(()=>go('Intelligence',true));else go('Intelligence');return}
+  icFb(r.key,'accept');icOpen(p);
+};
+DZ.icYes=async id=>{
+  const r=icFind(id);if(!r||!CB.intelApi)return;
+  const res=await CB.intelApi('/actions/execute?tz='+icTz(),'POST',{id,confirm:true});
+  const p=res&&res.data;ICN.pend=null;
+  if(res&&res.ok&&p&&p.ok){if(p.task&&CB.applyServerTask)CB.applyServerTask(p.task);icFb(r.key,'accept');toast(p.replay?'That was already done.':'Done.');ICN.at=0;ICH.at=0;icLoad(true)}
+  else{toast((p&&p.message)||'Nothing was changed.');ICN.at=0;icLoad(true)}
+};
+const icAsk=async(mode,extra)=>{
+  if(!CB.intelApi||ICN.zBusy)return;ICN.zBusy=true;ICN.zErr='';ICN.ans=null;icKeep(()=>go('Intelligence',true));
+  const res=await CB.intelApi('/zuno/ask','POST',Object.assign({mode},extra||{}));ICN.zBusy=false;const p=res&&res.data;
+  if(res&&res.ok&&p&&p.ok)ICN.ans=p;else ICN.zErr=(p&&p.message)||'ZUNO could not answer right now. The rest of StudyOS works as usual.';
+  icKeep(()=>go('Intelligence',true));
+};
+const icAnsHtml=()=>{const a=ICN.ans;if(ICN.zBusy)return '<div class="rw-msg">ZUNO is thinking...</div>';if(ICN.zErr)return '<div class="rw-msg">'+esc(ICN.zErr)+'</div>';if(!a)return '';
+  let h='<div class="ic-ans"><i class="ic-tag llm">Written by AI</i>';
+  if(a.data.text)h+='<p>'+esc(a.data.text).split('\n').join('<br>')+'</p>';
+  if(a.data.cards)h+=a.data.cards.map(c=>'<div class="rw-row"><b>'+esc(c.front)+'<small>'+esc(c.back)+'</small></b></div>').join('')+'<div class="ic-act"><button type="button" class="rw-open" data-iczsave>SAVE THESE CARDS</button></div><p class="rw-note">Nothing is saved until you tap the button.</p>';
+  if(a.data.questions)h+=a.data.questions.map(c=>'<div class="rw-row"><b>'+esc(c.q)+'<small>Answer: '+esc(c.a)+'</small></b></div>').join('');
+  if(a.data.steps)h+=a.data.steps.map(c=>'<div class="rw-row"><b>'+esc(c.title)+'</b><span>'+c.minutes+' min</span></div>').join('');
+  if(a.sources&&a.sources.length)h+='<small>From your notes: '+a.sources.map(x=>esc(x.title)).join(', ')+'</small>';
+  return h+'<p class="rw-note">'+esc(a.disclaimer||'')+'</p></div>'};
+const icSaveInputs=()=>{const q=$('[data-iczq]',R),u=$('[data-iczsub]',R);if(q)ICN.zq=q.value;if(u)ICN.zsub=u.value};
+const icNewPath=async sub=>{if(!CB.intelApi||!ICN.data)return;const r=await CB.intelApi('/path?subject='+encodeURIComponent(sub)+'&tz='+icTz());if(r&&r.ok&&r.data&&r.data.path){ICN.data.path=r.data.path;icKeep(()=>go('Intelligence',true))}else toast('Could not make a new path.')};
+
+DZ.icHome=()=>{
+  if(D.guest||!CB.intelApi)return '';
+  if(!ICH.busy&&Date.now()-ICH.at>300000&&!(ICH.failAt&&Date.now()-ICH.failAt<60000)){
+    ICH.busy=true;
+    CB.intelApi('/best?tz='+icTz()).then(r=>{ICH.busy=false;if(r&&r.ok&&r.data){const had=ICH.data&&ICH.data.best?ICH.data.best.id:'',nb=r.data.best||null;ICH.data={best:nb,recommendations:nb?[nb]:[]};ICH.at=Date.now();if((nb?nb.id:'')!==had&&SCREENS[CUR]&&SCREENS[CUR].t==='Home')go('Home',true)}else ICH.failAt=Date.now()}).catch(()=>{ICH.busy=false;ICH.failAt=Date.now()});
+  }
+  const b=ICH.data&&ICH.data.best;if(!b)return '';
+  return '<div class="ic-home" data-ichome="'+esc(b.id)+'" role="button"><i>'+esc(tr('Best next step'))+'</i><b>'+esc(b.title)+'</b><small>'+esc(b.body)+'</small><span>'+esc((ICB[b.action.type]||(()=>'OPEN'))(b))+'</span></div>';
+};
+const icQuality=l=>l==='good'?'good':l==='fair'?'fair':l==='low'?'low':'none yet';
+const icSections=d=>{
+  const pf=d.profile,P=d.personalize;
+  const best=d.best?'<div class="rw-card"><div class="rw-h">Today\'s best action <i>one thing</i></div>'+icRecCard(d.best,true)+'</div>':'';
+  const prof='<div class="rw-card"><div class="rw-h">Your learning profile <i>'+esc(pf.version)+'</i></div>'+(pf.consistency?'<div class="rw-row" style="border-top:0"><b>Consistency<small>'+pf.consistency.activeDays30+' study days in the last 30, '+pf.consistency.daysOf7+' of the last 7</small></b><span>'+pf.consistency.streak+' day streak</span></div>':'<div class="rw-msg">Study a little and your profile starts to fill in.</div>')
+    +(pf.focus?'<div class="rw-row"><b>Usual session<small>from '+pf.focus.sample+' completed sessions</small></b><span>'+pf.focus.typicalSessionMinutes+' min</span></div>':'')
+    +(pf.usualStudyWindow?'<div class="rw-row"><b>Usual study hours<small>'+esc(pf.usualStudyWindow.label)+'</small></b></div>':'')
+    +'<div class="rw-row"><b>Study capacity<small>based on '+esc(pf.workload.capacityBasis)+'</small></b><span>'+pf.workload.capacityMinutes+' min a day</span></div>'
+    +'<div class="rw-row"><b>History available<small>focus sessions, tasks, flashcards, scores, notes</small></b><span>'+pf.quality.sessions60+' / '+pf.history.flashcards+' / '+pf.history.scores+' / '+pf.history.notes+'</span></div>'
+    +'<p class="rw-note">Data quality: '+icQuality(pf.quality.level)+'. Every field comes from your own records ('+pf.provenance.map(x=>esc(x.field)).join(', ')+').</p></div>';
+  const m=d.memory&&d.memory.overall,mem=m&&m.cards?'<div class="rw-card"><div class="rw-h">Memory and revision <i>estimates</i></div>'
+    +'<div class="rw-row" style="border-top:0"><b>Cards due now<small>from the review dates of your '+m.cards+' cards</small></b><span>'+m.due+'</span></div>'
+    +'<div class="rw-row"><b>Difficult cards<small>forgotten several times</small></b><span>'+m.difficult+'</span></div>'
+    +'<div class="rw-row"><b>Estimated recall<small>'+(m.avgRecall===null?'needs 5 reviewed cards':'an estimate from your review history, not a measurement')+'</small></b><span>'+(m.avgRecall===null?'-':Math.round(m.avgRecall*100)+'%')+'</span></div>'
+    +d.memory.subjects.slice(0,4).map(x=>'<div class="rw-row"><b>'+esc(x.name)+'<small>'+x.cards+' cards'+(x.avgRecall!==null?' · about '+Math.round(x.avgRecall*100)+'% recall':'')+'</small></b><span>'+x.due+' due</span></div>').join('')
+    +(d.intervalAdvice&&d.intervalAdvice.note?'<p class="rw-note">'+esc(d.intervalAdvice.note)+'</p>':'')
+    +'<div class="ic-act"><button type="button" class="rw-open" data-icfc>OPEN FLASHCARDS</button></div></div>':'';
+  const k=d.knowledge,kg=k&&(k.needs.length||k.watch.length||k.insufficient.length)?'<div class="rw-card"><div class="rw-h">Knowledge gaps <i>where to look next</i></div>'
+    +k.needs.map(x=>'<div class="ic-rec"><b>'+esc(x.subject)+' could use revision</b>'+x.evidence.map(e=>'<small>&bull; '+esc(e)+'</small>').join('')+'<small>'+esc(x.confidence)+' confidence · '+x.signals.length+' kinds of evidence</small></div>').join('')
+    +k.watch.map(x=>'<div class="ic-rec"><b>'+esc(x.subject)+' · keep an eye on it</b>'+x.evidence.map(e=>'<small>&bull; '+esc(e)+'</small>').join('')+'<small>One kind of evidence only, so this is just a note.</small></div>').join('')
+    +k.insufficient.map(x=>'<div class="ic-rec"><b>'+esc(x.subject)+'</b><small>Not enough evidence yet. '+esc(x.evidence[0])+'</small></div>').join('')
+    +'<p class="rw-note">'+esc(k.note)+'</p></div>':'';
+  const rd=(d.readiness||[]).length?'<div class="rw-card"><div class="rw-h">Exam readiness <i>estimates</i></div>'+d.readiness.map(e=>'<div class="ic-rec"><b>'+esc(e.subject)+' · '+(e.daysLeft===0?'today':e.daysLeft+(e.daysLeft===1?' day':' days'))+'</b>'
+    +(e.readiness===null?'<p>Not enough recorded work for this subject to estimate readiness.</p>':'<div class="ic-score" style="margin:6px 0"><b>'+e.readiness+'%</b><span><u>'+esc(e.status.split('_').join(' '))+'</u><small>'+esc(e.confidence)+' confidence</small></span></div>'+e.components.map(c=>'<div class="ic-comp"><div class="rw-row" style="border-top:0;padding:4px 0 2px"><b>'+esc(c.label)+'<small>'+esc(c.detail)+'</small></b><span>'+c.value+'%</span></div>'+icBar(c.value,100)+'</div>').join(''))
+    +'<small>About '+e.dailyMinutes+' min a day suggested · '+esc(icMin(e.remainingMinutes))+' of known work left</small>'+e.sequence.slice(0,4).map(t=>'<small>&bull; '+esc(t)+'</small>').join('')+'<small>'+esc(e.explanation)+'</small></div>').join('')+'</div>':'';
+  const pr=d.predictions,w=pr&&pr.weekly,fcast=pr?'<div class="rw-card"><div class="rw-h">Predictions <i>estimates, not promises</i></div>'+(w&&w.available?'<div class="rw-row" style="border-top:0"><b>Next 7 days of focus<small>'+esc(w.rangeNote)+'</small></b><span>'+esc(icMin(w.expectedMinutes))+'</span></div><div class="rw-row"><b>Likely range</b><span>'+esc(icMin(w.low))+' to '+esc(icMin(w.high))+'</span></div><p class="rw-note">'+esc(w.goalNote)+(w.goalLikelihood!==null?' Chance of reaching it next week: about '+w.goalLikelihood+'% (an estimate).':'')+'</p><p class="rw-note">Check: '+esc(w.backtest.note)+' Average miss: '+w.backtest.maeModel+' min, against '+w.backtest.maeNaive+' min for "same as last week".</p>':'<div class="rw-msg">'+esc((w&&w.reason)||'Not enough history yet.')+'</div>')
+    +(pr.workload&&pr.workload.overloaded.length?'<p class="rw-note">Heavy days ahead (more task time than your usual '+pr.workload.capacity+' min): '+pr.workload.overloaded.map(esc).join(', ')+'.</p>':'')
+    +(d.durations&&d.durations.overall?'<p class="rw-note">Your finished tasks took about '+d.durations.overall.ratio+' times their estimate ('+d.durations.samples+' measured). Estimates on new tasks are adjusted and always labelled.</p>':'<p class="rw-note">'+esc(d.durations?d.durations.note:'')+'</p>')+'</div>':'';
+  const pa=d.path,path=pa?'<div class="rw-card"><div class="rw-h">Learning path <i>'+esc(pa.subject)+'</i></div>'+pa.steps.map((st,i)=>'<div class="rw-row"'+(i?'':' style="border-top:0"')+'><b>'+(i+1)+'. '+esc(st.title)+'<small>'+esc(st.module)+' · '+esc(st.why)+'</small></b><span>'+st.minutes+' min</span></div><div class="ic-act" style="margin:0 0 6px"><button type="button" class="ic-no" data-icstep="'+i+'">GO</button><button type="button" class="ic-no" data-icskip="'+esc(st.key)+'">SKIP</button></div>').join('')+'<div class="ic-act"><button type="button" class="rw-open" data-icnewpath="'+esc(pa.subject)+'">NEW PATH</button></div><p class="rw-note">About '+pa.totalMinutes+' min in total. You can skip any step or ask for a new path. Nothing is saved.</p></div>':'';
+  const zc=d.ai||{};
+  const zuno='<div class="rw-card"><div class="rw-h">ZUNO assistant <i>AI</i></div>'+(!zc.configured?'<div class="rw-msg">ZUNO\'s AI is not set up on this server yet. Every other suggestion here works without it.</div>':!zc.enabled?'<p class="rw-note">ZUNO can explain topics, quiz you and break tasks into steps using short excerpts of your own notes. It sends those excerpts to an outside AI service, so it is off until you turn it on under Privacy and controls.</p>':'<div class="ic-act" style="flex-wrap:wrap"><button type="button" class="ic-no" data-iczmode="ask"'+(ICN.zmode==='ask'||!ICN.zmode?' style="font-weight:800"':'')+'>ASK</button><button type="button" class="ic-no" data-iczmode="questions">QUIZ ME</button><button type="button" class="ic-no" data-iczmode="flashcards">MAKE CARDS</button>'+(d.nextTask?'<button type="button" class="ic-no" data-iczmode="breakdown">BREAK DOWN MY NEXT TASK</button>':'')+'</div><input class="ic-ta" data-iczsub placeholder="Subject (optional)" maxlength="100" value="'+esc(ICN.zsub||'')+'"><textarea class="ic-ta" data-iczq placeholder="'+(ICN.zmode==='ask'||!ICN.zmode?'Ask a study question':'Optional: what should it focus on?')+'" maxlength="600">'+esc(ICN.zq||'')+'</textarea><div class="ic-act"><button type="button" class="rw-open" data-iczgo>SEND</button></div>'+icAnsHtml()+'<p class="rw-note">Answers are written by an AI and checked by StudyOS before you see them. ZUNO cannot change your tasks, notes, grades or plans.</p>')+'</div>';
+  const how='<div class="rw-card"><div class="rw-h">How this works</div><p class="rw-note">'+esc(d.ml.note)+'</p>'+d.ml.methods.map(x=>'<div class="rw-row"><b>'+esc(x.name)+'</b><span>'+esc(x.kind)+'</span></div>').join('')+'</div>';
+  return {best,prof,mem,kg,rd,fcast,path,zuno,how};
+};
+const icBody=d=>{
+  const sc=d.score,tr0=sc.trend;
+  const q=d.quality.note?`<div class="rw-card ic-note"><b>${esc(d.quality.note)}</b></div>`:'';
+  const arrow=tr0?(tr0.direction==='up'?'Up':tr0.direction==='down'?'Down':'Steady'):'';
+  const overview=`<div class="rw-card"><div class="rw-h">Learning overview <i>last 30 days</i></div>
+<div class="ic-score"><b>${sc.score}</b><span><u>${esc(sc.level)}</u>${tr0?`<small>${arrow}${tr0.direction==='flat'?'':' '+Math.abs(tr0.delta)+' points'} vs the 30 days before</small>`:'<small>No earlier month to compare yet</small>'}</span></div>
+${sc.headline?`<p class="rw-note">${esc(sc.headline)}</p>`:''}
+${sc.components.map(c=>`<div class="ic-comp"><div class="rw-row" style="border-top:0;padding:6px 0 2px"><b>${esc(c.label)}<small>${esc(c.detail)}</small></b><span>${c.max?c.points+' / '+c.max:'-'}</span></div>${c.max?icBar(c.points,c.max):''}</div>`).join('')}
+${sc.notes.map(n=>`<p class="rw-note">${esc(n)}</p>`).join('')}
+<div class="rw-row"><b>This week</b><span>${esc(icMin(d.week.minutes))} · ${d.week.tasksDone} task${d.week.tasksDone===1?'':'s'}</span></div>
+<div class="rw-row"><b>Study streak</b><span>${d.streak} day${d.streak===1?'':'s'}</span></div></div>`;
+  const X=icSections(d);
+  const recs=d.recommendations.filter(r=>!ICN.done[r.key]&&(!d.best||r.id!==d.best.id));
+  const recHtml='<div class="rw-card"><div class="rw-h">Suggestions for you <i>you decide</i></div>'+(recs.length?recs.map(r=>icRecCard(r,false)).join(''):'<div class="rw-msg">'+(d.personalize?(d.quality.level==='none'?'Suggestions start once you have studied a little.':(d.best?'That is the main one for now. You are on track.':'No suggestions right now. You are on track.')):'Personalisation is off. Turn it on below to see suggestions.')+'</div>')+(d.pausedSuggestions?'<p class="rw-note">'+d.pausedSuggestions+' suggestion'+(d.pausedSuggestions===1?' is':'s are')+' hidden for now because you dismissed or accepted them. They can come back after a while.</p>':'')+'<p class="rw-note">Suggestions are ranked by deadline, relevance, exam closeness, subject attention, time available and confidence. Real deadlines always come before estimates.</p></div>';
+  const nt=d.nextTask?`<div class="rw-card"><div class="rw-h">Do this next</div><div class="ic-next"><b>${esc(d.nextTask.title)}</b><small>${esc(d.nextTask.why.join(' · '))}</small><small>About ${esc(icMin(d.nextTask.minutes))}${d.nextTask.subject?' · '+esc(d.nextTask.subject):''}</small>${d.nextTask.adjusted?`<small>You estimated ${d.nextTask.estMinutes} min. ${esc(d.nextTask.adjustNote)}</small>`:''}</div>${d.ranked.slice(1,4).map(t=>`<div class="rw-row"><b>${esc(t.title)}<small>${esc(t.why.join(' · '))}</small></b><span>${t.score}</span></div>`).join('')}<p class="rw-note">Ranked by deadline, your own priority, exams and subject balance. Nothing was changed.</p></div>`:'';
+  const ins=d.insights.length?`<div class="rw-card"><div class="rw-h">Study insights</div>${d.insights.map(i=>`<div class="ic-rec"><b>${esc(i.text)}</b><small>${esc(i.period)} · ${esc(i.how)}</small>${ICN.done[i.id]?'<small>Thanks, noted.</small>':`<div class="ic-act"><button type="button" class="ic-no" data-icfb="${esc(i.id)}|useful">USEFUL</button></div>`}</div>`).join('')}</div>`:'';
+  const pl=(ICN.alt&&d.planAlternative)?d.planAlternative:d.plan,plan=pl&&pl.blocks?`<div class="rw-card" data-icplan><div class="rw-h">${pl.day===d.asOf.slice(0,10)?'A plan for today':'A plan for tomorrow'} <i>${pl.plannedMinutes} of ${pl.capacityMinutes} min</i></div>
+${pl.blocks.length?pl.blocks.map(b=>`<div class="rw-row"><b>${esc(b.start)} to ${esc(b.end)} · ${esc(b.title)}<small>${esc(b.reason)}</small></b><span>${b.minutes} min</span></div>`).join(''):'<div class="rw-msg">Nothing to plan yet. Add a task or an exam date.</div>'}
+${pl.warnings.map(w=>`<p class="rw-note">${esc(w)}</p>`).join('')}
+${d.planAlternative?`<div class="ic-act"><button type="button" class="ic-no" data-icalt>${ICN.alt?'SHOW THE MAIN PLAN':'SHOW AN ALTERNATIVE'}</button></div>`:''}<p class="rw-note">${ICN.alt?'This alternative takes turns between subjects. ':''}Your usual hours: ${esc(pl.window)}. This is a suggestion only: nothing was added to your tasks or planner.</p>
+${pl.blocks.length&&!ICN.done['plan:'+pl.day]?`<div class="ic-act"><button type="button" class="rw-open" data-icfb="plan:${esc(pl.day)}|accept">LOOKS GOOD</button><button type="button" class="ic-no" data-icfb="plan:${esc(pl.day)}|reject">NOT FOR ME</button></div>`:''}</div>`:'';
+  const sb=d.subjects.length?`<div class="rw-card"><div class="rw-h">Subjects <i>focus time</i></div>${d.subjects.map(x=>`<div class="ic-comp"><div class="rw-row" style="border-top:0;padding:6px 0 2px"><b>${esc(x.name)}<small>${x.tasksDone30} task${x.tasksDone30===1?'':'s'} done, ${x.openTasks} open${x.trend?' · '+(x.trend.pct>0?'+':'')+x.trend.pct+'% '+esc(x.trend.period):''}</small></b><span>${esc(icMin(x.minutes7))} this week</span></div>${icBar(x.minutes7,Math.max(...d.subjects.map(z=>z.minutes7),1))}</div>`).join('')}${d.attention.length?`<p class="rw-note">${d.attention.map(a=>esc(a.name+': '+a.reason)).join('. ')}.</p>`:''}</div>`:'';
+  const ex=d.exams.length?`<div class="rw-card"><div class="rw-h">Exam preparation <i>estimates</i></div>${d.exams.map(e=>`<div class="ic-rec"><b>${esc(e.subject)} · ${e.daysLeft===0?'today':e.daysLeft+(e.daysLeft===1?' day':' days')}</b><p>${esc(e.note)}</p><small>Suggested target: about ${e.dailyTarget} min a day · open tasks: ${esc(icMin(e.openTaskMinutes))} · studied in the last 7 days: ${esc(icMin(e.studiedLast7))}</small></div>`).join('')}<p class="rw-note">This compares your plan with your usual study day. It does not predict any result.</p></div>`:'';
+  const fo=d.focus&&d.focus.overall?`<div class="rw-card"><div class="rw-h">Focus suggestion</div>${d.focus.overall.minutes?`<div class="rw-row" style="border-top:0"><b>Usual session<small>${esc(d.focus.overall.basis)}</small></b><span>${d.focus.overall.minutes} min</span></div>${d.focus.subject&&d.focus.subject.minutes?`<div class="rw-row"><b>${esc(d.focus.subject.subject)}<small>${esc(d.focus.subject.basis)}</small></b><span>${d.focus.subject.minutes} min</span></div>`:''}`:`<div class="rw-msg">${esc(d.focus.overall.basis)}</div>`}<p class="rw-note">You can always pick any length in the Focus Room. Interrupted sessions are not recorded, so no completion rate is shown.</p></div>`:'';
+  const rw=d.rewards,rwt=rw&&rw.tiers?rw.tiers:[];
+  const rew=`<div class="rw-card"><div class="rw-h">Reward personalisation</div>${rw&&rw.personalize?rwt.map(t=>`<div class="rw-row"><b>${RWCN[t.chest]} chest<small>${t.notes.length||t.pity?esc(t.notes.concat(t.pity?[t.pity]:[]).join(' '))  :'No adjustment right now. The base odds apply.'}</small></b><span>${t.streak} low in a row</span></div>`).join(''):'<div class="rw-msg">Personalised reward odds are off. Chests use the plain base odds.</div>'}<p class="rw-note">The chest type never changes. A prize category can be at most 30% more or less likely, and a low study score never lowers a reward. Bad-luck protection: after 5 chests of one kind in a row without a high-value prize, those prizes become 1.5 times as likely, after 8 twice as likely. See the full odds in Rewards.</p></div>`;
+  const p=d.prefs,n=p.notify;
+  const ctl=`<div class="rw-card"><div class="rw-h">Privacy and controls</div>
+<div class="rw-row" style="border-top:0"><b>Personalisation<small>Suggestions, plans, insights and reward relevance</small></b>${icSw(p.personalize,'data-icpref="personalize"')}</div>
+${d.ai&&d.ai.configured?`<div class="rw-row"><b>ZUNO AI<small>Sends short excerpts of your notes to an outside AI service when you ask ZUNO something. Off until you turn it on</small></b>${icSw(!!p.ai,'data-icpref="ai"')}</div>`:''}
+<div class="rw-row"><b>Smart reminders<small>Off by default. At most 2 a day, never in quiet hours</small></b>${icSw(n.enabled,'data-icpref="notify.enabled"')}</div>
+${n.enabled?`<div class="rw-row"><b>Deadlines</b>${icSw(n.deadline,'data-icpref="notify.deadline"')}</div><div class="rw-row"><b>Exams</b>${icSw(n.exam,'data-icpref="notify.exam"')}</div><div class="rw-row"><b>Weekly summary</b>${icSw(n.weekly,'data-icpref="notify.weekly"')}</div><div class="rw-row"><b>Usual study time</b>${icSw(n.study,'data-icpref="notify.study"')}</div><div class="rw-row"><b>Flashcards due</b>${icSw(n.cards,'data-icpref="notify.cards"')}</div><div class="rw-row"><b>A gentle note after a break</b>${icSw(n.comeback,'data-icpref="notify.comeback"')}</div><div class="rw-row"><b>Quiet hours</b><span>${icClock(n.quietStart)} to ${icClock(n.quietEnd)}</span></div>`:''}
+<div class="rw-sub">What StudyOS looks at</div>${d.privacy.analyses.map(x=>`<p class="rw-note" style="margin:3px 0">${esc(x)}</p>`).join('')}
+<div class="rw-sub">What it never uses</div>${d.privacy.never.map(x=>`<p class="rw-note" style="margin:3px 0">${esc(x)}</p>`).join('')}
+<p class="rw-note">${esc(d.privacy.where)}</p>
+<p class="rw-note">Calculated from ${d.data.sessionsUsed} focus sessions and ${d.data.tasksOpen} open tasks${d.data.skippedBadRecords?'; '+d.data.skippedBadRecords+' unusable records were skipped':''}.</p>
+<button type="button" class="ic-del${ICN.confirm?' sure':''}" data-icdel>${ICN.confirm?'TAP AGAIN TO DELETE':'DELETE MY SUGGESTION FEEDBACK AND REMINDER HISTORY'}</button>
+<p class="rw-note">This deletes only what the suggestions learned from your taps. Your tasks, sessions and notes are not touched.</p></div>`;
+  return q+X.best+overview+nt+recHtml+X.mem+X.kg+(X.rd||ex)+X.fcast+plan+X.path+sb+ins+fo+X.prof+X.zuno+rew+ctl+X.how;
+};
+const icClock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const icHtml=()=>wrapD(`<div class="pg pgs" style="padding-top:38px">${head('Intelligence Center',ICO.back)}${ICN.data?icBody(ICN.data):`<div class="rw-msg">${ICN.err?esc(ICN.err):'Reading your study history...'}</div>${ICN.err?'<button type="button" class="rw-open" style="display:block;margin:14px auto" data-icretry>TRY AGAIN</button>':''}`}</div>`);
+const icPlay=()=>{
+  enter();icLoad(false);
+  R.onclick=async e=>{
+    const bk=e.target.closest('.hd span:first-child');
+    if(bk&&bk.innerHTML.trim()){hap('light');ICN.confirm=false;go('Study');return}
+    if(e.target.closest('[data-icretry]')){hap('light');ICN.err='';ICN.failAt=0;icKeep(()=>go('Intelligence',true));icLoad(true);return}
+    const go1=e.target.closest('[data-icgo]');if(go1){hap('light');DZ.icRun(go1.dataset.icgo);return}
+    const yes=e.target.closest('[data-icyes]');if(yes){hap('light');yes.disabled=true;DZ.icYes(yes.dataset.icyes);return}
+    if(e.target.closest('[data-iccancel]')){hap('light');ICN.pend=null;icKeep(()=>go('Intelligence',true));return}
+    if(e.target.closest('[data-icfc]')){hap('light');if(CB.open)CB.open('flashcards','');return}
+    if(e.target.closest('[data-icalt]')){hap('light');ICN.alt=!ICN.alt;icKeep(()=>go('Intelligence',true));return}
+    const stp=e.target.closest('[data-icstep]');if(stp&&ICN.data&&ICN.data.path){hap('light');const st=ICN.data.path.steps[+stp.dataset.icstep];if(st&&st.action)icOpen({type:st.action.type,params:st.action.params});return}
+    const skp=e.target.closest('[data-icskip]');if(skp&&ICN.data&&ICN.data.path){hap('light');await icFb(skp.dataset.icskip,'reject');await icNewPath(ICN.data.path.subject);return}
+    const np=e.target.closest('[data-icnewpath]');if(np){hap('light');await icNewPath(np.dataset.icnewpath);return}
+    const zm=e.target.closest('[data-iczmode]');if(zm){hap('light');icSaveInputs();ICN.zmode=zm.dataset.iczmode;ICN.ans=null;ICN.zErr='';icKeep(()=>go('Intelligence',true));return}
+    if(e.target.closest('[data-iczgo]')&&ICN.data){hap('light');icSaveInputs();const mode=ICN.zmode||'ask',x={};if(ICN.zq)x.question=ICN.zq;if(ICN.zsub)x.subject=ICN.zsub;if(mode==='breakdown'&&ICN.data.nextTask)x.taskId=ICN.data.nextTask.id;await icAsk(mode,x);return}
+    if(e.target.closest('[data-iczsave]')&&ICN.ans&&ICN.ans.data&&ICN.ans.data.cards){hap('light');const r=await CB.intelApi('/zuno/flashcards','POST',{confirm:true,subject:ICN.zsub||'',cards:ICN.ans.data.cards});if(r&&r.ok&&r.data&&r.data.ok){toast('Saved '+r.data.saved+' card'+(r.data.saved===1?'':'s')+'.');ICN.ans=null;icKeep(()=>go('Intelligence',true))}else toast((r&&r.data&&r.data.message)||'Could not save the cards.');return}
+    const fb=e.target.closest('[data-icfb]');
+    if(fb){hap('light');const [k,a]=fb.dataset.icfb.split('|');await icFb(k,a);icKeep(()=>go('Intelligence',true));return}
+    const fc=e.target.closest('[data-icfocus]');
+    if(fc){hap('light');await icFb(fc.dataset.icfocus,'accept');go('Focus');return}
+    const mv=e.target.closest('[data-icmove]');
+    if(mv){
+      const [id,to,key]=mv.dataset.icmove.split('|');
+      if(!CB.moveTaskDue)return;
+      mv.disabled=true;hap('light');
+      const ok=await CB.moveTaskDue(id,to);
+      if(ok){await icFb(key,'accept');ICN.at=0;toast('Moved to '+to+'.');icLoad(true)}else{mv.disabled=false;toast('Could not move the task. Nothing was changed.')}
+      return;
+    }
+    const pf=e.target.closest('[data-icpref]');
+    if(pf&&ICN.data&&CB.intelApi){
+      hap('light');const path=pf.dataset.icpref,on=!pf.classList.contains('on');
+      pf.classList.toggle('on',on);pf.setAttribute('aria-checked',on?'true':'false');
+      const body=path.startsWith('notify.')?{notify:{[path.slice(7)]:on}}:{[path]:on};
+      const r=await CB.intelApi('/prefs','PUT',body);
+      if(r&&r.ok){ICN.at=0;await icLoad(true)}else{pf.classList.toggle('on',!on);pf.setAttribute('aria-checked',!on?'true':'false');toast('Could not save that. Please try again.')}
+      return;
+    }
+    if(e.target.closest('[data-icdel]')){
+      hap('light');
+      if(!ICN.confirm){ICN.confirm=true;icKeep(()=>go('Intelligence',true));return}
+      ICN.confirm=false;const r=CB.intelApi?await CB.intelApi('/data','DELETE'):null;
+      ICN.done={};if(r&&r.ok){toast('Your suggestion feedback was deleted.');ICN.at=0;icLoad(true)}else{toast('Could not delete it. Please try again.');icKeep(()=>go('Intelligence',true))}
+    }
+  };
+};
+SCREENS.push({t:'Intelligence',d:'Intelligence Center',spec:{m:'Your study score and why, suggestions, a plan, subjects, exams, focus and privacy controls.',h:'A light tap on every button.',s:NS},html:icHtml,play:icPlay});
+
 }
 
 /* ---- Real Search, Planner, Add subject, Quiz, Progress, Achievement, Reminder, Upload ---- */
@@ -2878,7 +3160,8 @@ const chCard=k=>{
   return `<div class="ch-card ${st.s}"><span class="ch-ic"><img src="${CHI[k]}" alt="" draggable="false" decoding="async"></span><div class="ch-tx"><b class="ch-n">${d.t}</b><p>${txt}</p>${act}</div></div>`;
 };
 const lgChestCard=()=>{const n=(D.shop&&D.shop.leagueChests)||0;return n>0?`<div class="ch-card open"><span class="ch-ic"><span class="ch-mg"><img class="mgb" src="${chestBaseMega}" alt="" draggable="false" decoding="async"><img class="mgl" src="${chestLidMega}" alt="" draggable="false" decoding="async"></span></span><div class="ch-tx"><b class="ch-n">${tr('Mega chest')}${n>1?' x'+n:''}</b><p>${tr('You finished in the top 3 of your league. Open it to see your prize!')}</p><button type="button" class="ch-go" data-chest="league" aria-label="${tr('Open the Mega chest')}">${tr('OPEN CHEST')}</button></div></div>`:''};
-const chSection=()=>D.guest?'':`<section class="sh2-sec ch-sec"><div class="sh2-h"><b>Special Offers</b><span>Chests for study time</span></div>${lgChestCard()}${chCard('early')}${chCard('night')}</section>`;
+const rwEntry=()=>{const n=(DZ.chs&&DZ.chs.pending||[]).length;return `<button type="button" class="rwgo" data-rwgo><span><b>Reward collection</b><small>${n?n+(n>1?' chests':' chest')+' waiting to be opened':'Boosts, items, chest odds and history'}</small></span><i>›</i></button>`};
+const chSection=()=>D.guest?'':`<section class="sh2-sec ch-sec"><div class="sh2-h"><b>Special Offers</b><span>Chests for study time</span></div>${rwEntry()}${lgChestCard()}${chCard('early')}${chCard('night')}</section>`;
 let CHT=0,CHBUSY=false;
 const chTick=()=>{
   if(!R||!SCREENS[CUR]||SCREENS[CUR].t!=='Gem Shop'){clearInterval(CHT);return}
@@ -2887,19 +3170,80 @@ const chTick=()=>{
   if(due&&!CHBUSY)go('Gem Shop',true);
 };
 const chWait=ms=>new Promise(r=>setTimeout(r,ms));
+const RCS=DZ.chs;
+// Reward chests are opened with "rw:<claim id>:<rarity>" (a chest waiting) or "bd:<badge key>:<rarity>" (a NEW badge).
+const rwKind=k=>{const m=/^(rw|bd):([^:]+):(common|rare|epic)$/.exec(k||'');return m?{badge:m[1]==='bd',key:m[2],tier:m[3]}:null};
+const chSoundOn=()=>{try{return localStorage.getItem('studyos.sound')!=='0'}catch(_){return true}};
 const CHX=createChestFx({host,hap:t=>hap(t),esc,
-  call:k=>k==='demo'?Promise.resolve({ok:true,reward:{kind:'gems',gems:45}}):CB.chestOpen?CB.chestOpen(k):Promise.resolve({ok:false,message:'Chests are not available right now.'}),
+  call:k=>k==='demo'?Promise.resolve({ok:true,reward:{kind:'gems',gems:45}}):rwKind(k)?(CB.rewardChestOpen?CB.rewardChestOpen(rwKind(k).badge?{source:'badge',key:rwKind(k).key}:{id:rwKind(k).key}):Promise.resolve({ok:false,message:'Chests are not available right now.'})):CB.chestOpen?CB.chestOpen(k):Promise.resolve({ok:false,message:'Chests are not available right now.'}),
   icons:()=>({gem:SHI.gem,freeze:SI.freeze}),
   gems:()=>D.gems||0,
   toast:t=>toast(t),
   setBack:fn=>{DZ.chestBack=fn},
-  opened:k=>{if(k==='demo')return;if(/^streak\d+$/.test(k)){markStreakClaimed(+k.slice(6));return}if(k==='league'){if(D.shop)D.shop.leagueChests=Math.max(0,(D.shop.leagueChests||1)-1);return}chSetLocal(k)},
-  failed:(k,r)=>{if(k==='demo')return;if(r&&/already|just opened/i.test(r.message||'')){if(/^streak\d+$/.test(k))markStreakClaimed(+k.slice(6));else if(k==='league'){if(D.shop)D.shop.leagueChests=0}else chSetLocal(k)}},
-  done:()=>{CHBUSY=false;if(CB.shopRefresh)CB.shopRefresh();if(SCREENS[CUR]&&SCREENS[CUR].t==='Gem Shop')go('Gem Shop',true);else if(SCREENS[CUR]&&SCREENS[CUR].t==='Streak')go('Streak',true)}});
+  opened:k=>{if(k==='demo')return;if(rwKind(k)){rewardOpened(k);return}if(/^streak\d+$/.test(k)){markStreakClaimed(+k.slice(6));return}if(k==='league'){if(D.shop)D.shop.leagueChests=Math.max(0,(D.shop.leagueChests||1)-1);return}chSetLocal(k)},
+  failed:(k,r)=>{if(k==='demo')return;if(rwKind(k)){if(DZ.chestSync)DZ.chestSync();return}if(r&&/already|just opened/i.test(r.message||'')){if(/^streak\d+$/.test(k))markStreakClaimed(+k.slice(6));else if(k==='league'){if(D.shop)D.shop.leagueChests=0}else chSetLocal(k)}},
+  done:()=>{CHBUSY=false;if(DZ.chestAfter)DZ.chestAfter();if(CB.shopRefresh)CB.shopRefresh();if(SCREENS[CUR]&&SCREENS[CUR].t==='Gem Shop')go('Gem Shop',true);else if(SCREENS[CUR]&&SCREENS[CUR].t==='Streak')go('Streak',true)}});
 const chOpenFx=k=>{if(D.guest||CHBUSY||CHX.busy())return;CHBUSY=true;CHX.open(k)};
 DZ.openChest=chOpenFx;
 // Profile -> Chest demo: the whole chest flow with a made-up 45-gem prize. It never calls the server and never changes gems or chest timers.
 DZ.openChestDemo=()=>{if(CHBUSY||CHX.busy())return;CHBUSY=true;CHX.open('demo')};
+const rewardOpened=k=>{const m=rwKind(k);if(!m)return;if(m.badge)delete RCS.newMap[m.key];else RCS.pending=RCS.pending.filter(p=>p.id!==m.key)};
+// Open a chest the server says is mine: spec = { id } (waiting) or { source: 'badge', key } (a NEW badge), tier = common | rare | epic.
+DZ.openRewardChest=(spec,tier)=>{
+  if(D.guest||CHBUSY||CHX.busy()||!spec)return;
+  const t=/^(common|rare|epic)$/.test(tier)?tier:'common';
+  const id=spec.id?'rw:'+spec.id:(spec.key?'bd:'+spec.key:'');
+  if(!id)return;
+  CHBUSY=true;CHX.setMute(!chSoundOn());CHX.open(id+':'+t);
+};
+DZ.openBadgeChest=key=>{const t=RCS.newMap[key];if(t)DZ.openRewardChest({source:'badge',key},t)};
+// After a change the screens that show NEW tags are redrawn (never while a chest is open, and keeping the scroll position).
+const chRepaint=()=>{
+  if(CHBUSY||CHX.busy()||!R)return;
+  const t=SCREENS[CUR]&&SCREENS[CUR].t;
+  if(t==='Badges'||t==='Profile'){const sc=()=>R.querySelector('.pgs,[data-sc]');const a=sc(),y0=a?a.scrollTop:0;go(t,true);const b=sc();if(b)b.scrollTop=y0}
+  else if(t==='Rewards'&&DZ.rw){DZ.rw.at=0;if(DZ.rwLoad)DZ.rwLoad(true)}
+};
+// "N chests waiting" pill: tapping it opens the first waiting chest.
+let chPillT=0;
+const chPill=()=>{
+  const old=host.querySelector('.cxpill');if(old)old.remove();
+  clearTimeout(chPillT);
+  const n=RCS.pending.length;
+  if(!n||D.guest||CHBUSY||CHX.busy())return;
+  const b=document.createElement('button');
+  b.type='button';b.className='cxpill';
+  b.innerHTML='<b>'+n+(n>1?' chests':' chest')+' waiting</b><span>OPEN</span>';
+  host.appendChild(b);
+  requestAnimationFrame(()=>b.classList.add('on'));
+  b.onclick=()=>{hap('light');const p=RCS.pending[0];b.remove();if(p)DZ.openRewardChest({id:p.id},p.chest)};
+  chPillT=setTimeout(()=>{b.classList.remove('on');setTimeout(()=>{if(b.isConnected)b.remove()},300)},9000);
+};
+// Ask the server which badges are NEW and which chests are waiting. The server counts the badge numbers itself.
+DZ.chestSync=async()=>{
+  if(D.guest||!CB.chestApi||RCS.busy)return;
+  RCS.busy=true;let r=null;try{r=await CB.chestApi('/state')}catch(_){r=null}RCS.busy=false;
+  if(!(r&&r.ok&&r.data&&Array.isArray(r.data.newBadges))){if(!RCS.ok&&!RCS.retry)RCS.retry=setTimeout(()=>{RCS.retry=0;if(DZ.chestSync&&!RUN_DEAD())DZ.chestSync()},20000);return}
+  const map={};r.data.newBadges.forEach(n=>{if(n&&n.key)map[n.key]=n.chest});
+  const was=Object.keys(RCS.newMap).sort().join('|');
+  RCS.newMap=map;RCS.pending=Array.isArray(r.data.pending)?r.data.pending:[];RCS.at=Date.now();RCS.ok=true;
+  if(was!==Object.keys(map).sort().join('|'))chRepaint();
+  if(RCS.pending.length&&!RCS.pilled){RCS.pilled=true;chPill()}
+};
+// A chest was closed: redraw the NEW tags and offer the next waiting chest.
+DZ.chestAfter=()=>{setTimeout(()=>{chRepaint();if(DZ.chestSync)DZ.chestSync().then(chPill)},360)};
+// A task, focus session or daily goal just earned a chest (App.jsx announces it): it appears right away, unless another one is open.
+const onChestEarned=ev=>{
+  const list=ev&&ev.detail;
+  if(!Array.isArray(list)||D.guest||RUN_DEAD())return;
+  list.forEach(c=>{if(c&&c.id&&!RCS.pending.some(p=>p.id===c.id))RCS.pending.push({id:c.id,chest:c.chest,source:c.source,key:c.key})});
+  const c=list[0];
+  if(!c)return;
+  if(!CHBUSY&&!CHX.busy()&&document.visibilityState==='visible')DZ.openRewardChest({id:c.id},c.chest);else chPill();
+};
+window.addEventListener('studyos:chest',onChestEarned);
+DZ.chestOff=()=>window.removeEventListener('studyos:chest',onChestEarned);
+
 DZ.chestClose=()=>CHX.busy()?(DZ.chestBack?DZ.chestBack():true):false;
 
 const shopHtml=()=>{
@@ -2963,7 +3307,8 @@ const shopPlay=()=>{
   if(STXT&&Date.now()<STUNTIL)toast(STXT);
   const handle=async e=>{
    try{
-    const cho=!SHEET&&e.target.closest('[data-chest]');
+    if(!SHEET&&e.target.closest('[data-rwgo]')){hap('light');if(DZ.rwGo)DZ.rwGo();return}
+     const cho=!SHEET&&e.target.closest('[data-chest]');
     if(cho&&R.contains(cho)){chOpenFx(cho.dataset.chest);return}
     if(SHEET){
       // While the sheet is open, taps only go to the sheet.
@@ -3269,7 +3614,7 @@ host.addEventListener('click',e=>{
     const rec=DZ.recentBadges?DZ.recentBadges(3):[];
     const z=h.indexOf('</div></div><div class="pfbar"');
     if(z>0){
-      const grid=rec.length?`<div class="ach-grid" data-achgo>${rec.map(b=>{const x=DZ.bdg2(b,false);return DZ.badgeIsNew&&DZ.badgeIsNew(b[2])?x.replace('<div class="bimg">','<span class="ach-new">NEW</span><div class="bimg">'):x}).join('')}</div>`:`<div style="font:700 14px var(--body);color:#8b98a2" data-achgo>Finish tasks and keep your streak to earn badges.</div>`;
+      const grid=rec.length?`<div class="ach-grid" data-achgo>${rec.map(b=>{const x=DZ.bdg2(b,false);return DZ.badgeIsNew&&DZ.badgeIsNew(b[2])?x.replace('<div class="badge','<div data-bnew="'+b[2]+'" class="badge').replace('<div class="bimg">','<span class="ach-new">NEW</span><div class="bimg">'):x}).join('')}</div>`:`<div style="font:700 14px var(--body);color:#8b98a2" data-achgo>Finish tasks and keep your streak to earn badges.</div>`;
       h=h.slice(0,z)+'<div class="sec ach-h" data-achgo role="button" aria-label="Open all achievements"><span>Achievements</span><span class="ach-ch">'+CHV+'</span></div>'+grid+h.slice(z);
     }
     // friend suggestions go right under the Add friends buttons
@@ -3280,6 +3625,8 @@ host.addEventListener('click',e=>{
   SCREENS[k].play=()=>{
     pp();const old=R.onclick;
     R.onclick=async e=>{
+      const bnw=e.target.closest('[data-bnew]');
+      if(bnw){hap('light');if(DZ.openBadgeChest)DZ.openBadgeChest(bnw.dataset.bnew);return}
       if(e.target.closest('[data-achgo]')){hap('light');DZ.badgesFrom='Profile';go('Badges');return}
       if(e.target.closest('[data-psgall]')){hap('light');go('Friend suggestions');return}
       const x=e.target.closest('[data-psgx]');
@@ -6365,7 +6712,7 @@ function backDest(t,commit){
   else if(t==='Delete account')to='Privacy settings';
   else if(t==='Task archive'||t==='Task calendar')to='Tasks';
   else if(t==='Edit avatar')to='Edit profile';
-  else if(['Weekly report','Weekly target','Learning path','Badges','Exam mode'].includes(t)){to=(t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';if(commit)DZ.badgesFrom=null}
+  else if(['Weekly report','Weekly target','Learning path','Badges','Exam mode','Intelligence'].includes(t)){to=(t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';if(commit)DZ.badgesFrom=null}
   else if(['Friends','Edit profile','Settings'].includes(t))to='Profile';
   else if(t==='Friend share')to=DZ.fsBack||'Friend profile';
   else if(t==='Friend profile')to=(DZ.fpFrom&&DZ.fpFrom!=='Friend profile')?DZ.fpFrom:'Profile';
@@ -6373,6 +6720,7 @@ function backDest(t,commit){
   else if(t==='Find friends'||t==='Streak invite')to='Profile';
   else if(t==='Gift invite')to='Feed';
   else if(['Contacts on StudyOS','Search friends','Friend suggestions'].includes(t))to='Find friends';
+  else if(t==='Rewards')to=DZ.rewardsFrom||'Gem Shop';
   else if(t==='Gem Shop')to=DZ.shopFrom||'Home';
   else if(t==='Gift gems')to='Gem Shop';
   else if(t==='Streak'||t==='Streak friends')to=DZ.streakFrom||'Home';
@@ -7379,8 +7727,8 @@ ${banner}${qh}${stats}${th}
 
 let POPINIT=false;
 const api={openShop(){DZ.openShop('Study')},startFocus(){go('Focus');if(!F.running&&F.mode==='focus'&&F.left>0){start();go('Focus',true)}},navOnly,refresh,go,back,screen:()=>SCREENS[CUR]&&SCREENS[CUR].t,names:()=>SCREENS.map(s=>s.t),
-  update(d){if(!POPINIT){POPINIT=true;D.streakPop=(d&&d.streakPop)||0}const was=D.streakPop||0;const xs=(d&&d.tasks?d.tasks.filter(t=>t.done).length:0)+'|'+Math.round((d&&d.todayMin)||0)+'|'+((d&&d.flashcardCount)||0)+'|'+((d&&d.gradeCount)||0);if(DZ.xpSig!==undefined&&DZ.xpSig!==xs&&DZ.lgCheck)setTimeout(()=>{try{DZ.lgCheck('data')}catch(_){}},2200);DZ.xpSig=xs;Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if(DZ.avPush)setTimeout(()=>{try{DZ.avPush()}catch(_){}},2500);if(DZ.paintBadges)DZ.paintBadges();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
-  destroy(){try{if(DZ.liveNote)CB.focusLive&&CB.focusLive({show:false});const mm=document.querySelector('.fcx-mini');if(mm)mm.remove()}catch(_){}try{clearInterval(lgTimer);document.removeEventListener('visibilitychange',lgVis)}catch(_){}if(DZ.undoHide)DZ.undoHide();if(DZ.stopSound)DZ.stopSound();RUN++;timers.forEach(clearTimeout);ro.disconnect();host.innerHTML='';host.classList.remove('dz')}};
+  update(d){if(!POPINIT){POPINIT=true;D.streakPop=(d&&d.streakPop)||0}const was=D.streakPop||0;const xs=(d&&d.tasks?d.tasks.filter(t=>t.done).length:0)+'|'+Math.round((d&&d.todayMin)||0)+'|'+((d&&d.flashcardCount)||0)+'|'+((d&&d.gradeCount)||0);if(DZ.xpSig!==undefined&&DZ.xpSig!==xs&&DZ.lgCheck)setTimeout(()=>{try{DZ.lgCheck('data')}catch(_){}},2200);DZ.xpSig=xs;{const bs=[d&&d.tasksDone,d&&d.sessionsCount,d&&d.hours,d&&d.streak,d&&d.bestStreak,d&&d.notesCount].join('|');if(DZ.chsSig!==bs){DZ.chsSig=bs;clearTimeout(DZ.chsT);DZ.chsT=setTimeout(()=>{try{if(DZ.chestSync&&!RUN_DEAD())DZ.chestSync()}catch(_){}},1800)}}Object.assign(D,d);DZ.preGen=(DZ.preGen||0)+1;refresh();if(DZ.avPush)setTimeout(()=>{try{DZ.avPush()}catch(_){}},2500);if(DZ.paintBadges)DZ.paintBadges();if((D.streakPop||0)>was&&DZ.celebrate)setTimeout(()=>{if(!RUN_DEAD())DZ.celebrate()},650)},
+  destroy(){try{if(DZ.chestOff)DZ.chestOff();clearTimeout(DZ.chsT)}catch(_){}try{if(DZ.liveNote)CB.focusLive&&CB.focusLive({show:false});const mm=document.querySelector('.fcx-mini');if(mm)mm.remove()}catch(_){}try{clearInterval(lgTimer);document.removeEventListener('visibilitychange',lgVis)}catch(_){}if(DZ.undoHide)DZ.undoHide();if(DZ.stopSound)DZ.stopSound();RUN++;timers.forEach(clearTimeout);ro.disconnect();host.innerHTML='';host.classList.remove('dz')}};
 setTimeout(()=>{try{if(!RUN_DEAD()&&!D.guest&&DZ.lgPrefetch)DZ.lgPrefetch()}catch(_){}},3000);
 setTimeout(()=>{try{if(!RUN_DEAD()&&!D.guest&&DZ.gfLoad)DZ.gfLoad(true)}catch(_){}},3600);
 const lgTimer=setInterval(()=>{if(RUN_DEAD()){clearInterval(lgTimer);return}try{DZ.lgCheck('timer')}catch(_){}},60000);

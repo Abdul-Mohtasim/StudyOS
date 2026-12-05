@@ -43,7 +43,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* The three chests, split at the seam between the lid and the body (rows measured from the art, in image pixels).
    [lid picture, body picture (starts 5 px above the seam so the two overlap), inside-of-the-open-lid picture, fully open picture] */
 const OPEN_ART = { c: [cLid, cBase, cIn, cO2], r: [rLid, rBase, rIn, rO2], e: [eLid, eBase, eIn, eO2] };
-const OPEN_DIM = { c: { w: 374, h: 288, s: 160 }, r: { w: 378, h: 303, s: 166 }, e: { w: 372, h: 301, s: 158 } };
+const OPEN_DIM = { c: { w: 374, h: 288, s: 160, b: 155 }, r: { w: 400, h: 330, s: 182, b: 128 }, e: { w: 372, h: 301, s: 158, b: 153 } };
 const hexA = (h, a) => { const v = parseInt(h.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${a})`; };
 const OPEN_COL = { c: ['#ffb347', '#fff0b8'], r: ['#ffd23f', '#fff6c8'], e: ['#b66bff', '#f1dcff'] };
 /* The lid is a spring: it starts slowly (the hinge creaks), swings up fast, overshoots a little and settles. x(0)=0, x'(0)=0. */
@@ -59,6 +59,33 @@ export function flyKeys(ox, oy, W, r = Math.random, flip = false) {
       s: i === 0 ? .3 : i < 3 ? 1 : 1 - .35 * (i / M), o: i === 0 ? 0 : i < M - 4 ? 1 : Math.max(0, (M - i) / 4) });
   }
   return { kf, ms: T * 1000 };
+}
+
+/* Device quality: 1 = normal, .5 = a weaker phone (little memory or few cores). On a weaker phone there are about half as many stars,
+   dust specks and flying pieces, and the stars do not twinkle, so the animation stays at full frame rate. Pure function (testable). */
+export const qualityOf = (mem, cores) => ((mem && mem <= 3) || (cores && cores <= 4) ? .5 : 1);
+const QL = (() => { try { return qualityOf(navigator.deviceMemory, navigator.hardwareConcurrency); } catch (e) { return 1; } })();
+/* The pictures used by the opening are decoded once, before the first tap, so the lid never waits for an image. */
+const WARM = [];
+const warmArt = () => {
+  if (WARM.length) return;
+  [cLid, cBase, cIn, cO2, rLid, rBase, rIn, rO2, eLid, eBase, eIn, eO2, cTp, rTp, eTp].forEach((u) => { const i = new Image(); i.src = u; WARM.push(i); if (i.decode) i.decode().catch(() => {}); });
+};
+/* Sound switch (set by the app before each opening). When off, no recorded or synthesized chest sound plays. */
+let MUTE = false;
+const escH = (s) => String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;');
+const TIER_NAMES = ['COMMON', 'RARE', 'EPIC'];
+const RAR = { common: ['#8fd3ff', '#2b8cc9', 'COMMON'], rare: ['#d6b8ff', '#7a4fd0', 'RARE'], legendary: ['#ffe27a', '#e08a00', 'LEGENDARY'] };
+const CAT_LABEL = { avatar: 'ZUNO accessory', outfit: 'ZUNO outfit', deco: 'Profile decoration', frame: 'Profile frame', room: 'Focus Room', ambient: 'Ambient sound', quote: 'Quote card', planner: 'Planner', celebration: 'Celebration effect' };
+// A collectible is shown as a coloured card (name, kind, rarity). No icons: the colour and the text carry it.
+const itemTile = (r) => { const c = RAR[r.rarity] || RAR.common; return `<div class="cx-tile" style="--a:${c[0]};--b:${c[1]}"><i>${escH(CAT_LABEL[r.cat] || 'Collectible')}</i><b>${escH(r.name || '')}</b><u>${c[2]}</u></div>`; };
+/* Fixed chests (earned by a task, a focus session, the daily goal or a badge): the chest is exactly the rarity the server gave, never upgraded.
+   kind looks like "rw:<claim id>:rare" or "bd:<badge key>:epic". fixedOf gives the stage (0 Common, 1 Rare, 2 Epic) or -1 for the old chests. */
+export const fixedOf = (kind) => { const m = /^(?:rw|bd):[^:]+:(common|rare|epic)$/.exec(String(kind || '')); return m ? ['common', 'rare', 'epic'].indexOf(m[1]) : -1; };
+// Common and Rare: tap, tap, then the third tap opens it (three taps). Epic: the first tap opens it (TAP TO OPEN).
+export function fixedStep(stage, used) {
+  if (stage >= 2 || used >= 2) return { stage, used: 3, action: 'open' };
+  return { stage, used: used + 1, action: 'tap' };
 }
 
 const calmMode = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -88,6 +115,7 @@ const themeIc = (k) => { const c = THEME_COL[k] || ['#2a2f52', '#8f7ae8', '#fff'
 /* Small synthesized sounds that sit on the moments the recorded chest sound does not cover (dark wipe, prize pop, bubble flood, bubble pops). */
 let AC = null;
 const actx = () => {
+  if (MUTE) return null;
   try {
     if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
     if (AC.state === 'suspended') AC.resume();
@@ -132,6 +160,10 @@ const CUE = {
   // key and lock: a small metal knock when the key goes in, a click-clack with a bright chime when it turns
   // the hinge creaks as the lid starts to move
   creak() { tone(150, .22, { f2: 270, g: .045, type: 'sawtooth' }); noiseBurst(.2, { f1: 900, f2: 2600, g: .03, type: 'bandpass', p: 1 }); },
+  // the lid reaches the top: a soft wooden thump
+  whump() { tone(95, .16, { f2: 55, g: .16, type: 'triangle' }); },
+  // the burst: a short airy swoosh and a rising glassy chime
+  sparkle() { noiseBurst(.3, { f1: 1800, f2: 7000, g: .05, type: 'highpass', p: 1.4 }); [1568, 2093, 2637].forEach((f, i) => tone(f, .26, { t: .02 + i * .05, g: .04, type: 'triangle' })); },
   keyIn() { noiseBurst(.04, { f1: 3800, f2: 5200, g: .09, type: 'highpass', p: 2 }); tone(1500, .05, { g: .06, type: 'triangle' }); tone(180, .09, { f2: 120, g: .12, type: 'triangle' }); },
   keyTurn() { tone(2300, .03, { g: .08 }); tone(950, .06, { t: .05, g: .1, type: 'square' }); noiseBurst(.05, { f1: 3000, g: .08, type: 'highpass', p: 2, t: .05 }); [1319, 1760, 2349].forEach((f, i) => tone(f, .32, { t: .12 + i * .06, g: .07, type: 'triangle' })); },
 };
@@ -298,7 +330,7 @@ export function createChestFx(env) {
     if (k === 'xp') {
       const m = rw.mult || 2, min = rw.minutes || 10;
       const art = tier === 'rare' || m === 1.5 ? TUBE : `<img src="${potionUrl}" alt="" draggable="false" decoding="async">`;
-      const en = m >= 3 ? 'XP Boost activated! Earn triple XP for the next {n} minutes.' : m >= 2 ? 'XP Boost activated! Earn double XP for the next {n} minutes.' : 'Good job! Earn extra XP for the next {n} minutes.';
+      const en = m >= 3 ? 'XP Boost activated! Earn triple XP for the next {n} minutes.' : m >= 2 ? 'XP Boost activated! Earn double XP for the next {n} minutes.' : 'XP Boost activated! Earn 1.5x XP for the next {n} minutes.';
       return { img: art, big: 'x' + m, html: sent(en, min), btn: 'CONTINUE', tube: art === TUBE };
     }
     if (k === 'unlock') {
@@ -309,8 +341,15 @@ export function createChestFx(env) {
     }
     if (k === 'freeze') return { img: icons.freeze, big: 'x1', html: tr('Streak Freeze added. Your streak is safer now.'), btn: 'CONTINUE' };
     if (k === 'double') { const h = Math.round((rw.doubleMin || 60) / 60); return { img: icons.gem, big: 'x2', html: sent(h === 1 ? 'Double Gems is on for the next {n} hour.' : 'Double Gems is on for the next {n} hours.', h), btn: 'CONTINUE' }; }
+    if (k === 'collectible') {
+      const rar = (RAR[rw.rarity] || RAR.common)[2];
+      return { img: itemTile(rw), big: rar, html: tr('You found {n}! It is in your Reward collection.').replace('{n}', `<em>${esc(rw.name || '')}</em>`), btn: 'CONTINUE', tile: true };
+    }
     const g = (rw && rw.gems) || 0;
-    return { img: GEMPILE, big: '', html: sent('You earned {n} gems! Great work sticking with it.', g), btn: 'I CAN DO IT', dark: true };
+    const cv = rw && rw.conv;
+    // A prize that could not be given (a 3rd Streak Freeze, something already owned) is paid as gems, and the student is told why.
+    const en = cv ? (cv.from === 'freeze' ? 'You already hold 2 Streak Freezes, so you got {n} gems instead!' : 'You already own {x}, so it became {n} gems!') : 'You earned {n} gems! Great work sticking with it.';
+    return { img: GEMPILE, big: '', html: sent(en.replace('{x}', esc((cv && (cv.name || ITEM_NAME[cv.item])) || 'that item')), g), btn: 'I CAN DO IT', dark: true };
   };
 
   /* ---- bubbles on the prize page: they rise, pop, and new ones appear (a tiny haptic for each) ---- */
@@ -363,14 +402,16 @@ export function createChestFx(env) {
   async function open(kind) {
     if (busy) return;
     busy = true;
+    warmArt();
     const calm = calmMode();
-    const tier = tierOf(kind);
+    const fixedStage = fixedOf(kind), fixed = fixedStage >= 0, startStage = fixed ? fixedStage : 0;
+    const tier = fixed ? ['plain', 'rare', 'mega'][startStage] : tierOf(kind);
     const ov = document.createElement('div');
-    ov.className = 'cx chain bg0 s0';
+    ov.className = `cx chain bg${startStage} s${startStage}` + (QL < 1 ? ' lowq' : '');
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-label', 'Chest');
     ov.innerHTML = `<div class="cx-bg"></div><div class="cx-dk"></div><div class="cx-fin"><div class="cx-fb"></div></div>
-<div class="cx-lab">${esc(tr('COMMON'))}</div>
+<div class="cx-lab">${esc(tr(TIER_NAMES[startStage]))}</div>
 <div class="cx-st"><div class="cx-glow"></div><div class="cx-cone"></div><i class="cx-sh"></i>
 <div class="cx-sc c0"><img class="fr f-cl" src="${cCl}" alt="" draggable="false" decoding="async"><img class="fr f-tp" src="${cTp}" alt="" draggable="false" decoding="async"><img class="fr f-o2" src="${cO2}" alt="" draggable="false" decoding="async"></div>
 <div class="cx-sc c1"><img class="fr f-cl" src="${rCl}" alt="" draggable="false" decoding="async"><img class="fr f-tp" src="${rTp}" alt="" draggable="false" decoding="async"><img class="fr f-o2" src="${rO2}" alt="" draggable="false" decoding="async"></div>
@@ -395,7 +436,7 @@ export function createChestFx(env) {
     let spr = null, idleOff = () => {};
         const stopLoops = () => { clearInterval(spr); spr = null; };
     let stop = { fn: null };
-    let finished = false;
+    let finished = false, bonusGo = null, bonusShown = false;
     const close = () => {
       idleOff();
       stopLoops();
@@ -406,19 +447,22 @@ export function createChestFx(env) {
       env.done && env.done();
     };
     // leaving before the third knock costs nothing: the prize has not been asked for yet
-    env.setBack && env.setBack(() => { if (ov.classList.contains('fin') && go.onclick) go.onclick(); else if (!finished && !ov.classList.contains('go')) close(); return true; });
+    env.setBack && env.setBack(() => { if (bonusGo) { bonusGo(); return true; } if (ov.classList.contains('fin') && go.onclick) go.onclick(); else if (!finished && !ov.classList.contains('go')) close(); return true; });
 
     // Common -> Rare -> Epic -> open. One tap = one step (see chainStep). The prize is only asked from the server on the last tap.
     const labEl = q('.cx-lab'), sc0 = q('.c0'), sc1 = q('.c1');
     const NAMES = ['COMMON', 'RARE', 'EPIC'];
-    let stage = 0, used = 0, lock = false, pending = null, cur = null;
+    let stage = startStage, used = 0, lock = false, pending = null, cur = null;
+    const OPEN_AT = fixed ? 2 : 3;      // taps that are 'build-up' taps before the opening tap
     // one recorded sound at a time: a new one fades the previous one out in 45 ms (no clicks, no pile-up)
-    const snd = (n, rt = 1) => { if (cur) fadeSfx(cur); cur = playSfx(n, 1, rt); };
+    const snd = (n, rt = 1) => { if (cur) fadeSfx(cur); cur = MUTE ? null : playSfx(n, 1, rt); };
+    const appear = () => { if (startStage === 0) CUE.ping(); else snd(startStage === 1 ? 'cxUp1' : 'cxUp2'); };   // the chest appears
     const paint = () => {
       pips.forEach((p, i) => { p.className = i < used ? 'sp' : i === used ? 'cur' : 'rm'; });
-      tapEl.textContent = tr(stage === 2 || used >= 3 ? 'TAP TO OPEN' : chainMsg(stage, used));
+      tapEl.textContent = tr(stage === 2 || used >= OPEN_AT ? 'TAP TO OPEN' : chainMsg(stage, used));
     };
     paint();
+    if (fixed) appear();
     let sp = 1;                                              // tap tempo (1 = normal, up to 2.4 = very fast): shortens every animation of a step
     const D = (ms) => Math.max(90, Math.round(ms / sp));
     const shEl = q('.cx-sh');
@@ -462,7 +506,7 @@ export function createChestFx(env) {
     const starsStop = () => { clearInterval(starT); clearInterval(dustT); starT = dustT = null; starsOn = false; };
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const spawnStar = () => {
-      if (starN > 90 || document.hidden || !ov.isConnected) return;
+      if (starN > 90 * QL || document.hidden || !ov.isConnected) return;
       const P = IDLE[stage], W = ov.clientWidth || 360, H = ov.clientHeight || 700;
       const r = st.getBoundingClientRect(), o = ov.getBoundingClientRect();
       const top = r.top - o.top, bot = r.bottom - o.top, mid = r.left - o.left + r.width / 2;
@@ -481,7 +525,7 @@ export function createChestFx(env) {
       el.animate(kf.map((k) => ({ offset: k.offset, opacity: k.o, transform: `translate3d(${k.x.toFixed(1)}px,${k.y.toFixed(1)}px,0) translate(-50%,-50%) scale(${k.s.toFixed(2)}) rotate(${k.rot.toFixed(0)}deg)` })), { duration: dur, easing: 'linear' }).onfinish = () => { el.remove(); starN--; };
     };
     const spawnDust = () => {
-      if (dustN > 44 || document.hidden || !ov.isConnected) return;
+      if (dustN > 44 * QL || document.hidden || !ov.isConnected) return;
       const W = ov.clientWidth || 360, H = ov.clientHeight || 700;
       const x = rnd(0, W), y0 = rnd(H * .3, H * 1.02), rise = rnd(H * .16, H * .5), sw = rnd(8, 30) * (Math.random() < .5 ? -1 : 1), pk = rnd(.25, .7);
       const dur = rnd(5000, 9000) * (stage === 2 ? .6 : 1), z = rnd(2, 4.2);
@@ -499,8 +543,8 @@ export function createChestFx(env) {
       if (calm) return;
       clearInterval(starT); clearInterval(dustT);
       const first = !starsOn; starsOn = true;
-      starT = setInterval(spawnStar, IDLE[stage].rate); dustT = setInterval(spawnDust, IDLE[stage].dust);
-      if (first) { for (let i = 0; i < 9; i++) setTimeout(spawnStar, i * 80); for (let i = 0; i < 14; i++) spawnDust(); }
+      starT = setInterval(spawnStar, IDLE[stage].rate / QL); dustT = setInterval(spawnDust, IDLE[stage].dust / QL);
+      if (first) { for (let i = 0; i < Math.round(9 * QL); i++) setTimeout(spawnStar, i * 80); for (let i = 0; i < Math.round(14 * QL); i++) spawnDust(); }
     };
     const cycle = () => {
       if (!idleOn || !ov.isConnected) return;
@@ -543,7 +587,7 @@ export function createChestFx(env) {
       idleStop(); idleOn = true;
       if (stage === 2) {
         epicT0 = performance.now();
-        loopStart('cxEpic', .55, 350);                                             // the Epic chord from the video, until the student taps
+        if (!MUTE) loopStart('cxEpic', .55, 350);                                             // the Epic chord from the video, until the student taps
         idleT.push(setTimeout(epicShake, delay));
         epicH = setInterval(() => hap('buzz'), 140);                               // the phone trembles with the chest
         if (!calm) idleGl = glow.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }, { opacity: .55, transform: 'translate(-50%,-50%) scale(.95)', offset: .5 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }], { duration: 900, iterations: Infinity, easing: 'ease-in-out' });
@@ -551,7 +595,7 @@ export function createChestFx(env) {
       starsStart();
     };
     idleOff = () => { idleStop(); starsStop(); loopStop(60); };
-    Promise.race([preloadSfx('cxT1'), wait(700)]).then(() => { if (!lock && stage === 0) idleStart(120); });
+    Promise.race([preloadSfx('cxT1'), wait(700)]).then(() => { if (!lock) idleStart(120); });
     // Every tap is counted. Fast tapping makes each step quicker (sp), and a tap pressed while a step is still animating is kept
     // (up to 3) and played the moment that step is done, so no tap is ever lost and nothing is cut in the middle.
     // ---- THE OPENING (all three chests): a real hinged lid + glowing mouth + light + a burst of things + a camera punch ----
@@ -571,7 +615,7 @@ export function createChestFx(env) {
         + img('o3-in', art[2], `height:${((dm.s + 8) / dm.h * 100).toFixed(3)}%;transform-origin:50% ${(dm.s / (dm.s + 8) * 100).toFixed(2)}%;opacity:0`)
         + `<i class="o3-co" style="top:${(sF * 100 - 200).toFixed(1)}%"></i>`
         + img('o3-lf', art[0], `height:${(sF * 100).toFixed(3)}%;transform-origin:50% 100%`)
-        + img('o3-bs', art[1], `top:${((dm.s - 5) / dm.h * 100).toFixed(3)}%;height:${((dm.h - dm.s + 5) / dm.h * 100).toFixed(3)}%`)
+        + img('o3-bs', art[1], `top:${(dm.b / dm.h * 100).toFixed(3)}%;height:${((dm.h - dm.b) / dm.h * 100).toFixed(3)}%`)
         + img('o3-fu', art[3], 'opacity:0')
         + `<i class="o3-bl" style="top:${(sF * 100).toFixed(2)}%"></i><i class="o3-ls" style="top:${(sF * 100).toFixed(2)}%"></i>`;
       el.appendChild(o3);
@@ -580,7 +624,8 @@ export function createChestFx(env) {
       const an = (node, kf, opt) => node.animate(kf, Object.assign({ fill: 'both' }, opt));
       const [mo, inn, co, lf, fu, bl, ls] = ['.o3-mo', '.o3-in', '.o3-co', '.o3-lf', '.o3-fu', '.o3-bl', '.o3-ls'].map((s) => o3.querySelector(s));
       // 1. anticipation: the chest crouches, the hinge creaks, the whole thing glows from inside
-      CUE.creak(); hap('light');
+      if (sp <= 1.6) CUE.creak();
+      hap('light');
       an(el, [{ transform: 'translateY(0) scale(1,1)' }, { transform: 'translateY(2.5%) scale(1.045,.93)', offset: .6 }, { transform: 'translateY(0) scale(1,1)' }], { duration: Math.max(60, pre), easing: 'ease-out', fill: 'none' });
       // 2. the lid: 30 keyframes of the spring, the exact 3D transform (translateZ(-d) rotateX(th) translateZ(d)) for the front, and the inside swinging up behind it
       const N = 30, lfK = [], inK = [], moK = [], coK = [];
@@ -600,10 +645,13 @@ export function createChestFx(env) {
       an(rays, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(20deg)', offset: .3 }, { opacity: .85, transform: 'translate(-50%,-50%) scale(1.25) rotate(70deg)' }], { duration: T * 2.2, delay: tb, easing: 'ease-out' });
       const jit = () => (Math.random() - .5);
       an(st, [{ transform: 'translateX(-50%) scale(1)' }, { transform: `translateX(-50%) translate(${(jit() * 7).toFixed(1)}px,${(jit() * 5).toFixed(1)}px) scale(1.06)`, offset: .2 }, { transform: `translateX(-50%) translate(${(jit() * 6).toFixed(1)}px,${(jit() * 4).toFixed(1)}px) scale(1.035)`, offset: .45 }, { transform: `translateX(-50%) translate(${(jit() * 3).toFixed(1)}px,${(jit() * 2).toFixed(1)}px) scale(1.012)`, offset: .75 }, { transform: 'translateX(-50%) scale(1)' }], { duration: D(420), delay: tb, easing: 'ease-out', fill: 'none' });
-      setTimeout(() => { hap('heavy'); ringFx(); flash(); }, tb);
+      setTimeout(() => { hap('heavy'); ringFx(); flash(); if (sp <= 2) CUE.sparkle(); }, tb);
       setTimeout(() => hap('medium'), tb + D(120));
+      // the lid reaches the top (about 45 % into the swing): a thump, a light buzz and a tiny settle of the whole chest
+      setTimeout(() => { hap('light'); if (sp <= 2) CUE.whump(); }, pre + T * .46);
+      an(el, [{ transform: 'scale(1,1)' }, { transform: 'scale(.99,1.02)', offset: .4 }, { transform: 'scale(1,1)' }], { duration: D(220), delay: pre + T * .44, easing: 'ease-out', fill: 'none' });
       // flying things: coins (Common), gems and stars (Rare / Epic) with real gravity; a few stars everywhere
-      const gemArt = env.icons().gem, many = o.epic ? 26 : 18, ox = W * .5, oy = Hs * sF - 6;
+      const gemArt = env.icons().gem, many = Math.round((o.epic ? 26 : 18) * QL), ox = W * .5, oy = Hs * sF - 6;
       setTimeout(() => {
         for (let i = 0; i < many; i++) {
           const kind = n === 'c' ? (i % 5 < 3 ? 'coin' : 'star') : (i % 5 < 3 ? 'gem' : 'star'), p = flyKeys(ox, oy, W, Math.random, kind === 'coin');
@@ -618,7 +666,7 @@ export function createChestFx(env) {
       // 4. the swing is done (about 80 % in): crossfade to the real fully-open picture
       an(fu, [{ opacity: 0 }, { opacity: 1 }], { duration: D(110), delay: pre + T * .8 });
       el._o3 = { o3, rays };
-      el.classList.add('o3on');
+      Promise.all([...o3.querySelectorAll('img')].map((m) => (m.decode ? m.decode().catch(() => {}) : null))).then(() => { if (el._o3 && el._o3.o3 === o3) el.classList.add('o3on'); });
       return pre + T;
     };
     const close3D = (el) => {
@@ -631,7 +679,7 @@ export function createChestFx(env) {
     await new Promise((res) => {
       act = () => {
         idleStop();
-        const r = chainStep(stage, used);
+        const r = fixed ? fixedStep(stage, used) : chainStep(stage, used);
         const tgt = stage === 0 ? sc0 : stage === 1 ? sc1 : ch;
         const fast = sp > 1.6;
         if (r.action === 'tap') {
@@ -648,7 +696,7 @@ export function createChestFx(env) {
           ov.classList.remove('bg0', 'bg1', 'bg2'); ov.classList.add('bg' + stage);   // the page colour starts changing on the tap itself
           // THIS chest opens first: hinged lid, light, a burst, a camera punch (see open3D). It holds open for a moment, fades, then the next chest pops in.
           open3D(tgt, 'cre'[was], { pre: 50 });
-          if (!calm) tgt.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.08)', opacity: 0 }], { duration: D(220), delay: D(900), fill: 'forwards', easing: 'ease-in' });
+          if (!calm) tgt.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.08)', opacity: 0 }], { duration: D(200), delay: D(760), fill: 'forwards', easing: 'ease-in' });
           setTimeout(() => {
             ov.classList.remove('s0', 's1', 's2'); ov.classList.add('s' + stage);
             close3D(tgt);
@@ -656,8 +704,8 @@ export function createChestFx(env) {
             const to = stage === 1 ? sc1 : ch;
             if (!calm) { A0(to, [{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: D(380), easing: 'cubic-bezier(.2,.9,.3,1)' }); burst(fx, (stage === 2 ? 18 : 12) >> (fast ? 1 : 0), stage === 2); }
             idleStart(Math.round(420 / sp));
-          }, D(1120));
-          release(D(1200));
+          }, D(960));
+          release(D(1020));
         } else {
           lock = true; queued = 0;
           hap('heavy'); squash(tgt);
@@ -712,11 +760,11 @@ export function createChestFx(env) {
     };
     ov.classList.add('go');
     stopLoops();
-    const keyP = keyUnlock();     // plays while the server answers
+    const keyP = stage === 2 ? keyUnlock() : Promise.resolve();     // the key belongs to the Epic lock; it plays while the server answers
     // the server decides the prize (asked on the last tap)
-    const result = await Promise.race([pending, wait(7000).then(() => null)]);
+    const result = await Promise.race([pending, wait(fixed ? 15000 : 7000).then(() => null)]);
     if (!result || !result.ok) {
-      env.toast && env.toast((result && result.message) || tr('Could not open the chest. Try again.'));
+      env.toast && env.toast((result && result.message) || tr(fixed ? 'The connection is slow. Your chest is safe, tap it again.' : 'Could not open the chest. Try again.'));
       env.failed && env.failed(kind, result);
       ov.classList.remove('on'); setTimeout(() => { ov.remove(); busy = false; }, 280);
       env.setBack && env.setBack(null);
@@ -726,6 +774,29 @@ export function createChestFx(env) {
     finished = true;
     env.opened && env.opened(kind, result);
     const rewardPage = prizeOf(result.reward, env.icons(), tier);
+    // After the main prize: an extra bonus drop (a separate prize, never instead of the main one) gets its own reveal and celebration.
+    const showBonus = (b) => {
+      const bl = document.createElement('div');
+      bl.className = 'cx-bn2';
+      const isItem = b.kind === 'collectible', cv = b.conv;
+      const art = isItem ? itemTile(b) : `<div class="cx-bgem">${env.icons().gem}</div>`;
+      const line = isItem ? tr('A bonus find! {n} was added to your Reward collection.').replace('{n}', `<em>${esc(b.name || '')}</em>`)
+        : cv ? tr('Bonus: you already had {x}, so it became {n} gems.').replace('{x}', `<em>${esc(cv.name || 'that item')}</em>`).replace('{n}', `<em>${b.gems}</em>`)
+        : tr('A bonus drop! {n} extra gems fell out of the chest.').replace('{n}', `<em>${b.gems}</em>`);
+      bl.innerHTML = `<div class="cx-bn2-bg"></div><div class="cx-bn2-c"><div class="cx-bn2-t">${esc(tr('BONUS REWARD!'))}</div><div class="cx-bn2-a">${art}</div><p>${line}</p></div><button class="cx-bn2-go" type="button">${esc(tr('CONTINUE'))}</button>`;
+      ov.appendChild(bl);
+      const btn = bl.querySelector('.cx-bn2-go'), card = bl.querySelector('.cx-bn2-c');
+      if (!calm) {
+        bl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, fill: 'both' });
+        card.animate([{ transform: 'scale(.55) translateY(30px)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
+        btn.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380, fill: 'both' });
+        burst(bl, 22, true);
+      }
+      hap('success'); CUE.cheer(); CUE.sparkle();
+      bonusGo = () => { bonusGo = null; hap('light'); close(); };
+      btn.onclick = () => { if (bonusGo) bonusGo(); };
+    };
+    const afterPrize = () => { if (result.bonus && !bonusShown) { bonusShown = true; showBonus(result.bonus); } else close(); };
     const A = (el, k, o) => el.animate(k, Object.assign({ fill: 'both', easing: 'cubic-bezier(.2,.9,.3,1)' }, o));
     ch.classList.remove('shake', 'k1', 'k2');
     await keyP;
@@ -734,10 +805,11 @@ export function createChestFx(env) {
     await wait(50);
     hap('heavy'); setTimeout(() => hap('success'), 140);
     // the real opening: hinged 3D lid, glowing mouth, light column, god rays, coins / gems / stars, camera punch (see open3D)
-    open3D(ch, 'e', { pre: 40, epic: true });
+    const oe = stage === 0 ? sc0 : stage === 1 ? sc1 : ch;      // the chest that was tapped
+    open3D(oe, 'cre'[stage], { pre: 40, epic: stage === 2 });
     if (!calm) {
       // the background changes colour as the light comes out: purple -> deep violet -> warm dark -> the dark of the gem page
-      A(q('.cx-bg'), [{ backgroundColor: '#a87ff4' }, { backgroundColor: '#5a3a9e', offset: .2 }, { backgroundColor: '#2b2058', offset: .55 }, { backgroundColor: '#111c20' }], { duration: 1700, easing: 'ease-in-out' });
+      A(q('.cx-bg'), [{ backgroundColor: ['#111c20', '#48befd', '#a87ff4'][stage] }, { backgroundColor: '#5a3a9e', offset: .2 }, { backgroundColor: '#2b2058', offset: .55 }, { backgroundColor: '#111c20' }], { duration: 1700, easing: 'ease-in-out' });
       const vg = document.createElement('i'); vg.className = 'cx-vg'; ov.insertBefore(vg, q('.cx-st'));
       A(vg, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
     }
@@ -763,7 +835,7 @@ export function createChestFx(env) {
     // the OPEN chest (light still pouring out of it) dips, then rises into the air, tilting and growing, trailing sparkles, and disappears at the top
     if (!calm) {
       hap('heavy');
-      A(ch, [
+      A(oe, [
         { transform: 'translateY(0) scale(1) rotate(0deg)', opacity: 1 },
         { transform: 'translateY(7%) scale(1.03,.96) rotate(0deg)', opacity: 1, offset: .13 },
         { transform: 'translateY(-14%) scale(1.06) rotate(-4deg)', opacity: 1, offset: .36 },
@@ -776,8 +848,8 @@ export function createChestFx(env) {
       // sparkle trail: little stars are left in the air where the chest has just been
       let trail = 0;
       const tt = setInterval(() => {
-        if (++trail > 26 || !ov.isConnected) { clearInterval(tt); return; }
-        const r = ch.getBoundingClientRect(), o = ov.getBoundingClientRect();
+        if (++trail > Math.round(26 * QL) || !ov.isConnected) { clearInterval(tt); return; }
+        const r = oe.getBoundingClientRect(), o = ov.getBoundingClientRect();
         const s = document.createElement('i'), z = rnd(7, 17);
         s.className = 'cx-s1'; s.style.cssText = `width:${z}px;height:${z}px;color:${Math.random() < .6 ? '#fff' : '#ffe08a'}`;
         s.innerHTML = '<u></u>' + STAR; layer.appendChild(s);
@@ -898,7 +970,7 @@ export function createChestFx(env) {
       await wait(260);
       A(go, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 440 });
       go.style.pointerEvents = 'auto';
-      go.onclick = () => { go.onclick = null; hap('light'); close(); };
+      go.onclick = () => { go.onclick = null; hap('light'); afterPrize(); };
       return;
     }
     // 2.35  the prize pops in on the dark page
@@ -944,7 +1016,7 @@ export function createChestFx(env) {
     go.style.pointerEvents = 'auto';
     let lastTick = 0;
     if (!rewardPage.dark) stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
-    go.onclick = () => { go.onclick = null; hap('light'); close(); };
+    go.onclick = () => { go.onclick = null; hap('light'); afterPrize(); };
   }
-  return { open, busy: () => busy };
+  return { open, busy: () => busy, setMute: (m) => { MUTE = !!m; } };
 }

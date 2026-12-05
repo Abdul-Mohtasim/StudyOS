@@ -98,15 +98,19 @@ const M = {
   IntelProfile: makeModel("IntelProfile", { personalize: true }),
   IntelFeedback: makeModel("IntelFeedback", {}),
   Notification: makeModel("Notification", {}),
+  Flashcard: makeModel("Flashcard", { ease: 2.5, interval: 0, reps: 0, lapses: 0 }),
+  Grade: makeModel("Grade", {}),
+  LearningEvent: makeModel("LearningEvent", {}, ["student", "idem"]),
+  AiUsage: makeModel("AiUsage", { requests: 0, tokens: 0, failures: 0 }, ["student", "day"]),
 };
 
 function inject(rel, exports) {
   const file = require.resolve(path.join(SRC, rel));
   require.cache[file] = { id: file, filename: file, loaded: true, exports, children: [], paths: [] };
 }
-for (const m of ["Student", "ChestClaim", "Task", "FocusSession", "Note", "StudentSettings", "Friendship", "Exam", "PlannerTask", "IntelProfile", "IntelFeedback", "Notification"]) inject("models/" + m, M[m]);
+for (const m of ["Student", "ChestClaim", "Task", "FocusSession", "Note", "StudentSettings", "Friendship", "Exam", "PlannerTask", "IntelProfile", "IntelFeedback", "Notification", "Flashcard", "Grade", "LearningEvent", "AiUsage"]) inject("models/" + m, M[m]);
 inject("middleware/auth", { forgetStudent: () => {} });
-const INTEL = new Set(["features", "score", "subjects", "priority", "planner", "exam", "focus", "insights", "feedback", "notify", "rewardsAdapt", "rewardsSignals"]);
+const INTEL = new Set(["retention", "gradesIntel", "gaps", "readiness", "paths", "durations", "predict", "recommend", "profile", "evaluation", "features", "score", "subjects", "priority", "planner", "exam", "focus", "insights", "feedback", "notify", "rewardsAdapt", "rewardsSignals"]);
 const req = (name) => require(path.join(SRC, "services", INTEL.has(name) ? "intel" : "", name));
 let TOTAL_FAIL = 0;
 

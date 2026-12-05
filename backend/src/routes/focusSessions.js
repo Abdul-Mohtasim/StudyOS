@@ -3,6 +3,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const gemsService = require("../services/gems");
 const FocusSession = require("../models/FocusSession");
+const Task = require("../models/Task");
 const requireAuth = require("../middleware/auth");
 const { parseOptionalSubject } = require("../utils/studyFields");
 
@@ -173,12 +174,21 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Optional: the task this session was for. It must belong to this student and be open, otherwise it is ignored (the session is still saved).
+    let taskRef = null;
+    const wantedTask = req.body.taskId;
+    if (typeof wantedTask === "string" && /^[a-f0-9]{24}$/i.test(wantedTask)) {
+      try { const own = await Task.exists({ _id: wantedTask, student: req.student._id, deletedAt: null }); if (own) taskRef = wantedTask; } catch { /* optional */ }
+    }
+
     const session = await FocusSession.create({
       student: req.student._id,
       durationMinutes,
       completedAt: completedDate,
       subject: parsedSubject.value,
+      ...(taskRef ? { task: taskRef } : {}),
     });
+    try { await require("../services/events").safe(req.student._id, { type: "FOCUS_COMPLETED", entityKind: "session", entityId: String(session._id), idem: String(session._id), subject: parsedSubject.value || "", at: completedDate, meta: { minutes: durationMinutes, ...(taskRef ? { taskId: taskRef } : {}) } }); } catch { /* best effort */ }
 
     // 1 gem per 5 focused minutes (max 10 per session); the daily cap lives in the gems service.
     let gems = null;

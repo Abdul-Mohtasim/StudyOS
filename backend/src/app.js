@@ -147,6 +147,13 @@ app.use("/api", async (req, res, next) => {
 // Register API routes once.
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", accountEmailRoutes);
+// Any successful change to data the intelligence reads (cards, scores, notes, exams, planner, settings, tasks) drops that student's cached analysis.
+app.use(["/api/tasks", "/api/notes", "/api/flashcards", "/api/grades", "/api/exams", "/api/planner", "/api/settings", "/api/focus-sessions"], (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
+    res.on("finish", () => { try { if (res.statusCode < 400 && req.student) require("./services/intelligence").invalidate(req.student._id); } catch (_) { /* cache only */ } });
+  }
+  next();
+});
 app.use("/api/tasks", taskRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/focus-sessions", focusSessionsRouter);

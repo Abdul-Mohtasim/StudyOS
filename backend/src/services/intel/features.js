@@ -39,7 +39,7 @@ function cleanSessions(rows, now) {
     const key = `${Math.floor(t / 60000)}|${Math.round(m)}|${subject.toLowerCase()}`;
     if (seen.has(key)) { dropped += 1; continue; }
     seen.add(key);
-    out.push({ t, m: Math.round(m), subject });
+    out.push({ t, m: Math.round(m), subject, task: r && r.task ? String(r.task) : "" });
   }
   return { rows: out, dropped };
 }

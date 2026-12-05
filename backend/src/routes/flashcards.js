@@ -126,8 +126,13 @@ router.post("/:id/review", async (req, res, next) => {
     const card = await Flashcard.findOne({ _id: req.params.id, student: req.student._id });
     if (!card) return res.status(404).json({ message: "Flashcard not found." });
 
+    const before = { interval: card.interval || 0, due: card.dueAt ? new Date(card.dueAt).getTime() : null };
     Object.assign(card, nextSchedule(card, grade, reviewedAt), { lastReviewedAt: reviewedAt });
     await card.save();
+    try {                                                                         // one event per review (best effort); no card text is stored
+      const overdue = before.due === null ? 0 : Math.round(((reviewedAt.getTime() - before.due) / 864e5) * 10) / 10;
+      await require("../services/events").safe(req.student._id, { type: "FLASHCARD_REVIEWED", entityKind: "card", entityId: String(card._id), subject: card.subject, idem: `${card._id}:${reviewedAt.getTime()}`, at: reviewedAt, meta: { grade, interval: before.interval, overdue } });
+    } catch { /* never blocks saving */ }
     return res.status(200).json({ message: "Review saved.", flashcard: card });
   } catch (error) {
     next(error);

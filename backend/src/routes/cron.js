@@ -38,7 +38,7 @@ async function nudges(req, res) {
   if (!secret) return res.status(503).json({ error: "CRON_SECRET is not configured on the server." });
   const header = req.headers.authorization || "";
   const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!provided || !safeEqual(provided, secret)) return res.status(401).json({ error: "Unauthorized." });
+  if (!provided || !safeEqual(provided, secret)) { require("../services/monitor").log("security.cron_unauthorized", { route: "nudges" }); return res.status(401).json({ error: "Unauthorized." }); }
   try {
     return res.status(200).json({ ok: true, ...(await require("../services/intelligence").runNudges()) });
   } catch (error) {

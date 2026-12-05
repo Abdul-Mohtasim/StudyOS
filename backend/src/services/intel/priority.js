@@ -37,7 +37,7 @@ function rankTasks(f, { exams = [], gaps = [] } = {}) {
     if (exam > 0) why.push(`${t.subject} exam in ${ex} day${ex === 1 ? "" : "s"}`);
     if (bal) why.push(`${t.subject} has had little attention this week`);
     if (quick) why.push("a quick one");
-    return { id: t.id, title: t.title, subject: t.subject, due: t.due, dueIn, minutes: t.duration, priority: t.priority, score, why: why.length ? why : ["no deadline set"], madeAt: t.madeAt || 0 };
+    return { id: t.id, title: t.title, subject: t.subject, due: t.due, dueIn, minutes: t.duration, estMinutes: t.est || t.duration, adjusted: !!t.adjusted, adjustNote: t.adjustNote || "", priority: t.priority, score, why: why.length ? why : ["no deadline set"], madeAt: t.madeAt || 0 };
   });
   return out.sort((a, b) => b.score - a.score || (a.due || "9999").localeCompare(b.due || "9999") || a.madeAt - b.madeAt);
 }

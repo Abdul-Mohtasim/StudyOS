@@ -1061,6 +1061,16 @@ async function nativeGoogleSignIn() {
   }
 }
 
+// A chest was just earned (finishing a task, a focus session or the daily goal). The design layer listens and shows it (see design/engine.js).
+function announceChests(list) {
+  try {
+    const chests = (Array.isArray(list) ? list : []).filter((c) => c && c.id);
+    if (chests.length) window.dispatchEvent(new CustomEvent("studyos:chest", { detail: chests }));
+  } catch {
+    /* never blocks the app */
+  }
+}
+
 export default function App() {
   // ---------- Authentication ----------
   const [student, setStudent] = useState(null);
@@ -1908,6 +1918,7 @@ useEffect(() => {
           setFocusSessionsError("");
 
           setNotice("Focus session saved to your StudyOS account!");
+          if (Array.isArray(data.chests)) announceChests(data.chests);
         } catch (error) {
           console.error("Saving StudyOS focus session:", error);
 
@@ -2680,6 +2691,36 @@ useEffect(() => {
     if (status === 0) return { ok: false, message: "No internet connection. Check it and try again." };
     if (status === 404) return { ok: false, message: "Chests are not on your server yet. Deploy the latest backend." };
     return { ok: false, message: `The server could not open the chest (code ${status}). Please try again.` };
+  }
+
+  // Reward chests (see backend/src/services/chests.js). The server decides what is in a chest and whether it may be opened.
+  async function chestApi(path, method = "GET", body) {
+    return nativeApi(`/api/chests${path}`, method, body);
+  }
+
+  // StudyOS Intelligence (see backend/src/services/intelligence.js). Every call is for the signed-in student only.
+  async function intelApi(path, method = "GET", body) {
+    return nativeApi(`/api/intelligence${path}`, method, body);
+  }
+
+  // Opens a chest that is waiting ({ id }) or the chest of a NEW badge ({ source: "badge", key }).
+  // Repeating the request is safe: the server pays once and shows the same prize again if an answer was lost.
+  async function rewardChestOpen(spec) {
+    const token = localStorage.getItem("studyos_auth_token") || authToken;
+    if (!token) return { ok: false, message: "Create your profile to open chests." };
+    let result = await nativeApi("/api/chests/open", "POST", spec, token);
+    if (!result.ok && [0, 502, 503, 504].includes(result.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      result = await nativeApi("/api/chests/open", "POST", spec, token);
+    }
+    const { ok, data, status } = result;
+    if (Number.isFinite(data.gems)) setGemsServer(data.gems);
+    if (data.freezes !== undefined) setShopServer((prev) => shopFrom(data, prev));
+    if (ok && data.reward) return { ok: true, reward: data.reward, bonus: data.bonus || null, chest: data.chest };
+    if (data.message) return { ok: false, message: data.message, code: data.code || "" };
+    if (status === 0) return { ok: false, message: "No internet connection. Your chest is safe, try again when you are online." };
+    if (status === 404) return { ok: false, message: "Chests are not on your server yet. Deploy the latest backend." };
+    return { ok: false, message: `The server could not open the chest (code ${status}). Your chest is safe, please try again.` };
   }
 
   // "Nudge": tells friends whose streak is at risk to study today (once a day per friend).
@@ -4049,7 +4090,7 @@ const visibleTasks = sortTasks(
         return updated;
       });
 
-      if (!task.completed) { haptic.success(); widgetTaskDone(); appIconEvents.taskDone(id); }
+      if (!task.completed) { haptic.success(); widgetTaskDone(); appIconEvents.taskDone(id); if (data.chest) announceChests([data.chest]); }
       setNotice("");
     } catch (error) {
       console.error("Updating StudyOS task:", error);
@@ -5481,6 +5522,9 @@ async function undoDeleteTask() {
     feedPrefs,
     feedPrefsSave,
     chestOpen,
+    chestApi,
+    rewardChestOpen,
+    intelApi,
     leagueLoad,
     achievementsLoad,
     sendCongrats,
@@ -5524,6 +5568,33 @@ async function undoDeleteTask() {
       } catch { setNotice("Saved on this phone. It will sync when you are online."); return true; }
     },
     deleteTask: (id) => deleteTask(id),
+    // Moves ONE task to another due date. Only called when the student taps "Move" on a suggestion (the server never moves tasks by itself).
+    moveTaskDue: async (id, dueDate) => {
+      if (!authToken || !id || !/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate || ""))) return false;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/tasks/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
+          body: JSON.stringify({ dueDate }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.task) throw new Error(data.message || "Could not move the task.");
+        const saved = normalizeTask(data.task);
+        setTasks((current) => current.map((x) => (x.id === saved.id ? saved : x)));
+        haptic.success();
+        return true;
+      } catch (error) {
+        setNotice(error.message || "Could not move the task.");
+        return false;
+      }
+    },
+    // A task the SERVER just changed or created for a confirmed suggestion (see /api/intelligence/actions/execute): put it into the list on screen.
+    applyServerTask: (raw) => {
+      try {
+        const saved = normalizeTask(raw);
+        setTasks((current) => (current.some((x) => x.id === saved.id) ? current.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...current]));
+      } catch { /* the next refresh shows it */ }
+    },
     // Edit a task that already exists (title, subject, priority, due date).
     updateTask: async ({ id, title, subject, priority, dueDate, duration, notes, dueTime, reminder, repeat }) => {
       if (!authToken) { setNotice("Create your profile first to save tasks."); return false; }
@@ -5838,13 +5909,13 @@ async function undoDeleteTask() {
     share: async (text) => {
       try { await Share.share({ title: "StudyOS", text, dialogTitle: "Share" }); } catch { /* cancelled */ }
     },
-    saveSession: async ({ minutes, subject }) => {
+    saveSession: async ({ minutes, subject, taskId }) => {
       if (!authToken) { setNotice("Create your profile first to save sessions."); return; }
       try {
         const response = await fetch(`${API_BASE_URL}/api/focus-sessions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` },
-          body: JSON.stringify({ durationMinutes: minutes, completedAt: new Date().toISOString(), ...(subject ? { subject } : {}) }),
+          body: JSON.stringify({ durationMinutes: minutes, completedAt: new Date().toISOString(), ...(subject ? { subject } : {}), ...(/^[a-f0-9]{24}$/i.test(String(taskId || "")) ? { taskId: String(taskId) } : {}) }),
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.session) throw new Error(data.message || "Could not save the session.");

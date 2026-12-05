@@ -6,13 +6,13 @@
    silence is never read as laziness or lack of motivation, and the wording is always gentle. */
 const { dayOf, minuteOfDay, dayDiff, dowOf, hourOf } = require("./features");
 
-const DEFAULTS = { enabled: false, deadline: true, exam: true, study: false, weekly: true, quietStart: 22 * 60, quietEnd: 7 * 60 };
+const DEFAULTS = { enabled: false, deadline: true, exam: true, study: false, weekly: true, cards: false, comeback: false, quietStart: 22 * 60, quietEnd: 7 * 60 };
 const DAILY_MAX = 2, GAP_MS = 3 * 3600 * 1000;
-const ORDER = { deadline: 0, exam: 1, study: 2, weekly: 3 };
+const ORDER = { deadline: 0, exam: 1, cards: 2, study: 3, comeback: 4, weekly: 5 };
 
 function inQuiet(minute, start, end) { return start === end ? false : start < end ? minute >= start && minute < end : minute >= start || minute < end; }
 
-function candidates(f, exams, plan, now, tz) {
+function candidates(f, exams, plan, now, tz, extra = {}) {
   const out = [];
   for (const t of f.openTasks) if (t.due) { const d = dayDiff(f.today, t.due); if (d === 0 || d === 1) out.push({ cat: "deadline", key: `deadline:${t.id}:${t.due}`, title: d === 0 ? "A task is due today" : "A task is due tomorrow", body: `"${t.title}" is due ${d === 0 ? "today" : "tomorrow"}. A short session could help.` }); }
   for (const e of exams) if ([7, 3, 1].includes(e.daysLeft)) out.push({ cat: "exam", key: `exam:${e.subject.toLowerCase()}:${e.date}:${e.daysLeft}`, title: `${e.subject} exam in ${e.daysLeft} day${e.daysLeft === 1 ? "" : "s"}`, body: `A revision target of about ${e.dailyTarget} minutes today fits your plan.` });
@@ -23,6 +23,8 @@ function candidates(f, exams, plan, now, tz) {
     if (plan.blocks && plan.blocks.length && hour === startH - 1 && todayMin === 0) out.push({ cat: "study", key: `study:${f.today}`, title: "Your usual study time is coming up", body: "Whenever you are ready, your plan for today is waiting." });
   }
   if (dowOf(now, tz) === 0 && hour >= 18 && hour < 21 && (f.last7.minutes > 0 || f.last7.tasksDone > 0)) out.push({ cat: "weekly", key: `weekly:${f.today}`, title: "Your week in StudyOS", body: `${f.last7.minutes} min of focus and ${f.last7.tasksDone} task${f.last7.tasksDone === 1 ? "" : "s"} finished in the last 7 days.` });
+  if (extra.cardsDue >= 10 && hour >= 9 && hour < 20) out.push({ cat: "cards", key: `cards:${f.today}`, title: "Flashcards are ready to review", body: `${extra.cardsDue} cards are due. About ${Math.ceil(extra.cardsDue / 4)} minutes clears them.` });
+  if (f.hadHistory && f.idleDays !== null && f.idleDays >= 5 && hour >= 10 && hour < 19) out.push({ cat: "comeback", key: `comeback:${f.idleDays >= 14 ? "w" + Math.floor(f.idleDays / 7) : "d"}:${f.today.slice(0, 7)}`, title: "Ready when you are", body: "A short, calm session is a good way back in. No pressure." });
   return out;
 }
 

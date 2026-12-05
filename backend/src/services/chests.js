@@ -171,6 +171,7 @@ async function finish(studentId, claim) {
   if (!done) done = await Student.findById(studentId).select(CHEST_FIELDS).lean();
   forgetStudent(studentId);
   await ChestClaim.updateOne({ _id: claim._id }, { $set: { status: "opened", openedAt: new Date(), reward: built.reward, bonus: built.bonus } });
+  try { await require("./events").safe(studentId, { type: "CHEST_OPENED", entityKind: "chest", entityId: id, idem: id, meta: { tier: String(claim.chest || "").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 20) } }); } catch (_) { /* best effort */ }
   return { ok: true, chest: claim.chest, source: claim.source, reward: built.reward, bonus: built.bonus, state: shop.view(done || {}) };
 }
 

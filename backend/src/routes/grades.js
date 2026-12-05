@@ -57,6 +57,7 @@ router.post("/", async (req, res, next) => {
     }
 
     const grade = await Grade.create({ ...parsed.value, student: req.student._id });
+    try { await require("../services/events").safe(req.student._id, { type: "GRADE_RECORDED", entityKind: "grade", entityId: String(grade._id), idem: String(grade._id), subject: grade.subject, meta: { pct: Math.max(0, Math.min(100, Math.round((grade.score / grade.maxScore) * 100))) } }); } catch { /* best effort */ }
     return res.status(201).json({ message: "Grade saved.", grade });
   } catch (error) {
     next(error);

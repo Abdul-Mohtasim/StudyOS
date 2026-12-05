@@ -9,6 +9,7 @@
     "check": "node --check src/app.js && node --check src/server.js",
     "sync-indexes": "node scripts/syncIndexes.js",
     "test:chests": "node scripts/test-chests.js",
+    "test:student-intel": "node scripts/test-student-intel.js",
     "test:intelligence": "node scripts/test-intelligence.js"
   },
   "keywords": [],

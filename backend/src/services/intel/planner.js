@@ -18,10 +18,11 @@ function preferredWindow(f) {
   return { start: at * 60, basis: "learned", label: `${hhmm(at * 60)} to ${hhmm((at + 3) * 60)}, where ${Math.round((best / total) * 100)}% of your study starts` };
 }
 
-function buildPlan({ f, sessions, ranked, exams, capacity, now, tz, goalMin, day }) {
+function buildPlan({ f, sessions, ranked, exams, capacity, now, tz, goalMin, day, strategy = "deadline", quietStart = null, cardsDue = 0 }) {
   const win = preferredWindow(f);
   const typ = focusSuggestion(sessions, now, "");
-  const chunk = clamp(typ.minutes ? Math.round(typ.minutes * 1.5) : 40, 20, 60);   // longest block of one task
+  const chunk = clamp(Math.round((typ.minutes ? typ.minutes * 1.5 : 40) * (strategy === "balanced" ? 0.75 : 1)), 15, 60);   // longest block of one task
+  const endLimit = quietStart !== null && quietStart > win.start + 60 ? Math.min(END_LIMIT, quietStart - 15) : END_LIMIT;
   const budget = Math.min(capacity.minutes, 360);
   let cursor = win.start;
   const isToday = day === f.today;
@@ -32,19 +33,25 @@ function buildPlan({ f, sessions, ranked, exams, capacity, now, tz, goalMin, day
   const work = [];
   for (const t of ranked.slice(0, 12)) if (t.dueIn === null || t.dueIn <= 14) work.push({ title: t.title, subject: t.subject, taskId: t.id, minutes: t.minutes, why: t.why });
   for (const e of exams.filter((x) => x.daysLeft <= 14 && x.studiedLast7 < x.dailyTarget * 2 && !ranked.some((t) => t.subject.toLowerCase() === x.subject.toLowerCase() && t.dueIn !== null && t.dueIn <= 1))) work.push({ title: `Revise ${e.subject}`, subject: e.subject, taskId: null, minutes: e.dailyTarget, why: [`${e.subject} exam in ${e.daysLeft} day${e.daysLeft === 1 ? "" : "s"}`] });
+  if (strategy === "balanced") {                      // alternative: take turns between subjects so no subject is left for the end
+    const g = new Map(); for (const w of work) { const k = (w.subject || "").toLowerCase(); (g.get(k) || (g.set(k, []), g.get(k))).push(w); }
+    const q = [...g.values()], mix = []; while (q.some((x) => x.length)) for (const x of q) if (x.length) mix.push(x.shift());
+    work.length = 0; work.push(...mix);
+  }
+  if (cardsDue >= 10) work.unshift({ title: "Review due flashcards", subject: "", taskId: null, minutes: Math.min(15, Math.ceil(cardsDue / 4)), why: [`${cardsDue} flashcards are due`], kind: "cards" });
   for (const w of work) {
     let rem = w.minutes;
     while (rem > 0) {
       const len = Math.min(rem, chunk);
       const brk = blocks.length ? (n % 3 === 0 ? 15 : (blocks[blocks.length - 1].minutes < 45 ? 5 : 10)) : 0;
       const start = cursor + brk;
-      if (planned + len > budget || start + len > END_LIMIT) { left.push(w.title); rem = 0; break; }
-      blocks.push({ start: hhmm(start), end: hhmm(start + len), minutes: len, title: w.title, subject: w.subject, taskId: w.taskId, reason: w.why.join("; ") + (rem > chunk ? " (split so no block is longer than usual)" : "") });
+      if (planned + len > budget || start + len > endLimit) { left.push(w.title); rem = 0; break; }
+      blocks.push({ start: hhmm(start), end: hhmm(start + len), minutes: len, title: w.title, subject: w.subject, taskId: w.taskId, kind: w.kind || (w.taskId ? "task" : "revision"), reason: w.why.join("; ") + (rem > chunk ? " (split so no block is longer than usual)" : "") });
       cursor = start + len; planned += len; rem -= len; n += 1;
     }
   }
   const warnings = [];
   if (left.length) warnings.push(`Not everything fits: ${[...new Set(left)].slice(0, 3).join(", ")} ${left.length > 1 ? "were" : "was"} left out so the day stays realistic.`);
-  return { day, basis: win.basis, window: win.label, capacityMinutes: capacity.minutes, plannedMinutes: planned, blocks, warnings, examDays: Object.fromEntries(examDays) };
+  return { day, strategy, basis: win.basis, window: win.label, capacityMinutes: capacity.minutes, plannedMinutes: planned, blocks, warnings, examDays: Object.fromEntries(examDays) };
 }
 module.exports = { buildPlan, preferredWindow, hhmm };
