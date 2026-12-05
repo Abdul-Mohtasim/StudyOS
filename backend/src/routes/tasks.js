@@ -320,6 +320,13 @@ router.patch("/:id", async (req, res, next) => {
       try { await require("../services/feedAlerts").friendActivity(req.student._id, req.student); } catch { /* never blocks saving */ }
     }
 
+    try { require("../services/intelligence").invalidate(req.student._id); } catch { /* the insight cache is only an optimisation */ }
+    // Finishing a task pays ONE Common chest (once per task id; see services/chests.js). It is only earned here and opened by the student later.
+    let chest = null;
+    if (updates.completed === true) {
+      try { chest = await require("../services/chests").grantTaskChest(req.student._id, task); } catch (chestError) { req.log?.error?.(chestError); }
+    }
+
     // A repeating task that was just finished creates the next one, once. repeatSpawned is claimed atomically,
     // so two taps (or two phones) can never create two copies.
     let next = null;
@@ -350,6 +357,7 @@ router.patch("/:id", async (req, res, next) => {
       message: "Task updated successfully.",
       task,
       ...(next ? { next } : {}),
+      ...(chest ? { chest } : {}),
     });
   } catch (error) {
     next(error);

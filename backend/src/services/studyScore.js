@@ -1,7 +1,7 @@
 "use strict";
 
 // Study Score: one number from 0 to 100 that sums up the last 30 days, worked out only from stored data.
-//   Focus time        up to 40 points   (20 hours or more = full marks)
+//   Focus time        up to 40 points   (20 hours or more = full marks; a single day counts at most 4 hours)
 //   Finished tasks    up to 30 points   (20 tasks or more = full marks)
 //   Study days        up to 20 points   (days with a focus session or a finished task; 30 days = full marks)
 //   On-time tasks     up to 10 points   (share of finished tasks with a due date that were done by that date;
@@ -11,6 +11,7 @@ const Task = require("../models/Task");
 const FocusSession = require("../models/FocusSession");
 
 const WINDOW_DAYS = 30;
+const DAILY_CAP_MIN = 240;
 const LEVELS = [
   [80, "Excellent"],
   [60, "Strong"],
@@ -53,11 +54,15 @@ async function computeStudyScore(studentId, tz = 0, now = Date.now()) {
       .select("durationMinutes completedAt").limit(5000).lean(),
   ]);
   const days = new Set();
-  let focusMinutes = 0;
+  // A day counts at most 4 hours of focus (DAILY_CAP_MIN), so one unusually huge day cannot dominate the score.
+  const perDay = new Map();
   for (const f of sessions) {
-    focusMinutes += Number(f.durationMinutes) || 0;
-    days.add(dayKey(f.completedAt, zone));
+    const k = dayKey(f.completedAt, zone);
+    perDay.set(k, (perDay.get(k) || 0) + (Number(f.durationMinutes) || 0));
+    days.add(k);
   }
+  let focusMinutes = 0;
+  for (const m of perDay.values()) focusMinutes += Math.min(m, DAILY_CAP_MIN);
   let dated = 0, onTime = 0;
   for (const t of tasks) {
     const k = dayKey(t.completedAt, zone);
@@ -82,4 +87,4 @@ async function computeStudyScore(studentId, tz = 0, now = Date.now()) {
   };
 }
 
-module.exports = { computeStudyScore, scoreFrom, levelFor, WINDOW_DAYS };
+module.exports = { computeStudyScore, scoreFrom, levelFor, WINDOW_DAYS, DAILY_CAP_MIN };

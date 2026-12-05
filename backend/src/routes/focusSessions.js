@@ -191,7 +191,16 @@ router.post("/", async (req, res) => {
     // tell friends about big moments (a streak goal, an hour of study today)
     try { await require("../services/feedAlerts").friendActivity(req.student._id, req.student); } catch { /* never blocks saving */ }
 
-    return res.status(201).json({ session, gems: gems ? gems.balance : null, gemsAdded: gems ? gems.added : 0 });
+    try { require("../services/intelligence").invalidate(req.student._id); } catch { /* the insight cache is only an optimisation */ }
+    // A focus session (15+ minutes) and the daily goal each pay a Common chest (see services/chests.js).
+    let chests = [];
+    try {
+      chests = await require("../services/chests").grantFocusChests(req.student._id, session);
+    } catch (chestError) {
+      console.error("Could not grant a chest:", chestError);
+    }
+
+    return res.status(201).json({ session, gems: gems ? gems.balance : null, gemsAdded: gems ? gems.added : 0, ...(chests.length ? { chests } : {}) });
   } catch (error) {
     console.error("Could not save focus session:", error);
 

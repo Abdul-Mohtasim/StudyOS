@@ -4,6 +4,7 @@ const Student = require("../models/Student");
 const Friendship = require("../models/Friendship");
 const FocusSession = require("../models/FocusSession");
 const { forgetStudent } = require("../middleware/auth");
+const { mergeXpBoost } = require("./chestRewards");
 
 // Everything the Gem Shop sells. Prices and limits live here only, never in the app.
 //
@@ -354,25 +355,10 @@ async function openChest(studentId, kind) {
   if (prize === "xp") {
     reward.mult = Math.random() < def.x3 ? 3 : 2;
     reward.minutes = pickOf(XP_MINUTES);
-    const until = new Date(now + reward.minutes * 60000);
-    // keep one running boost at a time: a better one replaces it, an equal or weaker one only runs longer
-    const live = (Array.isArray(doc.xpBoosts) ? doc.xpBoosts : []).filter((b) => b && b.until && new Date(b.until).getTime() > now);
-    const keep = (Array.isArray(doc.xpBoosts) ? doc.xpBoosts : []).filter((b) => b && b.until && new Date(b.until).getTime() > now - 8 * 86400000);
-    if (live.length) {
-      const cur = live.sort((a, b) => (b.mult || 1) - (a.mult || 1))[0];
-      const curUntil = new Date(cur.until).getTime();
-      if (reward.mult > (cur.mult || 1)) {
-        const next = keep.map((b) => (b === cur || String(b.until) === String(cur.until) ? { from: b.from, until: new Date(now), mult: b.mult } : b));
-        next.push({ from: new Date(now), until: new Date(Math.max(curUntil, until.getTime())), mult: reward.mult });
-        update.$set = { xpBoosts: next.slice(-12) };
-      } else {
-        const next = keep.map((b) => (String(b.until) === String(cur.until) ? { from: b.from, until: new Date(Math.max(curUntil, until.getTime())), mult: b.mult } : b));
-        reward.mult = cur.mult || 2;
-        update.$set = { xpBoosts: next.slice(-12) };
-      }
-    } else {
-      update.$set = { xpBoosts: keep.concat([{ from: new Date(now), until, mult: reward.mult }]).slice(-12) };
-    }
+    // keep one running boost at a time: a better one replaces it, an equal or weaker one only runs longer (one shared rule, see services/chestRewards.js)
+    const merged = mergeXpBoost(doc.xpBoosts, reward.mult, reward.minutes, now);
+    reward.mult = merged.mult;
+    update.$set = { xpBoosts: merged.boosts };
   } else if (prize === "freeze") {
     reward.freeze = 1;
     update.$inc = { shopFreezes: 1 };
@@ -389,4 +375,4 @@ async function openChest(studentId, kind) {
   return { ok: true, reward, state: view(done) };
 }
 
-module.exports = { ITEMS, GIFT_AMOUNT, isItem, prices, packs, live, state, buy, protect, gift, openChest };
+module.exports = { ITEMS, GIFT_AMOUNT, FIELDS, isItem, prices, packs, live, state, view, buy, protect, gift, openChest };

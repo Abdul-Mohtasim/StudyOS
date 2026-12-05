@@ -32,6 +32,23 @@ async function handle(req, res) {
   }
 }
 
+// GET or POST /api/cron/nudges  (same secret) : the smart study reminders. Only for students who turned them on; see services/intelligence.js runNudges.
+async function nudges(req, res) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return res.status(503).json({ error: "CRON_SECRET is not configured on the server." });
+  const header = req.headers.authorization || "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!provided || !safeEqual(provided, secret)) return res.status(401).json({ error: "Unauthorized." });
+  try {
+    return res.status(200).json({ ok: true, ...(await require("../services/intelligence").runNudges()) });
+  } catch (error) {
+    if (req.log) req.log.error({ errorName: error.name, message: error.message }, "Reminder run failed.");
+    return res.status(500).json({ error: "Reminder run failed." });
+  }
+}
+router.get("/nudges", nudges);
+router.post("/nudges", nudges);
+
 router.get("/emails", handle);
 router.post("/emails", handle);
 

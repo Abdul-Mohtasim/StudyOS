@@ -25,6 +25,9 @@ const Note = require("../src/models/Note");
 const PlannerTask = require("../src/models/PlannerTask");
 const FocusSession = require("../src/models/FocusSession");
 const Student = require("../src/models/Student");
+const ChestClaim = require("../src/models/ChestClaim");
+const IntelProfile = require("../src/models/IntelProfile");
+const IntelFeedback = require("../src/models/IntelFeedback");
 
 async function main() {
   await connectDatabase();
@@ -51,6 +54,15 @@ async function main() {
     await model.createIndexes();
   }
   console.log("Speed indexes are ready.");
+  // Reward chests: the unique claim index makes every chest exactly-once (the API also creates it on first use).
+  await ChestClaim.createCollection().catch(() => {});
+  await ChestClaim.createIndexes();
+  console.log("Reward chest indexes are ready.");
+  for (const model of [IntelProfile, IntelFeedback]) {
+    await model.createCollection().catch(() => {});
+    await model.createIndexes();
+  }
+  console.log("Intelligence indexes are ready.");
 }
 
 main()

@@ -14,6 +14,7 @@ const StudentSettings = require("../models/StudentSettings");
 const Note = require("../models/Note");
 const requireAuth = require("../middleware/auth");
 const { award } = require("../services/gems");
+const { studyNumbers, streakOf } = require("../services/studyStats");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -199,37 +200,6 @@ router.get("/", async (req, res) => {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
 const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-
-async function studyNumbers(id) {
-  const [sessions, tasks] = await Promise.all([
-    FocusSession.find({ student: id }).select("durationMinutes completedAt").sort({ completedAt: -1 }).limit(3000).lean(),
-    Task.find({ student: id, completed: true, deletedAt: null }).select("completedAt").sort({ completedAt: -1 }).limit(3000).lean(),
-  ]);
-  const days = new Set();
-  const minutesByDay = new Map();
-  let totalMinutes = 0;
-  for (const s of sessions) {
-    if (!s.completedAt) continue;
-    const key = dayKey(s.completedAt);
-    days.add(key);
-    minutesByDay.set(key, (minutesByDay.get(key) || 0) + (s.durationMinutes || 0));
-    totalMinutes += s.durationMinutes || 0;
-  }
-  for (const t of tasks) if (t.completedAt) days.add(dayKey(t.completedAt));
-  return { days, minutesByDay, totalMinutes, sessions: sessions.length, tasksDone: tasks.length };
-}
-
-function streakOf(days, protectedDays) {
-  const all = new Set([...days, ...(protectedDays || [])]);
-  const today = dayKey(Date.now());
-  let cursor = all.has(today) ? Date.parse(today) : Date.parse(today) - DAY_MS;
-  let streak = 0;
-  while (all.has(dayKey(cursor))) {
-    streak += 1;
-    cursor -= DAY_MS;
-  }
-  return streak;
-}
 
 function weekOf(minutesByDay) {
   const out = [];

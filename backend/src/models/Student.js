@@ -76,6 +76,10 @@ const studentSchema = new mongoose.Schema(
     leagueChests: { type: Number, default: 0, min: 0, max: 50 },
     // XP boosts won in chests: while one is running, focus minutes and finished tasks give mult x XP in the league.
     xpBoosts: [{ _id: false, from: Date, until: Date, mult: Number }],
+    // Reward chests (see services/chests.js): collectibles won in chests (ZUNO items, quote cards ...), and the ids of the chest
+    // claims already paid out (a paid claim can never be paid again, even if a request is repeated).
+    chestItems: { type: [String], default: [] },
+    chestApplied: { type: [String], default: [] },
     // Weekly League: which trophy (0 Bronze ... 9 Diamond) and when the current 7 day round began.
     league: {
       tier: { type: Number, default: 0, min: 0, max: 9 },
