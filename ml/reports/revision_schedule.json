@@ -1,0 +1,320 @@
+{
+ "task": "revision_schedule",
+ "n_rows": {
+  "train": 203877,
+  "val": 27136,
+  "test": 24838,
+  "test_scored": 24838
+ },
+ "features": [
+  "log_interval",
+  "ease",
+  "reps",
+  "lapses",
+  "prev_success",
+  "prev_grade",
+  "prev2_success",
+  "h_n_student",
+  "h_rate_student",
+  "h_rate_student14",
+  "h_rate_subject",
+  "h_card_n",
+  "prev2_success__missing",
+  "h_rate_student14__missing",
+  "h_rate_subject__missing"
+ ],
+ "recall_probability_test": {
+  "hlr_model": {
+   "auc": 0.74146,
+   "brier": 0.1596,
+   "logloss": 0.48939,
+   "ece": 0.01025
+  },
+  "app_formula_baseline": {
+   "auc": 0.67436,
+   "brier": 0.17988,
+   "logloss": 0.55017,
+   "ece": 0.08369
+  }
+ },
+ "scheduling_test_all": {
+  "sm2_app": {
+   "mean_true_recall": 0.87527,
+   "share_recall_below_0.8": 0.22433,
+   "share_recall_above_0.97": 0.32217,
+   "mean_abs_gap_to_0.9": 0.09688,
+   "median_interval_days": 1.0,
+   "geometric_mean_interval_days": 0.70896,
+   "reviews_per_100_card_days": 591.95563,
+   "median_abs_log_interval_error_vs_oracle": 1.00409
+  },
+  "leitner_boxes": {
+   "mean_true_recall": 0.70734,
+   "share_recall_below_0.8": 0.6298,
+   "share_recall_above_0.97": 0.05218,
+   "mean_abs_gap_to_0.9": 0.21151,
+   "median_interval_days": 3.0,
+   "geometric_mean_interval_days": 4.42942,
+   "reviews_per_100_card_days": 41.10472,
+   "median_abs_log_interval_error_vs_oracle": 1.25441
+  },
+  "hlr_model": {
+   "mean_true_recall": 0.88314,
+   "share_recall_below_0.8": 0.13403,
+   "share_recall_above_0.97": 0.07009,
+   "mean_abs_gap_to_0.9": 0.05825,
+   "median_interval_days": 1.21778,
+   "geometric_mean_interval_days": 1.60443,
+   "reviews_per_100_card_days": 129.10515,
+   "median_abs_log_interval_error_vs_oracle": 0.49404
+  },
+  "oracle_true_stability": {
+   "mean_true_recall": 0.88498,
+   "share_recall_below_0.8": 0.06112,
+   "share_recall_above_0.97": 0.0,
+   "mean_abs_gap_to_0.9": 0.01502,
+   "median_interval_days": 1.45533,
+   "geometric_mean_interval_days": 1.89479,
+   "reviews_per_100_card_days": 132.70229,
+   "median_abs_log_interval_error_vs_oracle": 0.0
+  }
+ },
+ "scheduling_test_only_reviews_with_sm2_interval_ge_1_day": {
+  "sm2_app": {
+   "mean_true_recall": 0.82819,
+   "share_recall_below_0.8": 0.31179,
+   "share_recall_above_0.97": 0.05792,
+   "mean_abs_gap_to_0.9": 0.0972,
+   "median_interval_days": 6.0,
+   "geometric_mean_interval_days": 4.30347,
+   "reviews_per_100_card_days": 43.03027,
+   "median_abs_log_interval_error_vs_oracle": 0.65614
+  },
+  "leitner_boxes": {
+   "mean_true_recall": 0.71763,
+   "share_recall_below_0.8": 0.6289,
+   "share_recall_above_0.97": 0.03889,
+   "mean_abs_gap_to_0.9": 0.1994,
+   "median_interval_days": 7.0,
+   "geometric_mean_interval_days": 7.91271,
+   "reviews_per_100_card_days": 18.14443,
+   "median_abs_log_interval_error_vs_oracle": 1.21301
+  },
+  "hlr_model": {
+   "mean_true_recall": 0.89309,
+   "share_recall_below_0.8": 0.08539,
+   "share_recall_above_0.97": 0.05943,
+   "mean_abs_gap_to_0.9": 0.04851,
+   "median_interval_days": 2.25543,
+   "geometric_mean_interval_days": 2.75486,
+   "reviews_per_100_card_days": 69.76353,
+   "median_abs_log_interval_error_vs_oracle": 0.44647
+  }
+ },
+ "bootstrap_gap_reduction_vs_sm2": {
+  "mean": 0.03868,
+  "lo95": 0.03718,
+  "hi95": 0.04008
+ },
+ "bootstrap_gap_reduction_vs_leitner": {
+  "mean": 0.15305,
+  "lo95": 0.14862,
+  "hi95": 0.15747
+ },
+ "by_pattern": {
+  "procrastinating": {
+   "n": 2921,
+   "gap_sm2": 0.09384,
+   "gap_model": 0.05852,
+   "relative_improvement": 0.37637
+  },
+  "exam_focused": {
+   "n": 3212,
+   "gap_sm2": 0.09207,
+   "gap_model": 0.05553,
+   "relative_improvement": 0.39685
+  },
+  "balanced": {
+   "n": 2842,
+   "gap_sm2": 0.0984,
+   "gap_model": 0.06046,
+   "relative_improvement": 0.38554
+  },
+  "improving": {
+   "n": 2028,
+   "gap_sm2": 0.09787,
+   "gap_model": 0.05811,
+   "relative_improvement": 0.40624
+  },
+  "inconsistent": {
+   "n": 2388,
+   "gap_sm2": 0.09491,
+   "gap_model": 0.05787,
+   "relative_improvement": 0.39029
+  },
+  "overloaded": {
+   "n": 2880,
+   "gap_sm2": 0.09403,
+   "gap_model": 0.06299,
+   "relative_improvement": 0.33012
+  },
+  "frequent_revision": {
+   "n": 3221,
+   "gap_sm2": 0.1072,
+   "gap_model": 0.05507,
+   "relative_improvement": 0.48625
+  },
+  "fast_learning": {
+   "n": 2961,
+   "gap_sm2": 0.09429,
+   "gap_model": 0.05848,
+   "relative_improvement": 0.37985
+  },
+  "consistent": {
+   "n": 2385,
+   "gap_sm2": 0.09906,
+   "gap_model": 0.05774,
+   "relative_improvement": 0.41713
+  }
+ },
+ "robustness_no_history_features": {
+  "mean_abs_gap_to_0.9": 0.08064,
+  "mean_abs_gap_sm2": 0.09688
+ },
+ "learned_weights": [
+  [
+   "h_card_n",
+   0.98783
+  ],
+  [
+   "lapses",
+   -0.78735
+  ],
+  [
+   "reps",
+   0.50638
+  ],
+  [
+   "prev_success",
+   -0.41801
+  ],
+  [
+   "prev_grade",
+   0.26594
+  ],
+  [
+   "ease",
+   0.2524
+  ],
+  [
+   "log_interval",
+   0.24432
+  ],
+  [
+   "prev2_success",
+   0.06273
+  ],
+  [
+   "h_rate_subject",
+   0.02242
+  ],
+  [
+   "h_rate_student14",
+   0.01778
+  ]
+ ],
+ "best_step": 500,
+ "gate": {
+  "relative_gap_improvement_vs_sm2": 0.3987,
+  "bootstrap_excludes_zero": true,
+  "relative_improvement_ok": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": 0.33012,
+  "prob_model_calibrated": true,
+  "passes_synthetic_gate": false,
+  "claims": "scored against the SYNTHETIC generator's hidden memory process only",
+  "equal_workload_gain_points_all": 9.61245,
+  "equal_workload_ci_lo_all": 9.44816,
+  "equal_workload_gain_points_normal": 0.99084,
+  "equal_workload_ci_lo_normal": 0.8518,
+  "worst_pattern_equal_workload_points": 8.16114,
+  "equal_workload_ok": false,
+  "rule": "must also gain >= 1 recall point at EQUAL review workload (all reviews and normal reviews), 95% interval above 0, no pattern worse than -0.5 points"
+ },
+ "target_recall": 0.9,
+ "notes": [
+  "intervals are for a 90% recall target",
+  "the model sees only review history; the hidden true stability is used only to score",
+  "reviews with a 10-minute relearning interval after a lapse are included in 'all'; see the >=1-day block for normal reviews",
+  "EQUAL-WORKLOAD NOTE: the 'all reviews' equal-workload figure is dominated by the 10-minute relearning steps (workload = reviews per card-day, which tiny intervals swamp), so its large number must NOT be read as a real gain; the normal-review figure (sm2 interval >= 1 day) is the meaningful one"
+ ],
+ "equal_workload": {
+  "all_reviews": {
+   "model_interval_multiplier_to_match_sm2_workload": 0.2181,
+   "recall_sm2": 0.87527,
+   "recall_model_equal_workload": 0.9714,
+   "gain_in_recall_points": 9.61245,
+   "share_below_0.8_sm2": 0.22433,
+   "share_below_0.8_model": 0.0002,
+   "bootstrap_gain_in_recall_points": {
+    "mean": 9.62192,
+    "lo95": 9.44816,
+    "hi95": 9.79598
+   }
+  },
+  "only_normal_reviews_sm2_interval_ge_1_day": {
+   "model_interval_multiplier_to_match_sm2_workload": 1.62127,
+   "recall_sm2": 0.82819,
+   "recall_model_equal_workload": 0.83809,
+   "gain_in_recall_points": 0.99084,
+   "share_below_0.8_sm2": 0.31179,
+   "share_below_0.8_model": 0.28163,
+   "bootstrap_gain_in_recall_points": {
+    "mean": 0.99013,
+    "lo95": 0.8518,
+    "hi95": 1.12263
+   }
+  },
+  "by_pattern_all_reviews": {
+   "procrastinating": {
+    "n": 2921,
+    "gain_in_recall_points": 8.88379
+   },
+   "exam_focused": {
+    "n": 3212,
+    "gain_in_recall_points": 8.99396
+   },
+   "balanced": {
+    "n": 2842,
+    "gain_in_recall_points": 9.65356
+   },
+   "improving": {
+    "n": 2028,
+    "gain_in_recall_points": 9.66459
+   },
+   "inconsistent": {
+    "n": 2388,
+    "gain_in_recall_points": 9.14432
+   },
+   "overloaded": {
+    "n": 2880,
+    "gain_in_recall_points": 8.16114
+   },
+   "frequent_revision": {
+    "n": 3221,
+    "gain_in_recall_points": 12.07291
+   },
+   "fast_learning": {
+    "n": 2961,
+    "gain_in_recall_points": 9.36082
+   },
+   "consistent": {
+    "n": 2385,
+    "gain_in_recall_points": 10.4552
+   }
+  }
+ },
+ "artifact": "revision_schedule/revision_schedule-0.2.0+cf78b22c.json",
+ "version": "revision_schedule-0.2.0+cf78b22c",
+ "seconds": 3.6
+}

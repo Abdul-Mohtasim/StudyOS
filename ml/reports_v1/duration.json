@@ -1,0 +1,322 @@
+{
+ "task": "duration",
+ "n_rows": {
+  "train": 66010,
+  "val": 4371,
+  "test": 4556
+ },
+ "students": {
+  "train": 3000,
+  "val": 984,
+  "test": 983
+ },
+ "features": [
+  "log_est",
+  "est_missing",
+  "priority",
+  "offset",
+  "dow",
+  "h_n_past",
+  "h_mean_logratio",
+  "h_std_logratio",
+  "h_n_subject",
+  "h_mean_logratio_subject",
+  "h_grade_mean",
+  "h_n_grades",
+  "h_min7",
+  "h_min28",
+  "h_active7",
+  "h_active28",
+  "offset__missing",
+  "h_mean_logratio__missing",
+  "h_std_logratio__missing",
+  "h_mean_logratio_subject__missing",
+  "h_grade_mean__missing"
+ ],
+ "baselines": {
+  "as_estimated": {
+   "val": {
+    "mae": 26.90551,
+    "rmse": 51.8325,
+    "median_ae": 13.0,
+    "relative_mae": 0.50139
+   },
+   "test": {
+    "mae": 26.65386,
+    "rmse": 49.38178,
+    "median_ae": 13.0,
+    "relative_mae": 0.48922
+   }
+  },
+  "estimate_x_global_median_ratio": {
+   "val": {
+    "mae": 26.17639,
+    "rmse": 48.96334,
+    "median_ae": 14.0,
+    "relative_mae": 0.4878
+   },
+   "test": {
+    "mae": 25.74144,
+    "rmse": 46.39352,
+    "median_ae": 14.0,
+    "relative_mae": 0.47247
+   }
+  },
+  "v234_rule_geometric_mean_variant": {
+   "val": {
+    "mae": 17.70505,
+    "rmse": 36.17587,
+    "median_ae": 8.6804,
+    "relative_mae": 0.32994
+   },
+   "test": {
+    "mae": 17.32761,
+    "rmse": 33.90963,
+    "median_ae": 8.8261,
+    "relative_mae": 0.31804
+   }
+  }
+ },
+ "best_baseline_by_validation": "v234_rule_geometric_mean_variant",
+ "models": {
+  "ridge": {
+   "train": {
+    "mae": 19.53148,
+    "rmse": 38.30151,
+    "median_ae": 9.93098,
+    "relative_mae": 0.3595
+   },
+   "val": {
+    "mae": 17.2936,
+    "rmse": 35.96863,
+    "median_ae": 8.26849,
+    "relative_mae": 0.32227
+   },
+   "test": {
+    "mae": 16.96843,
+    "rmse": 33.33163,
+    "median_ae": 8.72212,
+    "relative_mae": 0.31145
+   }
+  },
+  "gbm": {
+   "train": {
+    "mae": 19.09749,
+    "rmse": 37.54324,
+    "median_ae": 9.71507,
+    "relative_mae": 0.35151
+   },
+   "val": {
+    "mae": 17.05909,
+    "rmse": 35.52528,
+    "median_ae": 8.11329,
+    "relative_mae": 0.3179
+   },
+   "test": {
+    "mae": 16.83817,
+    "rmse": 33.02179,
+    "median_ae": 8.56437,
+    "relative_mae": 0.30906
+   }
+  }
+ },
+ "selected_by_validation": "gbm",
+ "ridge_l2": 0.1,
+ "gbm_rounds_used": 263,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "v234_rule_geometric_mean_variant",
+  "mae_baseline": 17.32761,
+  "mae_model": 16.83817,
+  "relative": 0.02825,
+  "bootstrap_mae_reduction_minutes": {
+   "mean": 0.496,
+   "lo95": 0.21267,
+   "hi95": 0.75821
+  }
+ },
+ "interval80": {
+  "coverage_on_test": 0.80421,
+  "mean_width": 51.34692,
+  "note": "residual quantiles from validation data"
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 498,
+    "mae_model": 17.3632,
+    "mae_baseline": 17.18481,
+    "relative_improvement": -0.01038
+   },
+   "consistent": {
+    "n": 449,
+    "mae_model": 14.61602,
+    "mae_baseline": 15.27269,
+    "relative_improvement": 0.043
+   },
+   "fast_learning": {
+    "n": 518,
+    "mae_model": 16.53624,
+    "mae_baseline": 17.27621,
+    "relative_improvement": 0.04283
+   },
+   "improving": {
+    "n": 429,
+    "mae_model": 13.29102,
+    "mae_baseline": 13.16833,
+    "relative_improvement": -0.00932
+   },
+   "frequent_revision": {
+    "n": 358,
+    "mae_model": 15.14233,
+    "mae_baseline": 15.27107,
+    "relative_improvement": 0.00843
+   },
+   "balanced": {
+    "n": 446,
+    "mae_model": 16.00319,
+    "mae_baseline": 16.92317,
+    "relative_improvement": 0.05436
+   },
+   "overloaded": {
+    "n": 1056,
+    "mae_model": 19.23997,
+    "mae_baseline": 19.57695,
+    "relative_improvement": 0.01721
+   },
+   "exam_focused": {
+    "n": 387,
+    "mae_model": 17.89254,
+    "mae_baseline": 19.11793,
+    "relative_improvement": 0.0641
+   },
+   "inconsistent": {
+    "n": 415,
+    "mae_model": 17.92149,
+    "mae_baseline": 18.90154,
+    "relative_improvement": 0.05185
+   }
+  },
+  "history_size": {
+   "15+ past": {
+    "n": 4529,
+    "mae_model": 16.81747,
+    "mae_baseline": 17.31,
+    "relative_improvement": 0.02845
+   }
+  },
+  "estimate_missing": {
+   "given": {
+    "n": 4319,
+    "mae_model": 16.20138,
+    "mae_baseline": 16.73113,
+    "relative_improvement": 0.03166
+   },
+   "missing": {
+    "n": 237,
+    "mae_model": 28.44275,
+    "mae_baseline": 28.1975,
+    "relative_improvement": -0.0087
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "mae": 22.34072,
+   "mae_clean": 16.83817,
+   "mae_best_baseline": 17.32761,
+   "mae_first_listed_baseline": 26.65386
+  },
+  "history_features_missing": {
+   "mae": 25.70598,
+   "mae_clean": 16.83817,
+   "mae_best_baseline": 17.32761,
+   "mae_first_listed_baseline": 26.65386
+  }
+ },
+ "sanity_shuffled_labels": {
+  "mae_of_3_shuffled_label_models": [
+   33.4098,
+   33.28771,
+   33.35684
+  ],
+  "mean_mae_shuffled": 33.35145,
+  "mae_constant_median_prediction": 33.39728,
+  "expectation": "a model trained on shuffled labels can do no better than a constant guess; if it clearly does, the pipeline leaks"
+ },
+ "feature_importance": [
+  [
+   "h_mean_logratio_subject",
+   0.16512
+  ],
+  [
+   "log_est",
+   0.11908
+  ],
+  [
+   "h_mean_logratio",
+   0.11564
+  ],
+  [
+   "h_grade_mean",
+   0.0823
+  ],
+  [
+   "h_n_subject",
+   0.06827
+  ],
+  [
+   "h_min7",
+   0.05583
+  ],
+  [
+   "h_std_logratio",
+   0.05478
+  ],
+  [
+   "h_min28",
+   0.05213
+  ],
+  [
+   "h_n_grades",
+   0.05081
+  ],
+  [
+   "h_n_past",
+   0.04895
+  ],
+  [
+   "h_active28",
+   0.03863
+  ],
+  [
+   "offset",
+   0.03017
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": -0.01038,
+  "no_overfit_signal": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "seconds": 12.5,
+ "notes": [
+  "target = true minutes (measured); intervals are 80% from validation residuals",
+  "v234 rule re-implemented with the geometric mean of past ratios instead of the median"
+ ],
+ "artifact": "duration/duration-0.1.0+c60287e3.json",
+ "version": "duration-0.1.0+c60287e3"
+}

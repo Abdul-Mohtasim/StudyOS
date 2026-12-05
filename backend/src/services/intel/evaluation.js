@@ -9,7 +9,7 @@ function mlStatus(aiConfigured) {
     methods: [
       { name: "Study Score, task priority, plans, exam readiness, knowledge gaps", kind: "rules" },
       { name: "Weekly forecast, task duration, flashcard recall estimate", kind: "statistics" },
-      { name: "ZUNO assistant", kind: aiConfigured ? "external language model (configured)" : "external language model (not configured)" },
+      { name: "Flame assistant", kind: aiConfigured ? "external language model (configured)" : "external language model (not configured)" },
     ],
     registry: { versioned: true, rollbackTo: "rule-based baselines (always available)", requirement: "A model may be activated only after a time-ordered evaluation shows it beats its baseline." },
   };

@@ -1,0 +1,30 @@
+{
+ "task": "workload_overload",
+ "rows_scored": 4436,
+ "rows_in_report": 4436,
+ "score_ms_per_1000_rows": 3.3,
+ "classification": true,
+ "rescored": {
+  "auc": 0.72962,
+  "brier": 0.21176,
+  "ece": 0.04624
+ },
+ "report": {
+  "auc": 0.72962,
+  "brier": 0.21176,
+  "ece": 0.04624
+ },
+ "abs_diff": {
+  "auc": 0.0,
+  "brier": 0.0,
+  "ece": 0.0
+ },
+ "rows_match": true,
+ "metrics_match": true,
+ "passed": true,
+ "finite_predictions": true,
+ "prediction_range": [
+  0.09172,
+  0.94441
+ ]
+}

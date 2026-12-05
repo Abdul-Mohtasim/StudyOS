@@ -106,6 +106,7 @@ router.post("/actions/execute", light, async (req, res) => {
     if (!idOk(req.body)) return res.status(400).json({ message: "Send a suggestion id." });
     const tz = zoneOf(req);
     const r = await actions.execute(req.student._id, req.body, () => intel.overview(req.student._id, tz), todayOf(req, tz));
+    if (r && r.ok && !r.replay) intel.invalidate(req.student._id);          // a task was moved or added: the next overview must not come from the 90-second cache
     if (r.status === 404 || r.status === 409) monitor.log("security.action_refused", { status: r.status });
     send(res, r);
   } catch (error) { fail(req, res, error, "Could not do that."); }
@@ -129,9 +130,9 @@ router.get("/path", heavy, async (req, res) => {
   } catch (error) { fail(req, res, error, "Could not build the path."); }
 });
 
-// ZUNO assistant. Off until the student turns it on; every answer is checked; nothing is saved without confirm:true.
+// Flame assistant. Off until the student turns it on; every answer is checked; nothing is saved without confirm:true.
 router.get("/zuno/status", light, async (req, res) => { try { res.json(await zuno.status(req.student._id)); } catch (error) { fail(req, res, error, "Could not load that."); } });
-router.post("/zuno/ask", ai, async (req, res) => { try { send(res, await zuno.ask(req.student._id, req.body)); } catch (error) { fail(req, res, error, "ZUNO could not answer right now."); } });
+router.post("/zuno/ask", ai, async (req, res) => { try { send(res, await zuno.ask(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Flame could not answer right now."); } });
 router.post("/zuno/flashcards", ai, async (req, res) => { try { send(res, await zuno.saveFlashcards(req.student._id, req.body)); } catch (error) { fail(req, res, error, "Could not save the cards."); } });
 
 module.exports = router;

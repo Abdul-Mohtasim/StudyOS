@@ -189,7 +189,7 @@ b = R.buildUpdate({ kind: "freeze", freeze: 1 }, null, { freezes: 1, owned: [], 
 ok("a freeze with room is paid", b.update.$inc.shopFreezes === 1 && b.reward.kind === "freeze");
 b = R.buildUpdate({ kind: "unlock", item: "exam" }, null, { freezes: 0, owned: ["exam"], items: [] }, now, "epic");
 ok("an unlock owned at payment time is paid as gems", b.reward.kind === "gems" && b.reward.conv.item === "exam" && b.update.$inc.gems === R.CONVERT.unlock.epic && !b.update.$addToSet);
-b = R.buildUpdate({ kind: "collectible", item: "zuno_cap", rarity: "common", name: "ZUNO Study Cap" }, { kind: "collectible", item: "zuno_cap", rarity: "common", name: "ZUNO Study Cap" }, { freezes: 0, owned: [], items: [] }, now, "common");
+b = R.buildUpdate({ kind: "collectible", item: "zuno_cap", rarity: "common", name: "Flame Study Cap" }, { kind: "collectible", item: "zuno_cap", rarity: "common", name: "Flame Study Cap" }, { freezes: 0, owned: [], items: [] }, now, "common");
 ok("the same item twice in one opening is paid once", b.update.$addToSet.chestItems.$each.length === 1 && b.bonus.kind === "gems");
 // double gems: extends, never beyond 24 h from now
 const d1 = R.extendDouble(null, 60, now); ok("double from nothing = now + 1h", d1.getTime() === now + 3600000);

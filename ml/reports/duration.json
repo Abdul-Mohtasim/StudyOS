@@ -1,0 +1,376 @@
+{
+ "task": "duration",
+ "n_rows": {
+  "train": 44254,
+  "val": 3717,
+  "test": 3271
+ },
+ "students": {
+  "train": 2878,
+  "val": 937,
+  "test": 890
+ },
+ "features": [
+  "log_est",
+  "est_missing",
+  "priority",
+  "offset",
+  "dow",
+  "h_n_past",
+  "h_mean_logratio",
+  "h_std_logratio",
+  "h_n_subject",
+  "h_mean_logratio_subject",
+  "h_grade_mean",
+  "h_n_grades",
+  "h_min7",
+  "h_min28",
+  "h_active7",
+  "h_active28",
+  "offset__missing",
+  "h_mean_logratio__missing",
+  "h_std_logratio__missing",
+  "h_mean_logratio_subject__missing",
+  "h_grade_mean__missing"
+ ],
+ "baselines": {
+  "as_estimated": {
+   "val": {
+    "mae": 26.54291,
+    "rmse": 53.01897,
+    "median_ae": 14.0,
+    "relative_mae": 0.54999
+   },
+   "test": {
+    "mae": 24.87343,
+    "rmse": 45.88176,
+    "median_ae": 13.0,
+    "relative_mae": 0.52545
+   }
+  },
+  "estimate_x_global_median_ratio": {
+   "val": {
+    "mae": 26.77084,
+    "rmse": 52.48068,
+    "median_ae": 14.6,
+    "relative_mae": 0.55472
+   },
+   "test": {
+    "mae": 25.15555,
+    "rmse": 45.55028,
+    "median_ae": 14.4,
+    "relative_mae": 0.53141
+   }
+  },
+  "log_linear_on_estimate_only": {
+   "val": {
+    "mae": 26.24448,
+    "rmse": 53.15978,
+    "median_ae": 14.27181,
+    "relative_mae": 0.54381
+   },
+   "test": {
+    "mae": 24.43759,
+    "rmse": 45.44187,
+    "median_ae": 14.12581,
+    "relative_mae": 0.51624
+   }
+  },
+  "v234_rule_geometric_mean_variant": {
+   "val": {
+    "mae": 23.34017,
+    "rmse": 49.12008,
+    "median_ae": 10.56449,
+    "relative_mae": 0.48363
+   },
+   "test": {
+    "mae": 20.97298,
+    "rmse": 40.36798,
+    "median_ae": 10.40053,
+    "relative_mae": 0.44305
+   }
+  },
+  "linear_log_with_student_history": {
+   "val": {
+    "mae": 23.46609,
+    "rmse": 50.29788,
+    "median_ae": 11.61246,
+    "relative_mae": 0.48624
+   },
+   "test": {
+    "mae": 21.79906,
+    "rmse": 42.30859,
+    "median_ae": 11.92016,
+    "relative_mae": 0.46051
+   }
+  }
+ },
+ "best_baseline_by_validation": "v234_rule_geometric_mean_variant",
+ "models": {
+  "ridge": {
+   "train": {
+    "mae": 22.17542,
+    "rmse": 45.3839,
+    "median_ae": 11.25987,
+    "relative_mae": 0.45406
+   },
+   "val": {
+    "mae": 20.66557,
+    "rmse": 47.03461,
+    "median_ae": 9.80164,
+    "relative_mae": 0.42821
+   },
+   "test": {
+    "mae": 18.77102,
+    "rmse": 37.71285,
+    "median_ae": 9.91243,
+    "relative_mae": 0.39654
+   }
+  },
+  "gbm": {
+   "train": {
+    "mae": 21.70626,
+    "rmse": 44.61273,
+    "median_ae": 11.12724,
+    "relative_mae": 0.44446
+   },
+   "val": {
+    "mae": 20.55952,
+    "rmse": 46.68879,
+    "median_ae": 9.71268,
+    "relative_mae": 0.42601
+   },
+   "test": {
+    "mae": 18.56177,
+    "rmse": 37.30895,
+    "median_ae": 9.78844,
+    "relative_mae": 0.39212
+   }
+  }
+ },
+ "selected_by_validation": "gbm",
+ "ridge_l2": 1,
+ "gbm_rounds_used": 189,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "v234_rule_geometric_mean_variant",
+  "mae_baseline": 20.97298,
+  "mae_model": 18.56177,
+  "relative": 0.11497,
+  "bootstrap_mae_reduction_minutes": {
+   "mean": 2.41522,
+   "lo95": 1.69937,
+   "hi95": 3.11922
+  }
+ },
+ "interval80": {
+  "coverage_on_test": 0.82605,
+  "mean_width": 59.99274,
+  "note": "residual quantiles from validation data"
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 389,
+    "mae_model": 19.38273,
+    "mae_baseline": 21.32875,
+    "relative_improvement": 0.09124
+   },
+   "exam_focused": {
+    "n": 303,
+    "mae_model": 18.4135,
+    "mae_baseline": 19.81928,
+    "relative_improvement": 0.07093
+   },
+   "balanced": {
+    "n": 374,
+    "mae_model": 17.5086,
+    "mae_baseline": 20.00657,
+    "relative_improvement": 0.12486
+   },
+   "improving": {
+    "n": 282,
+    "mae_model": 15.68154,
+    "mae_baseline": 18.3349,
+    "relative_improvement": 0.14472
+   },
+   "inconsistent": {
+    "n": 259,
+    "mae_model": 18.60507,
+    "mae_baseline": 21.61667,
+    "relative_improvement": 0.13932
+   },
+   "overloaded": {
+    "n": 644,
+    "mae_model": 18.59958,
+    "mae_baseline": 21.46432,
+    "relative_improvement": 0.13347
+   },
+   "frequent_revision": {
+    "n": 294,
+    "mae_model": 23.49634,
+    "mae_baseline": 27.08412,
+    "relative_improvement": 0.13247
+   },
+   "fast_learning": {
+    "n": 419,
+    "mae_model": 16.51177,
+    "mae_baseline": 17.8688,
+    "relative_improvement": 0.07594
+   },
+   "consistent": {
+    "n": 307,
+    "mae_model": 19.55296,
+    "mae_baseline": 22.07197,
+    "relative_improvement": 0.11413
+   }
+  },
+  "history_size": {
+   "15+ past": {
+    "n": 2480,
+    "mae_model": 18.16027,
+    "mae_baseline": 20.23583,
+    "relative_improvement": 0.10257
+   },
+   "5-14 past": {
+    "n": 724,
+    "mae_model": 19.53082,
+    "mae_baseline": 23.06355,
+    "relative_improvement": 0.15317
+   }
+  },
+  "estimate_missing": {
+   "given": {
+    "n": 2946,
+    "mae_model": 17.86258,
+    "mae_baseline": 20.43485,
+    "relative_improvement": 0.12588
+   },
+   "missing": {
+    "n": 325,
+    "mae_model": 24.8997,
+    "mae_baseline": 25.85094,
+    "relative_improvement": 0.0368
+   }
+  },
+  "school_calendar_cohort": {
+   "school calendar B (holiday days 70-77, inside the training period)": {
+    "n": 1183,
+    "mae_model": 18.56742,
+    "mae_baseline": 20.81083,
+    "relative_improvement": 0.1078
+   },
+   "school calendar A (holiday days 45-52, inside the training period)": {
+    "n": 1161,
+    "mae_model": 18.94106,
+    "mae_baseline": 20.75041,
+    "relative_improvement": 0.0872
+   },
+   "school calendar C (holiday days 102-109, inside the TEST period: distribution shift)": {
+    "n": 927,
+    "mae_model": 18.07952,
+    "mae_baseline": 21.45866,
+    "relative_improvement": 0.15747
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "mae": 21.93723,
+   "mae_clean": 18.56177,
+   "mae_best_baseline": 20.97298,
+   "mae_first_listed_baseline": 24.87343
+  },
+  "history_features_missing": {
+   "mae": 24.43426,
+   "mae_clean": 18.56177,
+   "mae_best_baseline": 20.97298,
+   "mae_first_listed_baseline": 24.87343
+  }
+ },
+ "sanity_shuffled_labels": {
+  "mae_of_3_shuffled_label_models": [
+   28.26317,
+   28.01077,
+   28.07561
+  ],
+  "mean_mae_shuffled": 28.11652,
+  "mae_constant_median_prediction": 28.09752,
+  "expectation": "a model trained on shuffled labels can do no better than a constant guess; if it clearly does, the pipeline leaks"
+ },
+ "feature_importance": [
+  [
+   "h_mean_logratio_subject",
+   0.15314
+  ],
+  [
+   "log_est",
+   0.15205
+  ],
+  [
+   "h_mean_logratio",
+   0.09832
+  ],
+  [
+   "h_grade_mean",
+   0.0848
+  ],
+  [
+   "h_n_past",
+   0.0614
+  ],
+  [
+   "h_std_logratio",
+   0.05775
+  ],
+  [
+   "h_n_subject",
+   0.05556
+  ],
+  [
+   "h_n_grades",
+   0.05373
+  ],
+  [
+   "h_min7",
+   0.0519
+  ],
+  [
+   "h_active28",
+   0.04642
+  ],
+  [
+   "h_min28",
+   0.04532
+  ],
+  [
+   "dow",
+   0.02961
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": 0.0368,
+  "no_overfit_signal": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "seconds": 6.6,
+ "notes": [
+  "target = true minutes (measured); intervals are 80% from validation residuals",
+  "v234 rule re-implemented with the geometric mean of past ratios instead of the median"
+ ],
+ "artifact": "duration/duration-0.2.0+cf78b22c.json",
+ "version": "duration-0.2.0+cf78b22c"
+}

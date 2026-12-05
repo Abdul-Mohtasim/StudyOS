@@ -1,0 +1,30 @@
+{
+ "task": "retention",
+ "rows_scored": 24838,
+ "rows_in_report": 24838,
+ "score_ms_per_1000_rows": 9.6,
+ "classification": true,
+ "rescored": {
+  "auc": 0.75475,
+  "brier": 0.15639,
+  "ece": 0.00645
+ },
+ "report": {
+  "auc": 0.75475,
+  "brier": 0.15639,
+  "ece": 0.00645
+ },
+ "abs_diff": {
+  "auc": 0.0,
+  "brier": 0.0,
+  "ece": 0.0
+ },
+ "rows_match": true,
+ "metrics_match": true,
+ "passed": true,
+ "finite_predictions": true,
+ "prediction_range": [
+  0.03433,
+  0.99606
+ ]
+}

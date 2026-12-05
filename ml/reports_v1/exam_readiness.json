@@ -1,0 +1,353 @@
+{
+ "task": "exam_readiness",
+ "n_rows": {
+  "train": 21444,
+  "val": 1494,
+  "test": 1289
+ },
+ "students": {
+  "train": 2912,
+  "val": 535,
+  "test": 471
+ },
+ "features": [
+  "days_to_exam",
+  "h_min7",
+  "h_min14",
+  "h_min30",
+  "h_min60",
+  "h_min30_all",
+  "h_tasks_created",
+  "h_coverage",
+  "h_open_est",
+  "h_open_n",
+  "h_rev30_n",
+  "h_rev30_rate",
+  "h_cards_n",
+  "h_quiz_n",
+  "h_quiz_mean",
+  "h_quiz_mean21",
+  "h_allquiz_n",
+  "h_allquiz_mean",
+  "h_typical_day_min",
+  "h_active28",
+  "h_min_share30",
+  "h_coverage__missing",
+  "h_rev30_rate__missing",
+  "h_quiz_mean__missing",
+  "h_quiz_mean21__missing",
+  "h_allquiz_mean__missing"
+ ],
+ "baselines": {
+  "constant_mean": {
+   "val": {
+    "mae": 15.03816,
+    "rmse": 18.11952,
+    "median_ae": 14.21742,
+    "relative_mae": 0.22781
+   },
+   "test": {
+    "mae": 14.95112,
+    "rmse": 17.70793,
+    "median_ae": 14.61741,
+    "relative_mae": 0.22635
+   }
+  },
+  "past_quiz_average": {
+   "val": {
+    "mae": 14.19762,
+    "rmse": 17.12157,
+    "median_ae": 12.64691,
+    "relative_mae": 0.21508
+   },
+   "test": {
+    "mae": 14.1423,
+    "rmse": 17.20991,
+    "median_ae": 12.15667,
+    "relative_mae": 0.21411
+   }
+  },
+  "app_rule_raw_percent": {
+   "val": {
+    "mae": 15.00286,
+    "rmse": 19.55192,
+    "median_ae": 11.65234,
+    "relative_mae": 0.22728
+   },
+   "test": {
+    "mae": 15.66579,
+    "rmse": 19.5396,
+    "median_ae": 13.42457,
+    "relative_mae": 0.23717
+   }
+  },
+  "app_rule_rescaled_to_percent": {
+   "val": {
+    "mae": 14.53302,
+    "rmse": 17.31949,
+    "median_ae": 13.67342,
+    "relative_mae": 0.22016
+   },
+   "test": {
+    "mae": 14.38298,
+    "rmse": 17.06814,
+    "median_ae": 13.73403,
+    "relative_mae": 0.21775
+   }
+  }
+ },
+ "best_baseline_by_validation": "past_quiz_average",
+ "models": {
+  "ridge": {
+   "train": {
+    "mae": 10.29543,
+    "rmse": 12.87231,
+    "median_ae": 8.66509,
+    "relative_mae": 0.16274
+   },
+   "val": {
+    "mae": 9.49446,
+    "rmse": 11.7975,
+    "median_ae": 7.99881,
+    "relative_mae": 0.14383
+   },
+   "test": {
+    "mae": 9.4419,
+    "rmse": 11.96018,
+    "median_ae": 7.74879,
+    "relative_mae": 0.14295
+   }
+  },
+  "gbm": {
+   "train": {
+    "mae": 9.56219,
+    "rmse": 11.98741,
+    "median_ae": 8.03607,
+    "relative_mae": 0.15115
+   },
+   "val": {
+    "mae": 8.99223,
+    "rmse": 11.45347,
+    "median_ae": 7.2957,
+    "relative_mae": 0.13622
+   },
+   "test": {
+    "mae": 9.03094,
+    "rmse": 11.54977,
+    "median_ae": 7.28616,
+    "relative_mae": 0.13672
+   }
+  }
+ },
+ "selected_by_validation": "gbm",
+ "ridge_l2": 1,
+ "gbm_rounds_used": 157,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "past_quiz_average",
+  "mae_baseline": 14.1423,
+  "mae_model": 9.03094,
+  "relative": 0.36142,
+  "bootstrap_mae_reduction_minutes": {
+   "mean": 5.06962,
+   "lo95": 4.23929,
+   "hi95": 6.00158
+  }
+ },
+ "interval80": {
+  "coverage_on_test": 0.81071,
+  "mean_width": 29.35204,
+  "note": "residual quantiles from validation data"
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 203,
+    "mae_model": 8.98826,
+    "mae_baseline": 14.39166,
+    "relative_improvement": 0.37545
+   },
+   "improving": {
+    "n": 145,
+    "mae_model": 7.96899,
+    "mae_baseline": 15.56853,
+    "relative_improvement": 0.48813
+   },
+   "balanced": {
+    "n": 118,
+    "mae_model": 8.76075,
+    "mae_baseline": 14.2147,
+    "relative_improvement": 0.38368
+   },
+   "fast_learning": {
+    "n": 131,
+    "mae_model": 7.01629,
+    "mae_baseline": 13.36172,
+    "relative_improvement": 0.4749
+   },
+   "exam_focused": {
+    "n": 125,
+    "mae_model": 8.19465,
+    "mae_baseline": 15.89997,
+    "relative_improvement": 0.48461
+   },
+   "frequent_revision": {
+    "n": 132,
+    "mae_model": 10.53664,
+    "mae_baseline": 13.53985,
+    "relative_improvement": 0.22181
+   },
+   "overloaded": {
+    "n": 174,
+    "mae_model": 12.03608,
+    "mae_baseline": 13.80656,
+    "relative_improvement": 0.12823
+   },
+   "inconsistent": {
+    "n": 127,
+    "mae_model": 9.115,
+    "mae_baseline": 13.34424,
+    "relative_improvement": 0.31693
+   },
+   "consistent": {
+    "n": 134,
+    "mae_model": 7.76725,
+    "mae_baseline": 13.06677,
+    "relative_improvement": 0.40557
+   }
+  },
+  "past_quizzes": {
+   "4+ past quizzes": {
+    "n": 1172,
+    "mae_model": 9.06554,
+    "mae_baseline": 14.04642,
+    "relative_improvement": 0.3546
+   },
+   "1-3 past quizzes": {
+    "n": 117,
+    "mae_model": 8.68441,
+    "mae_baseline": 15.10272,
+    "relative_improvement": 0.42498
+   }
+  },
+  "time_before_exam": {
+   "3 days before": {
+    "n": 611,
+    "mae_model": 8.83653,
+    "mae_baseline": 13.77395,
+    "relative_improvement": 0.35846
+   },
+   "7 days before": {
+    "n": 470,
+    "mae_model": 9.31511,
+    "mae_baseline": 14.32542,
+    "relative_improvement": 0.34975
+   },
+   "14 days before": {
+    "n": 208,
+    "mae_model": 8.95993,
+    "mae_baseline": 14.81057,
+    "relative_improvement": 0.39503
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "mae": 10.30662,
+   "mae_clean": 9.03094,
+   "mae_best_baseline": 14.1423,
+   "mae_first_listed_baseline": 14.95112
+  },
+  "history_features_missing": {
+   "mae": 14.68182,
+   "mae_clean": 9.03094,
+   "mae_best_baseline": 14.1423,
+   "mae_first_listed_baseline": 14.95112
+  }
+ },
+ "sanity_shuffled_labels": {
+  "mae_of_3_shuffled_label_models": [
+   15.12822,
+   14.90492,
+   14.79271
+  ],
+  "mean_mae_shuffled": 14.94195,
+  "mae_constant_median_prediction": 14.637,
+  "expectation": "a model trained on shuffled labels can do no better than a constant guess; if it clearly does, the pipeline leaks"
+ },
+ "feature_importance": [
+  [
+   "h_allquiz_mean",
+   0.11309
+  ],
+  [
+   "h_allquiz_n",
+   0.07706
+  ],
+  [
+   "h_quiz_mean",
+   0.0757
+  ],
+  [
+   "h_min30",
+   0.06886
+  ],
+  [
+   "h_rev30_rate",
+   0.06156
+  ],
+  [
+   "h_tasks_created",
+   0.05518
+  ],
+  [
+   "h_coverage",
+   0.05153
+  ],
+  [
+   "h_min_share30",
+   0.04925
+  ],
+  [
+   "h_min60",
+   0.04834
+  ],
+  [
+   "h_quiz_mean21",
+   0.04697
+  ],
+  [
+   "days_to_exam",
+   0.04606
+  ],
+  [
+   "h_typical_day_min",
+   0.04606
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": 0.12823,
+  "no_overfit_signal": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "seconds": 3.6,
+ "notes": [
+  "target = exam percentage; shown to students only as an estimate with a range",
+  "rows for one exam at 3/7/14 days before share a label; bootstrap resamples whole students"
+ ],
+ "artifact": "exam_readiness/exam_readiness-0.1.0+c60287e3.json",
+ "version": "exam_readiness-0.1.0+c60287e3"
+}

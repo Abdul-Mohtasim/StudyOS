@@ -8,7 +8,7 @@ const schema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, unique: true, immutable: true },
     personalize: { type: Boolean, default: true },        // optional personalisation (suggestions and reward relevance)
-    ai: { type: Boolean, default: false },                // optional ZUNO assistant (an outside AI provider sees small excerpts of the student's notes): off until the student turns it on
+    ai: { type: Boolean, default: false },                // optional Flame assistant (an outside AI provider sees small excerpts of the student's notes): off until the student turns it on
     notify: {
       enabled: { type: Boolean, default: false },         // smart reminders are opt-in
       deadline: { type: Boolean, default: true },

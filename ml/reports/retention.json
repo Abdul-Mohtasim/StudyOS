@@ -1,0 +1,568 @@
+{
+ "task": "retention",
+ "n_rows": {
+  "train": 203877,
+  "val": 27136,
+  "test": 24838
+ },
+ "features": [
+  "elapsed",
+  "log_elapsed",
+  "interval",
+  "log_interval",
+  "ratio",
+  "log_ratio",
+  "ease",
+  "reps",
+  "lapses",
+  "prev_success",
+  "prev_grade",
+  "prev2_success",
+  "h_n_student",
+  "h_rate_student",
+  "h_rate_student14",
+  "h_rate_subject",
+  "h_card_n",
+  "prev2_success__missing",
+  "h_rate_student14__missing",
+  "h_rate_subject__missing"
+ ],
+ "baselines": {
+  "overall_rate": {
+   "val": {
+    "auc": 0.5,
+    "brier": 0.19594,
+    "logloss": 0.58086,
+    "ece": 0.01796,
+    "base_rate": 0.7332,
+    "precision": 0.7332,
+    "recall": 1.0,
+    "f1": 0.84606,
+    "threshold": 0.05
+   },
+   "test": {
+    "auc": 0.5,
+    "brier": 0.19095,
+    "logloss": 0.57018,
+    "ece": 0.02955,
+    "base_rate": 0.74479,
+    "precision": 0.74479,
+    "recall": 1.0,
+    "f1": 0.85373,
+    "threshold": 0.05
+   }
+  },
+  "app_formula_0.9^(elapsed/interval)": {
+   "val": {
+    "auc": 0.67378,
+    "brier": 0.18645,
+    "logloss": 0.56584,
+    "ece": 0.08925,
+    "base_rate": 0.7332,
+    "precision": 0.7521,
+    "recall": 0.97773,
+    "f1": 0.8502,
+    "threshold": 0.52
+   },
+   "test": {
+    "auc": 0.67436,
+    "brier": 0.17988,
+    "logloss": 0.55017,
+    "ece": 0.08369,
+    "base_rate": 0.74479,
+    "precision": 0.76343,
+    "recall": 0.98124,
+    "f1": 0.85874,
+    "threshold": 0.52
+   }
+  },
+  "student_history_rate": {
+   "val": {
+    "auc": 0.58191,
+    "brier": 0.19377,
+    "logloss": 0.57517,
+    "ece": 0.0321,
+    "base_rate": 0.7332,
+    "precision": 0.73359,
+    "recall": 0.99955,
+    "f1": 0.84617,
+    "threshold": 0.36
+   },
+   "test": {
+    "auc": 0.57291,
+    "brier": 0.18964,
+    "logloss": 0.56623,
+    "ece": 0.03792,
+    "base_rate": 0.74479,
+    "precision": 0.74476,
+    "recall": 0.99973,
+    "f1": 0.85362,
+    "threshold": 0.36
+   }
+  }
+ },
+ "best_baseline_by_validation": "app_formula_0.9^(elapsed/interval)",
+ "models": {
+  "logistic": {
+   "train": {
+    "auc": 0.73432,
+    "brier": 0.1717,
+    "logloss": 0.51734,
+    "ece": 0.00409,
+    "base_rate": 0.71524,
+    "precision": 0.76662,
+    "recall": 0.94268,
+    "f1": 0.84559,
+    "threshold": 0.5
+   },
+   "val": {
+    "auc": 0.7485,
+    "brier": 0.1624,
+    "logloss": 0.49507,
+    "ece": 0.00852,
+    "base_rate": 0.7332,
+    "precision": 0.78583,
+    "recall": 0.94441,
+    "f1": 0.85785,
+    "threshold": 0.5
+   },
+   "test": {
+    "auc": 0.74555,
+    "brier": 0.15888,
+    "logloss": 0.48636,
+    "ece": 0.00708,
+    "base_rate": 0.74479,
+    "precision": 0.79231,
+    "recall": 0.95005,
+    "f1": 0.86404,
+    "threshold": 0.5
+   }
+  },
+  "gbm": {
+   "train": {
+    "auc": 0.74629,
+    "brier": 0.16853,
+    "logloss": 0.50922,
+    "ece": 0.00304,
+    "base_rate": 0.71524,
+    "precision": 0.76905,
+    "recall": 0.94522,
+    "f1": 0.84808,
+    "threshold": 0.5
+   },
+   "val": {
+    "auc": 0.75644,
+    "brier": 0.16023,
+    "logloss": 0.48937,
+    "ece": 0.01059,
+    "base_rate": 0.7332,
+    "precision": 0.78763,
+    "recall": 0.94381,
+    "f1": 0.85868,
+    "threshold": 0.5
+   },
+   "test": {
+    "auc": 0.75475,
+    "brier": 0.15641,
+    "logloss": 0.48004,
+    "ece": 0.00831,
+    "base_rate": 0.74479,
+    "precision": 0.79368,
+    "recall": 0.95178,
+    "f1": 0.86557,
+    "threshold": 0.5
+   }
+  }
+ },
+ "selected_by_validation": "gbm",
+ "platt_calibration_used": true,
+ "final_model": {
+  "train": {
+   "auc": 0.74629,
+   "brier": 0.16866,
+   "logloss": 0.50948,
+   "ece": 0.01128,
+   "base_rate": 0.71524,
+   "precision": 0.75703,
+   "recall": 0.968,
+   "f1": 0.84961,
+   "threshold": 0.43
+  },
+  "val": {
+   "auc": 0.75644,
+   "brier": 0.16014,
+   "logloss": 0.48898,
+   "ece": 0.00502,
+   "base_rate": 0.7332,
+   "precision": 0.77627,
+   "recall": 0.96663,
+   "f1": 0.86105,
+   "threshold": 0.43
+  },
+  "test": {
+   "auc": 0.75475,
+   "brier": 0.15639,
+   "logloss": 0.47983,
+   "ece": 0.00645,
+   "base_rate": 0.74479,
+   "precision": 0.78266,
+   "recall": 0.97292,
+   "f1": 0.86748,
+   "threshold": 0.43
+  }
+ },
+ "calibration_table_test": [
+  {
+   "bin": "0.0-0.1",
+   "n": 127,
+   "predicted": 0.07496,
+   "observed": 0.07874
+  },
+  {
+   "bin": "0.1-0.2",
+   "n": 397,
+   "predicted": 0.15033,
+   "observed": 0.15113
+  },
+  {
+   "bin": "0.2-0.3",
+   "n": 451,
+   "predicted": 0.25288,
+   "observed": 0.25499
+  },
+  {
+   "bin": "0.3-0.4",
+   "n": 614,
+   "predicted": 0.35138,
+   "observed": 0.34528
+  },
+  {
+   "bin": "0.4-0.5",
+   "n": 950,
+   "predicted": 0.45358,
+   "observed": 0.46
+  },
+  {
+   "bin": "0.5-0.6",
+   "n": 1416,
+   "predicted": 0.55635,
+   "observed": 0.54449
+  },
+  {
+   "bin": "0.6-0.7",
+   "n": 3393,
+   "predicted": 0.65649,
+   "observed": 0.65635
+  },
+  {
+   "bin": "0.7-0.8",
+   "n": 5211,
+   "predicted": 0.75333,
+   "observed": 0.74535
+  },
+  {
+   "bin": "0.8-0.9",
+   "n": 7919,
+   "predicted": 0.84906,
+   "observed": 0.84139
+  },
+  {
+   "bin": "0.9-1.0",
+   "n": 4360,
+   "predicted": 0.93828,
+   "observed": 0.94495
+  }
+ ],
+ "gbm_rounds_used": 223,
+ "logistic_l2": 10,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "app_formula_0.9^(elapsed/interval)",
+  "brier_baseline": 0.17988,
+  "brier_model": 0.15639,
+  "relative_brier": 0.13063,
+  "auc_baseline": 0.67436,
+  "auc_model": 0.75475,
+  "bootstrap_brier_reduction": {
+   "mean": 0.02358,
+   "lo95": 0.02132,
+   "hi95": 0.02599
+  },
+  "bootstrap_auc_gain": {
+   "mean": 0.07967,
+   "lo95": 0.07299,
+   "hi95": 0.08626
+  }
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 2921,
+    "brier_model": 0.16274,
+    "brier_baseline": 0.19022,
+    "auc_model": 0.76696,
+    "auc_baseline": 0.68539,
+    "relative_brier": 0.14446
+   },
+   "exam_focused": {
+    "n": 3212,
+    "brier_model": 0.16328,
+    "brier_baseline": 0.19033,
+    "auc_model": 0.74343,
+    "auc_baseline": 0.65385,
+    "relative_brier": 0.14212
+   },
+   "balanced": {
+    "n": 2842,
+    "brier_model": 0.16269,
+    "brier_baseline": 0.18556,
+    "auc_model": 0.74279,
+    "auc_baseline": 0.67584,
+    "relative_brier": 0.12322
+   },
+   "improving": {
+    "n": 2028,
+    "brier_model": 0.15597,
+    "brier_baseline": 0.18199,
+    "auc_model": 0.75214,
+    "auc_baseline": 0.67034,
+    "relative_brier": 0.14302
+   },
+   "inconsistent": {
+    "n": 2388,
+    "brier_model": 0.15356,
+    "brier_baseline": 0.17482,
+    "auc_model": 0.77575,
+    "auc_baseline": 0.71268,
+    "relative_brier": 0.1216
+   },
+   "overloaded": {
+    "n": 2880,
+    "brier_model": 0.16501,
+    "brier_baseline": 0.19631,
+    "auc_model": 0.78756,
+    "auc_baseline": 0.71731,
+    "relative_brier": 0.15943
+   },
+   "frequent_revision": {
+    "n": 3221,
+    "brier_model": 0.13183,
+    "brier_baseline": 0.14569,
+    "auc_model": 0.71022,
+    "auc_baseline": 0.5767,
+    "relative_brier": 0.09517
+   },
+   "fast_learning": {
+    "n": 2961,
+    "brier_model": 0.16354,
+    "brier_baseline": 0.18598,
+    "auc_model": 0.73428,
+    "auc_baseline": 0.64545,
+    "relative_brier": 0.12065
+   },
+   "consistent": {
+    "n": 2385,
+    "brier_model": 0.14886,
+    "brier_baseline": 0.16844,
+    "auc_model": 0.73551,
+    "auc_baseline": 0.6448,
+    "relative_brier": 0.11624
+   }
+  },
+  "interval": {
+   "1-6 days": {
+    "n": 11427,
+    "brier_model": 0.17726,
+    "brier_baseline": 0.20061,
+    "auc_model": 0.69646,
+    "auc_baseline": 0.59537,
+    "relative_brier": 0.11637
+   },
+   "7-29 days": {
+    "n": 5233,
+    "brier_model": 0.12864,
+    "brier_baseline": 0.13484,
+    "auc_model": 0.64668,
+    "auc_baseline": 0.5164,
+    "relative_brier": 0.04599
+   },
+   "<1 day": {
+    "n": 6967,
+    "brier_model": 0.14813,
+    "brier_baseline": 0.18828,
+    "auc_model": 0.83954,
+    "auc_baseline": 0.76137,
+    "relative_brier": 0.21323
+   },
+   "30+ days": {
+    "n": 1211,
+    "brier_model": 0.12679,
+    "brier_baseline": 0.13067,
+    "auc_model": 0.58597,
+    "auc_baseline": 0.46266,
+    "relative_brier": 0.02974
+   }
+  },
+  "lateness": {
+   "on time (1-1.5x)": {
+    "n": 13477,
+    "brier_model": 0.14604,
+    "brier_baseline": 0.16086,
+    "auc_model": 0.67301,
+    "auc_baseline": 0.54569,
+    "relative_brier": 0.09212
+   },
+   "very late (3x+)": {
+    "n": 3886,
+    "brier_model": 0.19382,
+    "brier_baseline": 0.24498,
+    "auc_model": 0.77215,
+    "auc_baseline": 0.6253,
+    "relative_brier": 0.20882
+   },
+   "late (1.5-3x)": {
+    "n": 5204,
+    "brier_model": 0.18783,
+    "brier_baseline": 0.21797,
+    "auc_model": 0.69479,
+    "auc_baseline": 0.54973,
+    "relative_brier": 0.1383
+   },
+   "early": {
+    "n": 2271,
+    "brier_model": 0.08169,
+    "brier_baseline": 0.09413,
+    "auc_model": 0.79112,
+    "auc_baseline": 0.67004,
+    "relative_brier": 0.13216
+   }
+  },
+  "school_calendar_cohort": {
+   "school calendar B (holiday days 70-77, inside the training period)": {
+    "n": 7736,
+    "brier_model": 0.15776,
+    "brier_baseline": 0.18195,
+    "auc_model": 0.75046,
+    "auc_baseline": 0.66647,
+    "relative_brier": 0.13293
+   },
+   "school calendar A (holiday days 45-52, inside the training period)": {
+    "n": 8348,
+    "brier_model": 0.15659,
+    "brier_baseline": 0.18047,
+    "auc_model": 0.75878,
+    "auc_baseline": 0.68092,
+    "relative_brier": 0.13228
+   },
+   "school calendar C (holiday days 102-109, inside the TEST period: distribution shift)": {
+    "n": 8754,
+    "brier_model": 0.15497,
+    "brier_baseline": 0.1775,
+    "auc_model": 0.7547,
+    "auc_baseline": 0.67492,
+    "relative_brier": 0.12694
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "brier": 0.17554,
+   "auc": 0.67409,
+   "brier_clean": 0.15639,
+   "brier_best_baseline": 0.17988
+  },
+  "history_features_missing": {
+   "brier": 0.18667,
+   "auc": 0.65818,
+   "brier_clean": 0.15639,
+   "brier_best_baseline": 0.17988
+  }
+ },
+ "sanity_shuffled_labels": {
+  "auc_of_5_shuffled_label_models": [
+   0.64195,
+   0.63529,
+   0.37718,
+   0.43601,
+   0.50069
+  ],
+  "mean_auc": 0.51822,
+  "expectation": "averages to about 0.5 (one random fit can land either side of 0.5 when features are strongly predictive); a mean clearly above 0.5 would mean leakage. This is a smoke test: the real leak protection is the strict past-only feature code, tested separately"
+ },
+ "feature_importance": [
+  [
+   "h_card_n",
+   0.17114
+  ],
+  [
+   "lapses",
+   0.13671
+  ],
+  [
+   "elapsed",
+   0.13223
+  ],
+  [
+   "ratio",
+   0.09229
+  ],
+  [
+   "h_n_student",
+   0.07059
+  ],
+  [
+   "h_rate_student",
+   0.06439
+  ],
+  [
+   "h_rate_student14",
+   0.06336
+  ],
+  [
+   "h_rate_subject",
+   0.05406
+  ],
+  [
+   "interval",
+   0.04752
+  ],
+  [
+   "reps",
+   0.04511
+  ],
+  [
+   "prev_grade",
+   0.04373
+  ],
+  [
+   "prev2_success",
+   0.03685
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_brier": 0.02974,
+  "calibration_ok": true,
+  "auc_not_worse": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "notes": [
+  "rows = reviews after the first one (the first has no elapsed time)",
+  "recall probability is an estimate from review history"
+ ],
+ "artifact": "retention/retention-0.2.0+cf78b22c.json",
+ "version": "retention-0.2.0+cf78b22c",
+ "seconds": 19.6
+}

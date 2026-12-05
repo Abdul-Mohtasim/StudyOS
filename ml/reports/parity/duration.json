@@ -1,0 +1,29 @@
+{
+ "task": "duration",
+ "rows_scored": 3271,
+ "rows_in_report": 3271,
+ "score_ms_per_1000_rows": 9.7,
+ "classification": false,
+ "range80_coverage_rescored": 0.82605,
+ "range80_coverage_report": 0.82605,
+ "rescored": {
+  "mae": 18.56177,
+  "rmse": 37.30895
+ },
+ "report": {
+  "mae": 18.56177,
+  "rmse": 37.30895
+ },
+ "abs_diff": {
+  "mae": 0.0,
+  "rmse": 0.0
+ },
+ "rows_match": true,
+ "metrics_match": true,
+ "passed": true,
+ "finite_predictions": true,
+ "prediction_range": [
+  5.24167,
+  233.48779
+ ]
+}

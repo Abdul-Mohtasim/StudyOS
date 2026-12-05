@@ -1,0 +1,644 @@
+{
+ "task": "recommendation_ranking",
+ "n_rows": {
+  "train": 229852,
+  "val": 22142,
+  "test": 22130
+ },
+ "features": [
+  "rule_priority",
+  "confidence",
+  "tier",
+  "list_size",
+  "hour",
+  "n_overdue",
+  "n_cards_due",
+  "idle_days",
+  "days_to_exam",
+  "h_n_shown",
+  "h_rate_student",
+  "h_n_kind",
+  "h_rate_kind",
+  "h_rate_kind14",
+  "h_mean_accept_hour",
+  "h_hour_gap",
+  "kind_0",
+  "kind_1",
+  "kind_2",
+  "kind_3",
+  "kind_4",
+  "kind_5",
+  "kind_6",
+  "kind_7",
+  "kind_8",
+  "kind_9",
+  "days_to_exam__missing",
+  "h_rate_kind14__missing",
+  "h_mean_accept_hour__missing",
+  "h_hour_gap__missing"
+ ],
+ "baselines": {
+  "overall_rate": {
+   "val": {
+    "auc": 0.5,
+    "brier": 0.22493,
+    "logloss": 0.64214,
+    "ece": 0.00259,
+    "base_rate": 0.34166,
+    "precision": 0.34166,
+    "recall": 1.0,
+    "f1": 0.50931,
+    "threshold": 0.05
+   },
+   "test": {
+    "auc": 0.5,
+    "brier": 0.22418,
+    "logloss": 0.64057,
+    "ece": 0.00502,
+    "base_rate": 0.33922,
+    "precision": 0.33922,
+    "recall": 1.0,
+    "f1": 0.5066,
+    "threshold": 0.05
+   }
+  },
+  "kind_popularity": {
+   "val": {
+    "auc": 0.61526,
+    "brier": 0.21462,
+    "logloss": 0.61993,
+    "ece": 0.00674,
+    "base_rate": 0.34166,
+    "precision": 0.36276,
+    "recall": 0.85658,
+    "f1": 0.50967,
+    "threshold": 0.25
+   },
+   "test": {
+    "auc": 0.62423,
+    "brier": 0.21271,
+    "logloss": 0.61568,
+    "ece": 0.00589,
+    "base_rate": 0.33922,
+    "precision": 0.36433,
+    "recall": 0.86013,
+    "f1": 0.51185,
+    "threshold": 0.25
+   }
+  },
+  "student_history_rate": {
+   "val": {
+    "auc": 0.58524,
+    "brier": 0.2209,
+    "logloss": 0.63331,
+    "ece": 0.01815,
+    "base_rate": 0.34166,
+    "precision": 0.34807,
+    "recall": 0.9733,
+    "f1": 0.51276,
+    "threshold": 0.2
+   },
+   "test": {
+    "auc": 0.5834,
+    "brier": 0.22009,
+    "logloss": 0.63154,
+    "ece": 0.01494,
+    "base_rate": 0.33922,
+    "precision": 0.34451,
+    "recall": 0.97309,
+    "f1": 0.50886,
+    "threshold": 0.2
+   }
+  },
+  "student_x_kind_history": {
+   "val": {
+    "auc": 0.70854,
+    "brier": 0.19647,
+    "logloss": 0.57834,
+    "ece": 0.0106,
+    "base_rate": 0.34166,
+    "precision": 0.45844,
+    "recall": 0.74356,
+    "f1": 0.56718,
+    "threshold": 0.29
+   },
+   "test": {
+    "auc": 0.70676,
+    "brier": 0.19637,
+    "logloss": 0.57863,
+    "ece": 0.01159,
+    "base_rate": 0.33922,
+    "precision": 0.46141,
+    "recall": 0.7176,
+    "f1": 0.56167,
+    "threshold": 0.29
+   }
+  }
+ },
+ "best_baseline_by_validation": "student_x_kind_history",
+ "models": {
+  "logistic": {
+   "train": {
+    "auc": 0.6966,
+    "brier": 0.20073,
+    "logloss": 0.58751,
+    "ece": 0.00609,
+    "base_rate": 0.34425,
+    "precision": 0.60987,
+    "recall": 0.30954,
+    "f1": 0.41066,
+    "threshold": 0.5
+   },
+   "val": {
+    "auc": 0.73271,
+    "brier": 0.1904,
+    "logloss": 0.56354,
+    "ece": 0.01152,
+    "base_rate": 0.34166,
+    "precision": 0.63235,
+    "recall": 0.38652,
+    "f1": 0.47978,
+    "threshold": 0.5
+   },
+   "test": {
+    "auc": 0.72728,
+    "brier": 0.19165,
+    "logloss": 0.56623,
+    "ece": 0.01852,
+    "base_rate": 0.33922,
+    "precision": 0.61121,
+    "recall": 0.39496,
+    "f1": 0.47985,
+    "threshold": 0.5
+   }
+  },
+  "gbm": {
+   "train": {
+    "auc": 0.7051,
+    "brier": 0.19851,
+    "logloss": 0.58223,
+    "ece": 0.00434,
+    "base_rate": 0.34425,
+    "precision": 0.61247,
+    "recall": 0.33458,
+    "f1": 0.43275,
+    "threshold": 0.5
+   },
+   "val": {
+    "auc": 0.73586,
+    "brier": 0.18925,
+    "logloss": 0.56066,
+    "ece": 0.01048,
+    "base_rate": 0.34166,
+    "precision": 0.63365,
+    "recall": 0.40925,
+    "f1": 0.49731,
+    "threshold": 0.5
+   },
+   "test": {
+    "auc": 0.72937,
+    "brier": 0.19072,
+    "logloss": 0.5639,
+    "ece": 0.00908,
+    "base_rate": 0.33922,
+    "precision": 0.61439,
+    "recall": 0.40602,
+    "f1": 0.48893,
+    "threshold": 0.5
+   }
+  }
+ },
+ "selected_by_validation": "gbm",
+ "platt_calibration_used": true,
+ "final_model": {
+  "train": {
+   "auc": 0.7051,
+   "brier": 0.19856,
+   "logloss": 0.58234,
+   "ece": 0.00714,
+   "base_rate": 0.34425,
+   "precision": 0.47266,
+   "recall": 0.7033,
+   "f1": 0.56536,
+   "threshold": 0.3
+  },
+  "val": {
+   "auc": 0.73586,
+   "brier": 0.18915,
+   "logloss": 0.56026,
+   "ece": 0.00477,
+   "base_rate": 0.34166,
+   "precision": 0.49652,
+   "recall": 0.71765,
+   "f1": 0.58695,
+   "threshold": 0.3
+  },
+  "test": {
+   "auc": 0.72937,
+   "brier": 0.19076,
+   "logloss": 0.56397,
+   "ece": 0.01151,
+   "base_rate": 0.33922,
+   "precision": 0.49321,
+   "recall": 0.70681,
+   "f1": 0.581,
+   "threshold": 0.3
+  }
+ },
+ "calibration_table_test": [
+  {
+   "bin": "0.0-0.1",
+   "n": 883,
+   "predicted": 0.08401,
+   "observed": 0.07361
+  },
+  {
+   "bin": "0.1-0.2",
+   "n": 5905,
+   "predicted": 0.15111,
+   "observed": 0.16071
+  },
+  {
+   "bin": "0.2-0.3",
+   "n": 4584,
+   "predicted": 0.24714,
+   "observed": 0.25894
+  },
+  {
+   "bin": "0.3-0.4",
+   "n": 3391,
+   "predicted": 0.3481,
+   "observed": 0.35181
+  },
+  {
+   "bin": "0.4-0.5",
+   "n": 2480,
+   "predicted": 0.44739,
+   "observed": 0.44435
+  },
+  {
+   "bin": "0.5-0.6",
+   "n": 1941,
+   "predicted": 0.54846,
+   "observed": 0.51984
+  },
+  {
+   "bin": "0.6-0.7",
+   "n": 1619,
+   "predicted": 0.64843,
+   "observed": 0.62322
+  },
+  {
+   "bin": "0.7-0.8",
+   "n": 1003,
+   "predicted": 0.74471,
+   "observed": 0.72981
+  },
+  {
+   "bin": "0.8-0.9",
+   "n": 324,
+   "predicted": 0.81561,
+   "observed": 0.80556
+  }
+ ],
+ "gbm_rounds_used": 235,
+ "logistic_l2": 0.1,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "student_x_kind_history",
+  "brier_baseline": 0.19637,
+  "brier_model": 0.19076,
+  "relative_brier": 0.02857,
+  "auc_baseline": 0.70676,
+  "auc_model": 0.72937,
+  "bootstrap_brier_reduction": {
+   "mean": 0.00557,
+   "lo95": 0.00471,
+   "hi95": 0.00652
+  },
+  "bootstrap_auc_gain": {
+   "mean": 0.02275,
+   "lo95": 0.0189,
+   "hi95": 0.02685
+  }
+ },
+ "by_group": {
+  "kind": {
+   "overdue": {
+    "n": 3586,
+    "brier_model": 0.21997,
+    "brier_baseline": 0.22369,
+    "auc_model": 0.69748,
+    "auc_baseline": 0.69325,
+    "relative_brier": 0.01662
+   },
+   "first_task": {
+    "n": 3601,
+    "brier_model": 0.19461,
+    "brier_baseline": 0.19954,
+    "auc_model": 0.69705,
+    "auc_baseline": 0.67829,
+    "relative_brier": 0.02468
+   },
+   "cards_due": {
+    "n": 3533,
+    "brier_model": 0.18329,
+    "brier_baseline": 0.18655,
+    "auc_model": 0.68201,
+    "auc_baseline": 0.66315,
+    "relative_brier": 0.01745
+   },
+   "difficult_cards": {
+    "n": 1404,
+    "brier_model": 0.17341,
+    "brier_baseline": 0.18285,
+    "auc_model": 0.66974,
+    "auc_baseline": 0.6285,
+    "relative_brier": 0.05161
+   },
+   "focus": {
+    "n": 2026,
+    "brier_model": 0.16869,
+    "brier_baseline": 0.17472,
+    "auc_model": 0.68693,
+    "auc_baseline": 0.65615,
+    "relative_brier": 0.03451
+   },
+   "due_soon": {
+    "n": 2356,
+    "brier_model": 0.21839,
+    "brier_baseline": 0.22322,
+    "auc_model": 0.69553,
+    "auc_baseline": 0.68489,
+    "relative_brier": 0.02162
+   },
+   "plan_today": {
+    "n": 3615,
+    "brier_model": 0.17304,
+    "brier_baseline": 0.17779,
+    "auc_model": 0.71491,
+    "auc_baseline": 0.69132,
+    "relative_brier": 0.02674
+   },
+   "subject_gap": {
+    "n": 977,
+    "brier_model": 0.15121,
+    "brier_baseline": 0.16161,
+    "auc_model": 0.71169,
+    "auc_baseline": 0.67448,
+    "relative_brier": 0.06436
+   },
+   "exam_prep": {
+    "n": 963,
+    "brier_model": 0.20711,
+    "brier_baseline": 0.22457,
+    "auc_model": 0.69846,
+    "auc_baseline": 0.62573,
+    "relative_brier": 0.07776
+   }
+  },
+  "history_size": {
+   "15+ past": {
+    "n": 22130,
+    "brier_model": 0.19076,
+    "brier_baseline": 0.19637,
+    "auc_model": 0.72937,
+    "auc_baseline": 0.70676,
+    "relative_brier": 0.02857
+   }
+  },
+  "pattern": {
+   "consistent": {
+    "n": 2713,
+    "brier_model": 0.18675,
+    "brier_baseline": 0.19505,
+    "auc_model": 0.74182,
+    "auc_baseline": 0.7128,
+    "relative_brier": 0.04255
+   },
+   "fast_learning": {
+    "n": 2439,
+    "brier_model": 0.18983,
+    "brier_baseline": 0.19376,
+    "auc_model": 0.72211,
+    "auc_baseline": 0.70605,
+    "relative_brier": 0.02032
+   },
+   "procrastinating": {
+    "n": 2631,
+    "brier_model": 0.19255,
+    "brier_baseline": 0.19753,
+    "auc_model": 0.71927,
+    "auc_baseline": 0.69399,
+    "relative_brier": 0.02524
+   },
+   "improving": {
+    "n": 2183,
+    "brier_model": 0.19342,
+    "brier_baseline": 0.19913,
+    "auc_model": 0.74111,
+    "auc_baseline": 0.71905,
+    "relative_brier": 0.02869
+   },
+   "exam_focused": {
+    "n": 2679,
+    "brier_model": 0.19429,
+    "brier_baseline": 0.19895,
+    "auc_model": 0.71594,
+    "auc_baseline": 0.69568,
+    "relative_brier": 0.02344
+   },
+   "frequent_revision": {
+    "n": 1931,
+    "brier_model": 0.19278,
+    "brier_baseline": 0.20046,
+    "auc_model": 0.72976,
+    "auc_baseline": 0.70099,
+    "relative_brier": 0.03828
+   },
+   "overloaded": {
+    "n": 3109,
+    "brier_model": 0.18868,
+    "brier_baseline": 0.19349,
+    "auc_model": 0.73061,
+    "auc_baseline": 0.70828,
+    "relative_brier": 0.02489
+   },
+   "inconsistent": {
+    "n": 1917,
+    "brier_model": 0.18571,
+    "brier_baseline": 0.19169,
+    "auc_model": 0.74786,
+    "auc_baseline": 0.72493,
+    "relative_brier": 0.03122
+   },
+   "balanced": {
+    "n": 2528,
+    "brier_model": 0.19295,
+    "brier_baseline": 0.19796,
+    "auc_model": 0.72189,
+    "auc_baseline": 0.70138,
+    "relative_brier": 0.02534
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "brier": 0.20085,
+   "auc": 0.69013,
+   "brier_clean": 0.19076,
+   "brier_best_baseline": 0.19637
+  },
+  "history_features_missing": {
+   "brier": 0.21137,
+   "auc": 0.6487,
+   "brier_clean": 0.19076,
+   "brier_best_baseline": 0.19637
+  }
+ },
+ "sanity_shuffled_labels": {
+  "auc_of_5_shuffled_label_models": [
+   0.56171,
+   0.55863,
+   0.52448,
+   0.47178,
+   0.44566
+  ],
+  "mean_auc": 0.51245,
+  "expectation": "averages to about 0.5 (one random fit can land either side of 0.5 when features are strongly predictive); a mean clearly above 0.5 would mean leakage. This is a smoke test: the real leak protection is the strict past-only feature code, tested separately"
+ },
+ "feature_importance": [
+  [
+   "h_rate_kind",
+   0.13065
+  ],
+  [
+   "rule_priority",
+   0.10961
+  ],
+  [
+   "h_hour_gap",
+   0.08763
+  ],
+  [
+   "h_rate_student",
+   0.0804
+  ],
+  [
+   "days_to_exam",
+   0.07475
+  ],
+  [
+   "h_n_kind",
+   0.06784
+  ],
+  [
+   "n_overdue",
+   0.06093
+  ],
+  [
+   "hour",
+   0.05716
+  ],
+  [
+   "confidence",
+   0.05528
+  ],
+  [
+   "h_mean_accept_hour",
+   0.05465
+  ],
+  [
+   "list_size",
+   0.05371
+  ],
+  [
+   "h_n_shown",
+   0.0424
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_brier": 0.01662,
+  "calibration_ok": true,
+  "auc_not_worse": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students",
+  "ranking_beats_app_rule": true
+ },
+ "notes": [
+  "label = tapped (feedback), not 'helped'",
+  "ranking is evaluated on the lists of suggestions the student saw on one day",
+  "the shown POSITION is not a feature: in production the ranker decides the position",
+  "LIMITATION: logged taps are biased by the order the old engine used (top items get tapped more). Offline NDCG on logged data therefore flatters orders similar to the old one and cannot prove that a new order increases real usefulness; an A/B test with consent is required before any claim"
+ ],
+ "extra": {
+  "lists_test": 4981,
+  "lists_with_an_accepted_item": 4187,
+  "metrics": {
+   "model": {
+    "ndcg_at_3": 0.77965,
+    "precision_top1": 0.56956,
+    "hit_at_1_among_lists_with_accept": 0.67757
+   },
+   "app_rule_priority": {
+    "ndcg_at_3": 0.74977,
+    "precision_top1": 0.52981,
+    "hit_at_1_among_lists_with_accept": 0.63028
+   },
+   "kind_popularity": {
+    "ndcg_at_3": 0.72094,
+    "precision_top1": 0.51737,
+    "hit_at_1_among_lists_with_accept": 0.61548
+   },
+   "student_x_kind_history": {
+    "ndcg_at_3": 0.76192,
+    "precision_top1": 0.55812,
+    "hit_at_1_among_lists_with_accept": 0.66396
+   },
+   "random_order": {
+    "ndcg_at_3": 0.59095,
+    "precision_top1": 0.35013,
+    "hit_at_1_among_lists_with_accept": 0.41653
+   }
+  },
+  "model_minus_app_rule_priority": {
+   "ndcg_at_3": {
+    "mean": 0.02911,
+    "lo95": 0.02093,
+    "hi95": 0.03697
+   },
+   "precision_top1": {
+    "mean": 0.03982,
+    "lo95": 0.02816,
+    "hi95": 0.05145
+   }
+  },
+  "model_minus_student_x_kind_history": {
+   "ndcg_at_3": {
+    "mean": 0.01726,
+    "lo95": 0.01199,
+    "hi95": 0.02263
+   },
+   "precision_top1": {
+    "mean": 0.0112,
+    "lo95": 0.00423,
+    "hi95": 0.01851
+   }
+  }
+ },
+ "artifact": "recommendation_ranking/recommendation_ranking-0.1.0+c60287e3.json",
+ "version": "recommendation_ranking-0.1.0+c60287e3",
+ "seconds": 29.9
+}

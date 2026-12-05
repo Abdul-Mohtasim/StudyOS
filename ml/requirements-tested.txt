@@ -1,0 +1,3 @@
+# Exact versions the package was built and tested with (Python 3.12). Use these for the most faithful reproduction.
+numpy==2.5.5
+pandas==3.0.2

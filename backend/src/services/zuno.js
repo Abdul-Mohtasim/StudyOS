@@ -1,6 +1,6 @@
 "use strict";
 
-/* ZUNO study assistant (the language-model part). Flow for every request:
+/* Flame study assistant (the language-model part). Flow for every request:
    sign-in (route) -> student id from the token -> opt-in check -> provider configured? -> per-minute and per-day limits -> read ONLY this
    student's own notes/task -> data minimisation (a few short excerpts, no name, no email, no ids) -> prompt with injection defence ->
    provider (timeout, one retry) -> output validation -> answer. The model has no tools: it cannot read the database, change a task,
@@ -21,7 +21,7 @@ const limits = () => ({ perMin: num(process.env.AI_PER_MINUTE, 5), perDay: num(p
 const recent = new Map();                                             // student -> request times (last minute)
 const day = (now) => new Date(now).toISOString().slice(0, 10);
 const NEEDS_NOTE = new Set(["summarize_note"]);
-const MSG = { ok: "", unavailable: "ZUNO could not answer right now. The rest of StudyOS works as usual." };
+const MSG = { ok: "", unavailable: "Flame could not answer right now. The rest of StudyOS works as usual." };
 
 async function status(studentId) {
   const cfg = provider.config(), p = await IntelProfile.findOne({ student: studentId }).select("ai").lean();
@@ -47,13 +47,13 @@ async function ask(studentId, body, now = Date.now(), deps = {}) {
   const v = validate(body);
   if (v.error) return { status: 400, ok: false, message: v.error };
   const cfg = deps.config || provider.config();
-  if (!cfg.configured) return { status: 200, available: false, reason: "not_configured", message: "ZUNO's AI is not set up on this server yet. Everything else in StudyOS works." };
+  if (!cfg.configured) return { status: 200, available: false, reason: "not_configured", message: "Flame's AI is not set up on this server yet. Everything else in StudyOS works." };
   const prof = await IntelProfile.findOne({ student: studentId }).select("ai").lean();
-  if (!prof || prof.ai !== true) return { status: 200, available: false, reason: "ai_off", message: "ZUNO AI is off. You can turn it on under Privacy and controls." };
+  if (!prof || prof.ai !== true) return { status: 200, available: false, reason: "ai_off", message: "Flame AI is off. You can turn it on under Privacy and controls." };
   const L = limits(), times = (recent.get(String(studentId)) || []).filter((t) => now - t < 60000);
   if (times.length >= L.perMin) { monitor.count("ai.rate_limited"); return { status: 429, ok: false, message: "Please wait a moment before asking again." }; }
   const used = await AiUsage.findOne({ student: studentId, day: day(now) }).lean();
-  if (used && (used.requests >= L.perDay || used.tokens >= L.tokensPerDay)) { monitor.count("ai.budget_reached"); return { status: 200, available: true, ok: false, reason: "limit", message: "You have reached today's ZUNO limit. It resets tomorrow." }; }
+  if (used && (used.requests >= L.perDay || used.tokens >= L.tokensPerDay)) { monitor.count("ai.budget_reached"); return { status: 200, available: true, ok: false, reason: "limit", message: "You have reached today's Flame limit. It resets tomorrow." }; }
   times.push(now); recent.set(String(studentId), times);
   if (recent.size > 5000) recent.delete(recent.keys().next().value);
 
@@ -69,7 +69,7 @@ async function ask(studentId, body, now = Date.now(), deps = {}) {
     if (!task) return { status: 404, ok: false, message: "Task not found." };
   }
   const r = q.noteId ? ctx.retrieve(notes, "", 1) : ctx.retrieve(notes, `${q.question} ${q.subject}`, 3);
-  if (["flashcards", "questions", "summarize_note"].includes(q.mode) && !r.snippets.length) return { status: 200, available: true, ok: false, reason: "no_notes", message: "ZUNO needs one of your notes to work from. Add a note for this subject first." };
+  if (["flashcards", "questions", "summarize_note"].includes(q.mode) && !r.snippets.length) return { status: 200, available: true, ok: false, reason: "no_notes", message: "Flame needs one of your notes to work from. Add a note for this subject first." };
   const prompt = ctx.buildPrompt(q.mode, { question: q.question, snippets: r.snippets, subject: q.subject || (task && task.subject) || "", task: task ? `${task.title} (about ${task.duration} min)` : "" });
   const flagged = r.flagged + prompt.flagged;
   if (flagged) monitor.log("ai.injection_text_removed", { count: flagged });

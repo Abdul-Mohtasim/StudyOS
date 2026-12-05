@@ -1,0 +1,2 @@
+# Keep every file byte-for-byte (model files are hash-checked; a line-ending conversion would break the checks).
+* -text

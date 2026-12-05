@@ -1,0 +1,246 @@
+{
+ "task": "revision_schedule",
+ "n_rows": {
+  "train": 274199,
+  "val": 30652,
+  "test": 16999,
+  "test_scored": 16999
+ },
+ "features": [
+  "log_interval",
+  "ease",
+  "reps",
+  "lapses",
+  "prev_success",
+  "prev_grade",
+  "prev2_success",
+  "h_n_student",
+  "h_rate_student",
+  "h_rate_student14",
+  "h_rate_subject",
+  "h_card_n",
+  "prev2_success__missing",
+  "h_rate_student14__missing",
+  "h_rate_subject__missing"
+ ],
+ "recall_probability_test": {
+  "hlr_model": {
+   "auc": 0.80873,
+   "brier": 0.12336,
+   "logloss": 0.39736,
+   "ece": 0.02143
+  },
+  "app_formula_baseline": {
+   "auc": 0.68654,
+   "brier": 0.15845,
+   "logloss": 0.49598,
+   "ece": 0.0595
+  }
+ },
+ "scheduling_test_all": {
+  "sm2_app": {
+   "mean_true_recall": 0.89078,
+   "share_recall_below_0.8": 0.14954,
+   "share_recall_above_0.97": 0.30719,
+   "mean_abs_gap_to_0.9": 0.08244,
+   "median_interval_days": 6.0,
+   "geometric_mean_interval_days": 1.6014,
+   "reviews_per_100_card_days": 470.5725,
+   "median_abs_log_interval_error_vs_oracle": 0.79514
+  },
+  "leitner_boxes": {
+   "mean_true_recall": 0.75308,
+   "share_recall_below_0.8": 0.47467,
+   "share_recall_above_0.97": 0.10265,
+   "mean_abs_gap_to_0.9": 0.18134,
+   "median_interval_days": 7.0,
+   "geometric_mean_interval_days": 6.97892,
+   "reviews_per_100_card_days": 32.39277,
+   "median_abs_log_interval_error_vs_oracle": 1.04131
+  },
+  "hlr_model": {
+   "mean_true_recall": 0.89855,
+   "share_recall_below_0.8": 0.08918,
+   "share_recall_above_0.97": 0.09424,
+   "mean_abs_gap_to_0.9": 0.05398,
+   "median_interval_days": 3.62156,
+   "geometric_mean_interval_days": 3.33594,
+   "reviews_per_100_card_days": 86.61776,
+   "median_abs_log_interval_error_vs_oracle": 0.477
+  },
+  "oracle_true_stability": {
+   "mean_true_recall": 0.88198,
+   "share_recall_below_0.8": 0.07518,
+   "share_recall_above_0.97": 0.0,
+   "mean_abs_gap_to_0.9": 0.01802,
+   "median_interval_days": 6.03082,
+   "geometric_mean_interval_days": 4.69768,
+   "reviews_per_100_card_days": 77.78631,
+   "median_abs_log_interval_error_vs_oracle": 0.0
+  }
+ },
+ "scheduling_test_only_reviews_with_sm2_interval_ge_1_day": {
+  "sm2_app": {
+   "mean_true_recall": 0.86021,
+   "share_recall_below_0.8": 0.19312,
+   "share_recall_above_0.97": 0.1053,
+   "mean_abs_gap_to_0.9": 0.07858,
+   "median_interval_days": 8.0,
+   "geometric_mean_interval_days": 7.81793,
+   "reviews_per_100_card_days": 24.86226,
+   "median_abs_log_interval_error_vs_oracle": 0.55415
+  },
+  "leitner_boxes": {
+   "mean_true_recall": 0.7837,
+   "share_recall_below_0.8": 0.46729,
+   "share_recall_above_0.97": 0.07536,
+   "mean_abs_gap_to_0.9": 0.14627,
+   "median_interval_days": 14.0,
+   "geometric_mean_interval_days": 12.29384,
+   "reviews_per_100_card_days": 12.69047,
+   "median_abs_log_interval_error_vs_oracle": 0.94299
+  },
+  "hlr_model": {
+   "mean_true_recall": 0.91292,
+   "share_recall_below_0.8": 0.01633,
+   "share_recall_above_0.97": 0.06655,
+   "mean_abs_gap_to_0.9": 0.03809,
+   "median_interval_days": 5.85539,
+   "geometric_mean_interval_days": 5.7734,
+   "reviews_per_100_card_days": 39.11252,
+   "median_abs_log_interval_error_vs_oracle": 0.39315
+  }
+ },
+ "bootstrap_gap_reduction_vs_sm2": {
+  "mean": 0.02841,
+  "lo95": 0.02672,
+  "hi95": 0.03031
+ },
+ "bootstrap_gap_reduction_vs_leitner": {
+  "mean": 0.12777,
+  "lo95": 0.12168,
+  "hi95": 0.13334
+ },
+ "by_pattern": {
+  "procrastinating": {
+   "n": 2388,
+   "gap_sm2": 0.08453,
+   "gap_model": 0.06488,
+   "relative_improvement": 0.23245
+  },
+  "consistent": {
+   "n": 1606,
+   "gap_sm2": 0.07949,
+   "gap_model": 0.04229,
+   "relative_improvement": 0.46792
+  },
+  "fast_learning": {
+   "n": 1844,
+   "gap_sm2": 0.08148,
+   "gap_model": 0.05015,
+   "relative_improvement": 0.38447
+  },
+  "improving": {
+   "n": 1645,
+   "gap_sm2": 0.08055,
+   "gap_model": 0.05013,
+   "relative_improvement": 0.37771
+  },
+  "frequent_revision": {
+   "n": 1589,
+   "gap_sm2": 0.07455,
+   "gap_model": 0.04373,
+   "relative_improvement": 0.41344
+  },
+  "balanced": {
+   "n": 1551,
+   "gap_sm2": 0.0795,
+   "gap_model": 0.04451,
+   "relative_improvement": 0.44011
+  },
+  "overloaded": {
+   "n": 2539,
+   "gap_sm2": 0.08833,
+   "gap_model": 0.06372,
+   "relative_improvement": 0.27854
+  },
+  "exam_focused": {
+   "n": 2047,
+   "gap_sm2": 0.08512,
+   "gap_model": 0.05777,
+   "relative_improvement": 0.32134
+  },
+  "inconsistent": {
+   "n": 1790,
+   "gap_sm2": 0.08315,
+   "gap_model": 0.05652,
+   "relative_improvement": 0.32032
+  }
+ },
+ "robustness_no_history_features": {
+  "mean_abs_gap_to_0.9": 0.08286,
+  "mean_abs_gap_sm2": 0.08244
+ },
+ "learned_weights": [
+  [
+   "h_card_n",
+   1.23221
+  ],
+  [
+   "lapses",
+   -1.06882
+  ],
+  [
+   "reps",
+   0.49123
+  ],
+  [
+   "prev_success",
+   -0.28687
+  ],
+  [
+   "ease",
+   0.27269
+  ],
+  [
+   "prev_grade",
+   0.20512
+  ],
+  [
+   "log_interval",
+   0.12531
+  ],
+  [
+   "prev2_success",
+   0.05128
+  ],
+  [
+   "h_rate_student14",
+   0.03602
+  ],
+  [
+   "prev2_success__missing",
+   -0.03035
+  ]
+ ],
+ "best_step": 500,
+ "gate": {
+  "relative_gap_improvement_vs_sm2": 0.34527,
+  "bootstrap_excludes_zero": true,
+  "relative_improvement_ok": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": 0.23245,
+  "prob_model_calibrated": true,
+  "passes_synthetic_gate": true,
+  "claims": "scored against the SYNTHETIC generator's hidden memory process only"
+ },
+ "target_recall": 0.9,
+ "notes": [
+  "intervals are for a 90% recall target",
+  "the model sees only review history; the hidden true stability is used only to score",
+  "reviews with a 10-minute relearning interval after a lapse are included in 'all'; see the >=1-day block for normal reviews"
+ ],
+ "artifact": "revision_schedule/revision_schedule-0.1.0+c60287e3.json",
+ "version": "revision_schedule-0.1.0+c60287e3",
+ "seconds": 3.5
+}

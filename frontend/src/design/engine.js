@@ -896,7 +896,7 @@ const RPI=()=>DZ.gi('repeat');
 const BLI=()=>DZ.gi('bell');
 const hxRow=(t,ed)=>{
   const c=hxSubCol(t.subject),du=hxDue(t);
-  return `<div class="trow tkr${t.done?' dn2':''}" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}${t.done?`<u><img class="tdimg" src="/icons/tick-done.png" alt="" draggable="false"></u>`:''}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}${t.done?`<span class="tkx dd">${esc(hxDoneTxt(t))}</span>`:(du.txt?`<span class="tkx${du.cls?' '+du.cls:''}">${esc(du.txt+(t.dueTime?' · '+hxTime(t.dueTime):''))}</span>`:'')}${!t.done&&t.repeat&&t.repeat!=='none'?`<span class="tkx rp" title="${esc(tr(RPL[t.repeat]||'Repeats'))}">${RPI()}${esc(tr(RPL[t.repeat]||''))}</span>`:''}${!t.done&&t.reminder&&t.reminder!=='none'&&t.dueTime?`<span class="tkx rp" aria-label="${esc(tr('Reminder on'))}">${BLI()}</span>`:''}${t.priority==='high'&&!t.done?`<span class="tkp">${tr('High')}</span>`:''}</div>${t.notes&&!t.done?`<div class="tkn">${esc(t.notes)}</div>`:''}</div><div class="cb${t.done?' ck':''}" data-cb role="checkbox" aria-checked="${!!t.done}" aria-label="${esc(tr('Finish task'))}">${t.done?CHECK:''}</div>${ed?`<button type="button" class="tedit" data-edit="${esc(t.id)}" aria-label="${esc(tr('Edit'))} ${esc(t.title)}"><img class="edimg" src="/icons/edit.png" alt="" draggable="false"></button>`:''}</div>`;
+  return `<div class="trow tkr${t.done?' dn2':''}" data-tid="${esc(t.id)}" style="--sc:${c}"><span class="tki" aria-hidden="true">${subGlyph(t.subject)}${t.done?`<u><img class="tdimg" src="/icons/tick-done.png" alt="" draggable="false"></u>`:''}</span><div class="tkb"><div class="tt">${esc(t.title)}</div><div class="tkm"><span class="tks"><i></i>${esc(t.subject||'')}</span>${t.minutes?`<span class="tkx">${esc(hxMin(t.minutes))}</span>`:''}${(()=>{const h=!t.done&&DZ.icHint?DZ.icHint(t.id):null;return h?`<span class="tkx ih" title="${esc(h.note||'')}">${esc(tr('about'))} ${esc(hxMin(h.minutes))} ${esc(tr('for you'))}</span>`:''})()}${t.done?`<span class="tkx dd">${esc(hxDoneTxt(t))}</span>`:(du.txt?`<span class="tkx${du.cls?' '+du.cls:''}">${esc(du.txt+(t.dueTime?' · '+hxTime(t.dueTime):''))}</span>`:'')}${!t.done&&t.repeat&&t.repeat!=='none'?`<span class="tkx rp" title="${esc(tr(RPL[t.repeat]||'Repeats'))}">${RPI()}${esc(tr(RPL[t.repeat]||''))}</span>`:''}${!t.done&&t.reminder&&t.reminder!=='none'&&t.dueTime?`<span class="tkx rp" aria-label="${esc(tr('Reminder on'))}">${BLI()}</span>`:''}${t.priority==='high'&&!t.done?`<span class="tkp">${tr('High')}</span>`:''}</div>${t.notes&&!t.done?`<div class="tkn">${esc(t.notes)}</div>`:''}</div><div class="cb${t.done?' ck':''}" data-cb role="checkbox" aria-checked="${!!t.done}" aria-label="${esc(tr('Finish task'))}">${t.done?CHECK:''}</div>${ed?`<button type="button" class="tedit" data-edit="${esc(t.id)}" aria-label="${esc(tr('Edit'))} ${esc(t.title)}"><img class="edimg" src="/icons/edit.png" alt="" draggable="false"></button>`:''}</div>`;
 };
 const hxRing=(sz,sw,pct)=>{const r=(sz-sw)/2,c=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" style="stroke:var(--track)" stroke-width="${sw}"/><circle class="rp" data-c="${c}" data-p="${pct}" cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" style="stroke:var(--mv)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c} ${c}" stroke-dashoffset="${c*(1-pct)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`};
 const QAI={
@@ -1216,7 +1216,7 @@ const actView=()=>{
  const open=actOpen();
  const g=[['od','Overdue',open.filter(t=>t.when==='overdue'),'od'],['td','Today',open.filter(t=>t.when==='today'),''],['wk','This week',open.filter(t=>t.when==='week'),''],['lt','Later',open.filter(t=>t.when==='later'),'']].filter(x=>x[2].length).map(x=>({k:x[0],l:x[1],cls:x[3],rows:x[2].slice().sort(sorter)}));
  const P=takeG(g);
- let h=fchips('data-tkflt',[['Today','Today'],['Week','Week'],['All','All'],['Overdue','Overdue']],TS.flt,'Overdue')+subChips()+fbar();
+ let h=(DZ.icBanner?DZ.icBanner():'')+fchips('data-tkflt',[['Today','Today'],['Week','Week'],['All','All'],['Overdue','Overdue']],TS.flt,'Overdue')+subChips()+fbar();
  h+=P.out.map(x=>fold('a'+x.k,tr(x.l),x.total,x.cls,x.rows.map(swipeRow).join(''))).join('');
  if(!P.out.length)h+=empty('done',TS.flt==='Overdue'?'Nothing is overdue':'All caught up',TS.flt==='Today'?'Nothing left for today. Check Upcoming or add a task.':'No tasks match this filter.','Create a task');
  h+=moreBtn(P.more);
@@ -1378,6 +1378,8 @@ const saveSheet=async()=>{
 const tasksPlay3=()=>{
  tasksPlay2();
  const old=R.onclick;
+ try{if(DZ.icWarm)DZ.icWarm()}catch(_){}
+ R.addEventListener('click',e=>{const b=e.target.closest('[data-ictk]');if(b){e.stopPropagation();hap('light');DZ.icTk(b.dataset.ictk)}},true);
  const sc0=R.querySelector('[data-tsubs]');if(sc0)sc0.scrollLeft=TS.scx||0;
  if(TS.sOn){const i=R.querySelector('[data-tksq]');if(i){if(TS.sq){const r=R.querySelector('[data-tkres2]');if(r)hl(r,TS.sq)}if(TS.sFocus){TS.sFocus=false;setTimeout(()=>{try{i.focus()}catch(_){}},80)}}}
  if(SN)snackShow(false);
@@ -2343,7 +2345,7 @@ ${sp.length?`<div class="card" style="border-radius:22px;display:grid;gap:10px">
 };
 const studyHtml=()=>{
   const w=D.week||{minutes:0},ex=D.exam,nb=badgeList().filter(b=>b[1]).length;
-  const SIC={'data-sgo="Weekly report"':['s-report','#2e9bfe'],'data-sgo="Weekly target"':['s-target','#e02f24'],'data-sgo="Exam mode"':['s-exam','#fe392f'],'data-sgo="Learning path"':['s-path','#7613fe'],'data-sgo="Badges"':['s-badges','#fec413'],'data-open="flashcards"':['s-cards','#10cfe3'],'data-open="subjects"':['s-notes','#fe1387'],'data-open="grades"':['s-grades','#24e062'],'data-sgo="Intelligence"':['s-intel','#19d9b0']};
+  const SIC={'data-sgo="Weekly report"':['s-report','#2e9bfe'],'data-sgo="Weekly target"':['s-target','#e02f24'],'data-sgo="Exam mode"':['s-exam','#fe392f'],'data-sgo="Learning path"':['s-path','#7613fe'],'data-sgo="Badges"':['s-badges','#fec413'],'data-open="flashcards"':['s-cards','#10cfe3'],'data-open="subjects"':['s-notes','#fe1387'],'data-open="grades"':['s-grades','#24e062'],'data-sgo="Intelligence"':['s-intel','#19d9b0'],'data-sgo="Study plan"':['t-cal','#1cb0f6']};
   const row=(attr,t,m)=>{const q=SIC[attr];return `<div class="trow srow" ${attr} style="height:auto;min-height:68px;margin-top:8px;cursor:pointer">${q?`<span class="sti" style="--c:${q[1]}"><img class="sic" src="/icons/${q[0]}.png" alt="" draggable="false"></span>`:''}<div style="flex:1;min-width:0"><div class="tt" data-tr>${t}</div><div class="meta"><span class="mt">${m}</span></div></div><span style="color:var(--mut);font:700 20px var(--body)">›</span></div>`};
   return wrapD(`<div class="pg nohd"><div class="ttl" style="margin-top:12px">Study</div><div class="sub2">${((D.examsOn===false||(D.examsOn!==true&&D.profile&&D.profile.mode==='general')))?'Reports, weekly targets and your study tools.':'Reports, exams and your study tools.'}</div>
 <div style="margin-top:8px">${row('data-sgo="Weekly report"','Weekly report',fmtM(w.minutes)+' studied this week')}
@@ -2352,12 +2354,13 @@ ${row('data-sgo="Badges"','Badges',nb+' of '+badgeList().length+' unlocked')}
 ${row('data-open="flashcards"','Flashcards','Review and create cards')}
 ${row('data-open="subjects"','Notes and subjects',(D.subjectCount||0)+' '+((D.subjectCount||0)===1?'subject':'subjects'))}
 ${row('data-open="grades"','Grades','Track your marks')}
+${D.guest?'':row('data-sgo="Study plan"','Study plan','A suggested plan for your day')}
 ${D.guest?'':row('data-sgo="Intelligence"','Intelligence Center','Your study score, plan and personal tips')}</div>
 </div>${nav('study')}`);
 };
 const backTo=(e)=>{if(e.target.closest('.hd span:first-child')&&e.target.closest('.hd span:first-child').innerHTML.trim()){hap('light');const to=(SCREENS[CUR]&&SCREENS[CUR].t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';DZ.badgesFrom=null;go(to);return true}return false};
 SCREENS.push({t:'Study',d:'Study hub',spec:{m:'',h:'',s:NS},html:studyHtml,play:()=>{enter();R.onclick=e=>{
-  const g=e.target.closest('[data-sgo]');if(g){hap('light');DZ.badgesFrom=null;go(g.dataset.sgo);return}
+  const g=e.target.closest('[data-sgo]');if(g){hap('light');DZ.badgesFrom=null;if(g.dataset.sgo==='Study plan')DZ.plFrom='Study';go(g.dataset.sgo);return}
   const o=e.target.closest('[data-open]');if(o){hap('light');if(CB.open)CB.open(o.dataset.open);return}
 }}});
 const wire=(name,html,extra)=>{const k=IDX(name);if(k>=0)SCREENS.splice(k,1);SCREENS.push({t:name,d:name,spec:{m:'',h:'',s:NS},html,play:()=>{enter();R.onclick=e=>{
@@ -2453,7 +2456,9 @@ const icLoad=async force=>{
   ICN.busy=true;let r=null;try{r=await CB.intelApi('/overview?tz='+new Date().getTimezoneOffset())}catch(_){r=null}ICN.busy=false;
   if(r&&r.ok&&r.data&&r.data.score){ICN.data=r.data;ICN.at=Date.now();ICN.err=''}
   else{ICN.err=(r&&r.data&&r.data.message)||'Could not load your insights. Check your connection.';ICN.failAt=Date.now()}
-  if(SCREENS[CUR]&&SCREENS[CUR].t==='Intelligence')icKeep(()=>go('Intelligence',true));
+  {const cs=SCREENS[CUR]&&SCREENS[CUR].t;
+  if(cs==='Intelligence'||cs==='Planner')icKeep(()=>go(cs,true));
+  else if(cs==='Tasks'&&R&&!R.querySelector('.tksheet,[data-tkov],[data-tksq]')&&!DZ.dragging)icScroll('.pg',()=>go('Tasks',true))}
 };
 const icFb=async(key,action)=>{
   ICN.done[key]=action;
@@ -2472,11 +2477,11 @@ const icFind=id=>{const d=ICN.data||ICH.data;if(!d)return null;return (d.recomme
 const icOpen=p=>{const a=p.params||{};
   if(p.type==='start_focus'){if(DZ.focusBusy&&DZ.focusBusy()){toast(tr('A focus session is running. Open Focus to continue.'));go('Focus');return}DZ.preFocusSubj=a.subject||'';DZ.preFocusTask=a.taskId||'';DZ.preFocusLen=a.taskId?0:a.minutes;go('Focus');return}
   if(p.type==='open_flashcards'){if(CB.open)CB.open('flashcards',a.subject||'');return}
-  if(p.type==='preview_plan'){ICN.showPlan=true;go('Intelligence');setTimeout(()=>{const e=$('[data-icplan]',R);if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})},120);return}
+  if(p.type==='preview_plan'){DZ.openPlanner((SCREENS[CUR]&&SCREENS[CUR].t)||'Study');return}
   if(p.type==='open_screen'){
     if(a.screen==='Notes'){if(CB.open)CB.open('subjects',a.subject||'');return}
     if(a.screen==='Flashcards'){if(CB.open)CB.open('flashcards',a.subject||'');return}
-    const m={Tasks:'Tasks',Focus:'Focus',Study:'Study',Intelligence:'Intelligence','Exam mode':'Exam mode','Weekly target':'Weekly target'}[a.screen];if(m)go(m)}
+    const m={Tasks:'Tasks',Focus:'Focus',Study:'Study',Intelligence:'Intelligence','Exam mode':'Exam mode','Weekly target':'Weekly target','Study plan':'Study plan'}[a.screen];if(m)go(m)}
 };
 DZ.icRun=async id=>{
   const r=icFind(id);if(!r||!CB.intelApi)return;
@@ -2496,10 +2501,10 @@ DZ.icYes=async id=>{
 const icAsk=async(mode,extra)=>{
   if(!CB.intelApi||ICN.zBusy)return;ICN.zBusy=true;ICN.zErr='';ICN.ans=null;icKeep(()=>go('Intelligence',true));
   const res=await CB.intelApi('/zuno/ask','POST',Object.assign({mode},extra||{}));ICN.zBusy=false;const p=res&&res.data;
-  if(res&&res.ok&&p&&p.ok)ICN.ans=p;else ICN.zErr=(p&&p.message)||'ZUNO could not answer right now. The rest of StudyOS works as usual.';
+  if(res&&res.ok&&p&&p.ok)ICN.ans=p;else ICN.zErr=(p&&p.message)||'Flame could not answer right now. The rest of StudyOS works as usual.';
   icKeep(()=>go('Intelligence',true));
 };
-const icAnsHtml=()=>{const a=ICN.ans;if(ICN.zBusy)return '<div class="rw-msg">ZUNO is thinking...</div>';if(ICN.zErr)return '<div class="rw-msg">'+esc(ICN.zErr)+'</div>';if(!a)return '';
+const icAnsHtml=()=>{const a=ICN.ans;if(ICN.zBusy)return '<div class="rw-msg">Flame is thinking...</div>';if(ICN.zErr)return '<div class="rw-msg">'+esc(ICN.zErr)+'</div>';if(!a)return '';
   let h='<div class="ic-ans"><i class="ic-tag llm">Written by AI</i>';
   if(a.data.text)h+='<p>'+esc(a.data.text).split('\n').join('<br>')+'</p>';
   if(a.data.cards)h+=a.data.cards.map(c=>'<div class="rw-row"><b>'+esc(c.front)+'<small>'+esc(c.back)+'</small></b></div>').join('')+'<div class="ic-act"><button type="button" class="rw-open" data-iczsave>SAVE THESE CARDS</button></div><p class="rw-note">Nothing is saved until you tap the button.</p>';
@@ -2549,7 +2554,7 @@ const icSections=d=>{
     +(d.durations&&d.durations.overall?'<p class="rw-note">Your finished tasks took about '+d.durations.overall.ratio+' times their estimate ('+d.durations.samples+' measured). Estimates on new tasks are adjusted and always labelled.</p>':'<p class="rw-note">'+esc(d.durations?d.durations.note:'')+'</p>')+'</div>':'';
   const pa=d.path,path=pa?'<div class="rw-card"><div class="rw-h">Learning path <i>'+esc(pa.subject)+'</i></div>'+pa.steps.map((st,i)=>'<div class="rw-row"'+(i?'':' style="border-top:0"')+'><b>'+(i+1)+'. '+esc(st.title)+'<small>'+esc(st.module)+' · '+esc(st.why)+'</small></b><span>'+st.minutes+' min</span></div><div class="ic-act" style="margin:0 0 6px"><button type="button" class="ic-no" data-icstep="'+i+'">GO</button><button type="button" class="ic-no" data-icskip="'+esc(st.key)+'">SKIP</button></div>').join('')+'<div class="ic-act"><button type="button" class="rw-open" data-icnewpath="'+esc(pa.subject)+'">NEW PATH</button></div><p class="rw-note">About '+pa.totalMinutes+' min in total. You can skip any step or ask for a new path. Nothing is saved.</p></div>':'';
   const zc=d.ai||{};
-  const zuno='<div class="rw-card"><div class="rw-h">ZUNO assistant <i>AI</i></div>'+(!zc.configured?'<div class="rw-msg">ZUNO\'s AI is not set up on this server yet. Every other suggestion here works without it.</div>':!zc.enabled?'<p class="rw-note">ZUNO can explain topics, quiz you and break tasks into steps using short excerpts of your own notes. It sends those excerpts to an outside AI service, so it is off until you turn it on under Privacy and controls.</p>':'<div class="ic-act" style="flex-wrap:wrap"><button type="button" class="ic-no" data-iczmode="ask"'+(ICN.zmode==='ask'||!ICN.zmode?' style="font-weight:800"':'')+'>ASK</button><button type="button" class="ic-no" data-iczmode="questions">QUIZ ME</button><button type="button" class="ic-no" data-iczmode="flashcards">MAKE CARDS</button>'+(d.nextTask?'<button type="button" class="ic-no" data-iczmode="breakdown">BREAK DOWN MY NEXT TASK</button>':'')+'</div><input class="ic-ta" data-iczsub placeholder="Subject (optional)" maxlength="100" value="'+esc(ICN.zsub||'')+'"><textarea class="ic-ta" data-iczq placeholder="'+(ICN.zmode==='ask'||!ICN.zmode?'Ask a study question':'Optional: what should it focus on?')+'" maxlength="600">'+esc(ICN.zq||'')+'</textarea><div class="ic-act"><button type="button" class="rw-open" data-iczgo>SEND</button></div>'+icAnsHtml()+'<p class="rw-note">Answers are written by an AI and checked by StudyOS before you see them. ZUNO cannot change your tasks, notes, grades or plans.</p>')+'</div>';
+  const zuno='<div class="rw-card"><div class="rw-h">Flame assistant <i>AI</i></div>'+(!zc.configured?'<div class="rw-msg">Flame\'s AI is not set up on this server yet. Every other suggestion here works without it.</div>':!zc.enabled?'<p class="rw-note">Flame can explain topics, quiz you and break tasks into steps using short excerpts of your own notes. It sends those excerpts to an outside AI service, so it is off until you turn it on under Privacy and controls.</p>':'<div class="ic-act" style="flex-wrap:wrap"><button type="button" class="ic-no" data-iczmode="ask"'+(ICN.zmode==='ask'||!ICN.zmode?' style="font-weight:800"':'')+'>ASK</button><button type="button" class="ic-no" data-iczmode="questions">QUIZ ME</button><button type="button" class="ic-no" data-iczmode="flashcards">MAKE CARDS</button>'+(d.nextTask?'<button type="button" class="ic-no" data-iczmode="breakdown">BREAK DOWN MY NEXT TASK</button>':'')+'</div><input class="ic-ta" data-iczsub placeholder="Subject (optional)" maxlength="100" value="'+esc(ICN.zsub||'')+'"><textarea class="ic-ta" data-iczq placeholder="'+(ICN.zmode==='ask'||!ICN.zmode?'Ask a study question':'Optional: what should it focus on?')+'" maxlength="600">'+esc(ICN.zq||'')+'</textarea><div class="ic-act"><button type="button" class="rw-open" data-iczgo>SEND</button></div>'+icAnsHtml()+'<p class="rw-note">Answers are written by an AI and checked by StudyOS before you see them. Flame cannot change your tasks, notes, grades or plans.</p>')+'</div>';
   const how='<div class="rw-card"><div class="rw-h">How this works</div><p class="rw-note">'+esc(d.ml.note)+'</p>'+d.ml.methods.map(x=>'<div class="rw-row"><b>'+esc(x.name)+'</b><span>'+esc(x.kind)+'</span></div>').join('')+'</div>';
   return {best,prof,mem,kg,rd,fcast,path,zuno,how};
 };
@@ -2569,10 +2574,10 @@ ${sc.notes.map(n=>`<p class="rw-note">${esc(n)}</p>`).join('')}
   const recHtml='<div class="rw-card"><div class="rw-h">Suggestions for you <i>you decide</i></div>'+(recs.length?recs.map(r=>icRecCard(r,false)).join(''):'<div class="rw-msg">'+(d.personalize?(d.quality.level==='none'?'Suggestions start once you have studied a little.':(d.best?'That is the main one for now. You are on track.':'No suggestions right now. You are on track.')):'Personalisation is off. Turn it on below to see suggestions.')+'</div>')+(d.pausedSuggestions?'<p class="rw-note">'+d.pausedSuggestions+' suggestion'+(d.pausedSuggestions===1?' is':'s are')+' hidden for now because you dismissed or accepted them. They can come back after a while.</p>':'')+'<p class="rw-note">Suggestions are ranked by deadline, relevance, exam closeness, subject attention, time available and confidence. Real deadlines always come before estimates.</p></div>';
   const nt=d.nextTask?`<div class="rw-card"><div class="rw-h">Do this next</div><div class="ic-next"><b>${esc(d.nextTask.title)}</b><small>${esc(d.nextTask.why.join(' · '))}</small><small>About ${esc(icMin(d.nextTask.minutes))}${d.nextTask.subject?' · '+esc(d.nextTask.subject):''}</small>${d.nextTask.adjusted?`<small>You estimated ${d.nextTask.estMinutes} min. ${esc(d.nextTask.adjustNote)}</small>`:''}</div>${d.ranked.slice(1,4).map(t=>`<div class="rw-row"><b>${esc(t.title)}<small>${esc(t.why.join(' · '))}</small></b><span>${t.score}</span></div>`).join('')}<p class="rw-note">Ranked by deadline, your own priority, exams and subject balance. Nothing was changed.</p></div>`:'';
   const ins=d.insights.length?`<div class="rw-card"><div class="rw-h">Study insights</div>${d.insights.map(i=>`<div class="ic-rec"><b>${esc(i.text)}</b><small>${esc(i.period)} · ${esc(i.how)}</small>${ICN.done[i.id]?'<small>Thanks, noted.</small>':`<div class="ic-act"><button type="button" class="ic-no" data-icfb="${esc(i.id)}|useful">USEFUL</button></div>`}</div>`).join('')}</div>`:'';
-  const pl=(ICN.alt&&d.planAlternative)?d.planAlternative:d.plan,plan=pl&&pl.blocks?`<div class="rw-card" data-icplan><div class="rw-h">${pl.day===d.asOf.slice(0,10)?'A plan for today':'A plan for tomorrow'} <i>${pl.plannedMinutes} of ${pl.capacityMinutes} min</i></div>
+  const pl=(ICN.alt&&d.planAlternative)?d.planAlternative:d.plan,plan=pl&&pl.blocks?`<div class="rw-card" data-icplan><div class="rw-h">${pl.day===icLoc()?'A plan for today':'A plan for tomorrow'} <i>${pl.plannedMinutes} of ${pl.capacityMinutes} min</i></div>
 ${pl.blocks.length?pl.blocks.map(b=>`<div class="rw-row"><b>${esc(b.start)} to ${esc(b.end)} · ${esc(b.title)}<small>${esc(b.reason)}</small></b><span>${b.minutes} min</span></div>`).join(''):'<div class="rw-msg">Nothing to plan yet. Add a task or an exam date.</div>'}
 ${pl.warnings.map(w=>`<p class="rw-note">${esc(w)}</p>`).join('')}
-${d.planAlternative?`<div class="ic-act"><button type="button" class="ic-no" data-icalt>${ICN.alt?'SHOW THE MAIN PLAN':'SHOW AN ALTERNATIVE'}</button></div>`:''}<p class="rw-note">${ICN.alt?'This alternative takes turns between subjects. ':''}Your usual hours: ${esc(pl.window)}. This is a suggestion only: nothing was added to your tasks or planner.</p>
+<div class="ic-act"><button type="button" class="ic-no" data-icplanner>OPEN PLANNER</button></div>${d.planAlternative?`<div class="ic-act"><button type="button" class="ic-no" data-icalt>${ICN.alt?'SHOW THE MAIN PLAN':'SHOW AN ALTERNATIVE'}</button></div>`:''}<p class="rw-note">${ICN.alt?'This alternative takes turns between subjects. ':''}Your usual hours: ${esc(pl.window)}. This is a suggestion only: nothing was added to your tasks or planner.</p>
 ${pl.blocks.length&&!ICN.done['plan:'+pl.day]?`<div class="ic-act"><button type="button" class="rw-open" data-icfb="plan:${esc(pl.day)}|accept">LOOKS GOOD</button><button type="button" class="ic-no" data-icfb="plan:${esc(pl.day)}|reject">NOT FOR ME</button></div>`:''}</div>`:'';
   const sb=d.subjects.length?`<div class="rw-card"><div class="rw-h">Subjects <i>focus time</i></div>${d.subjects.map(x=>`<div class="ic-comp"><div class="rw-row" style="border-top:0;padding:6px 0 2px"><b>${esc(x.name)}<small>${x.tasksDone30} task${x.tasksDone30===1?'':'s'} done, ${x.openTasks} open${x.trend?' · '+(x.trend.pct>0?'+':'')+x.trend.pct+'% '+esc(x.trend.period):''}</small></b><span>${esc(icMin(x.minutes7))} this week</span></div>${icBar(x.minutes7,Math.max(...d.subjects.map(z=>z.minutes7),1))}</div>`).join('')}${d.attention.length?`<p class="rw-note">${d.attention.map(a=>esc(a.name+': '+a.reason)).join('. ')}.</p>`:''}</div>`:'';
   const ex=d.exams.length?`<div class="rw-card"><div class="rw-h">Exam preparation <i>estimates</i></div>${d.exams.map(e=>`<div class="ic-rec"><b>${esc(e.subject)} · ${e.daysLeft===0?'today':e.daysLeft+(e.daysLeft===1?' day':' days')}</b><p>${esc(e.note)}</p><small>Suggested target: about ${e.dailyTarget} min a day · open tasks: ${esc(icMin(e.openTaskMinutes))} · studied in the last 7 days: ${esc(icMin(e.studiedLast7))}</small></div>`).join('')}<p class="rw-note">This compares your plan with your usual study day. It does not predict any result.</p></div>`:'';
@@ -2582,7 +2587,7 @@ ${pl.blocks.length&&!ICN.done['plan:'+pl.day]?`<div class="ic-act"><button type=
   const p=d.prefs,n=p.notify;
   const ctl=`<div class="rw-card"><div class="rw-h">Privacy and controls</div>
 <div class="rw-row" style="border-top:0"><b>Personalisation<small>Suggestions, plans, insights and reward relevance</small></b>${icSw(p.personalize,'data-icpref="personalize"')}</div>
-${d.ai&&d.ai.configured?`<div class="rw-row"><b>ZUNO AI<small>Sends short excerpts of your notes to an outside AI service when you ask ZUNO something. Off until you turn it on</small></b>${icSw(!!p.ai,'data-icpref="ai"')}</div>`:''}
+${d.ai&&d.ai.configured?`<div class="rw-row"><b>Flame AI<small>Sends short excerpts of your notes to an outside AI service when you ask Flame something. Off until you turn it on</small></b>${icSw(!!p.ai,'data-icpref="ai"')}</div>`:''}
 <div class="rw-row"><b>Smart reminders<small>Off by default. At most 2 a day, never in quiet hours</small></b>${icSw(n.enabled,'data-icpref="notify.enabled"')}</div>
 ${n.enabled?`<div class="rw-row"><b>Deadlines</b>${icSw(n.deadline,'data-icpref="notify.deadline"')}</div><div class="rw-row"><b>Exams</b>${icSw(n.exam,'data-icpref="notify.exam"')}</div><div class="rw-row"><b>Weekly summary</b>${icSw(n.weekly,'data-icpref="notify.weekly"')}</div><div class="rw-row"><b>Usual study time</b>${icSw(n.study,'data-icpref="notify.study"')}</div><div class="rw-row"><b>Flashcards due</b>${icSw(n.cards,'data-icpref="notify.cards"')}</div><div class="rw-row"><b>A gentle note after a break</b>${icSw(n.comeback,'data-icpref="notify.comeback"')}</div><div class="rw-row"><b>Quiet hours</b><span>${icClock(n.quietStart)} to ${icClock(n.quietEnd)}</span></div>`:''}
 <div class="rw-sub">What StudyOS looks at</div>${d.privacy.analyses.map(x=>`<p class="rw-note" style="margin:3px 0">${esc(x)}</p>`).join('')}
@@ -2601,6 +2606,7 @@ const icPlay=()=>{
     const bk=e.target.closest('.hd span:first-child');
     if(bk&&bk.innerHTML.trim()){hap('light');ICN.confirm=false;go('Study');return}
     if(e.target.closest('[data-icretry]')){hap('light');ICN.err='';ICN.failAt=0;icKeep(()=>go('Intelligence',true));icLoad(true);return}
+    if(e.target.closest('[data-icplanner]')){hap('light');DZ.openPlanner('Intelligence');return}
     const go1=e.target.closest('[data-icgo]');if(go1){hap('light');DZ.icRun(go1.dataset.icgo);return}
     const yes=e.target.closest('[data-icyes]');if(yes){hap('light');yes.disabled=true;DZ.icYes(yes.dataset.icyes);return}
     if(e.target.closest('[data-iccancel]')){hap('light');ICN.pend=null;icKeep(()=>go('Intelligence',true));return}
@@ -2642,6 +2648,121 @@ const icPlay=()=>{
     }
   };
 };
+/* ---- v241: Tasks and Planner use the same intelligence as the Intelligence Center (/api/intelligence/overview). Everything here is a SUGGESTION: nothing changes without a tap, and anything that changes data
+   (adding a task) asks first and is re-checked by the server. Wording stays gentle: a heavy day is a heads-up about the plan, never a judgement of the student. ---- */
+const icLoc=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const icFresh=()=>!!ICN.data&&Date.now()-ICN.at<300000;
+const icDayName=k=>{try{return new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}catch(_){return k}};
+const icDayShort=k=>{try{return new Date(k+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}catch(_){return k}};
+const icPlus=n=>{const t=new Date();t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const icScroll=(sel,fn)=>{const e=R&&R.querySelector(sel),y0=e?e.scrollTop:0;fn();const e2=R&&R.querySelector(sel);if(e2)e2.scrollTop=y0};
+DZ.icWarm=()=>{if(!D.guest&&CB.intelApi&&!icFresh())icLoad(false)};
+// "about N min for you": measured from this student's finished tasks that had linked focus time (server-side; see durations.js)
+DZ.icHint=id=>{const d=ICN.data;if(!d||!d.personalize||!d.taskHints)return null;return d.taskHints[String(id)]||null};
+// The Tasks banner: the best next task and a gentle workload note. Nothing is shown for brand-new accounts, guests or when personalisation is off.
+DZ.icBanner=()=>{
+  const d=ICN.data;
+  if(D.guest||!CB.intelApi||!d||!d.personalize||!d.quality||d.quality.level==='none')return '';
+  const hide=ICN.tkHide||(ICN.tkHide={});
+  const recs=(d.recommendations||[]).filter(r=>!ICN.done[r.key]&&!hide[r.key]);
+  const next=recs.find(r=>r.kind==='first_task'),over=recs.find(r=>r.kind==='overload');
+  const wl=d.predictions&&d.predictions.workload,heavy=wl&&wl.days?wl.days.slice(1,4).find(x=>x.over&&!hide['heavy:'+x.day]):null;
+  const parts=[];
+  if(next)parts.push('<div class="ic-tk-r"><div class="ic-tk-t"><i>'+esc(tr('Best next step'))+'</i><b>'+esc(next.title)+'</b><small>'+esc(next.body)+'</small></div><div class="ic-tk-b"><button type="button" class="rw-open" data-ictk="go|'+esc(next.id)+'">'+esc((ICB[next.action.type]||(()=>'OPEN'))(next))+'</button><button type="button" class="ic-no" data-ictk="no|'+esc(next.key)+'">'+esc(tr('NOT NOW'))+'</button></div></div>');
+  if(over)parts.push('<div class="ic-tk-r"><div class="ic-tk-t"><i>'+esc(tr('A heavy day'))+'</i><b>'+esc(over.title)+'</b><small>'+esc(over.body)+'</small></div><div class="ic-tk-b"><button type="button" class="rw-open" data-ictk="go|'+esc(over.id)+'">'+esc((ICB[over.action.type]||(()=>'REVIEW'))(over))+'</button><button type="button" class="ic-no" data-ictk="no|'+esc(over.key)+'">'+esc(tr('NOT NOW'))+'</button></div></div>');
+  else if(heavy)parts.push('<div class="ic-tk-r"><div class="ic-tk-t"><i>'+esc(tr('Coming up'))+'</i><b>'+esc(icDayName(heavy.day))+' looks heavier than usual</b><small>About '+esc(icMin(heavy.minutes))+' of tasks are due, and you usually manage about '+esc(icMin(wl.capacity))+' a day. The plan can spread the work out.</small></div><div class="ic-tk-b"><button type="button" class="rw-open" data-ictk="plan">'+esc(tr('SEE THE PLAN'))+'</button><button type="button" class="ic-no" data-ictk="no|heavy:'+esc(heavy.day)+'">'+esc(tr('NOT NOW'))+'</button></div></div>');
+  if(!parts.length)return '';
+  return '<div class="ic-tk" data-ictkbox>'+parts.join('')+'<small class="ic-tk-n">'+esc(tr('Suggestions only. Nothing changes unless you tap.'))+'</small></div>';
+};
+DZ.icTk=spec=>{
+  const [a,b]=String(spec).split('|');
+  if(a==='go'&&b){DZ.icRun(b);return}
+  if(a==='plan'){DZ.openPlanner('Tasks');return}
+  if(a==='no'&&b){const k=spec.slice(3);(ICN.tkHide||(ICN.tkHide={}))[k]=1;if(!/^heavy:/.test(k))icFb(k,'dismiss');icScroll('.pg',()=>go('Tasks',true))}
+};
+
+/* ---- Planner: today's (or tomorrow's) plan, an alternative order, this week's workload. A plan is a PROPOSAL: tasks are added only after "Yes", one request per block (the server checks each one and
+   makes a repeated tap harmless). Starting a block just opens Focus with the subject, task and length already filled in. ---- */
+const PLN={alt:false,confirm:null,busy:false,done:{},from:'Study',msg:''};
+DZ.openPlanner=from=>{PLN.from=from||'Study';DZ.plFrom=PLN.from;PLN.confirm=null;PLN.msg='';go('Study plan')};
+const plHash=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const plIdem=(day,b)=>'pl'+String(day).replace(/-/g,'')+'_'+plHash(b.title+'|'+b.start+'|'+b.minutes);
+const plCur=d=>(PLN.alt&&d.planAlternative)?d.planAlternative:d.plan;
+const plAddable=pl=>(pl&&pl.blocks?pl.blocks:[]).filter(b=>!b.taskId&&b.kind!=='cards'&&!PLN.done[plIdem(pl.day,b)]);
+const plLabel=day=>day===icLoc()?tr('Today'):day===icPlus(1)?tr('Tomorrow'):icDayName(day);
+const plBody=()=>{
+  const d=ICN.data;
+  if(D.guest)return '<div class="rw-msg">'+esc(tr('Create your profile to get a study plan.'))+'</div>';
+  if(!d)return '<div class="rw-msg">'+esc(ICN.err||tr('Reading your study history...'))+'</div>'+(ICN.err?'<button type="button" class="rw-open" style="display:block;margin:14px auto" data-plretry>'+esc(tr('TRY AGAIN'))+'</button>':'');
+  if(!d.personalize)return '<div class="rw-card"><div class="rw-h">'+esc(tr('Study plan'))+'</div><p class="rw-note">'+esc(tr('Personalisation is off, so no plan is made. You can turn it on in the Intelligence Center.'))+'</p><div class="ic-act"><button type="button" class="rw-open" data-plint>'+esc(tr('OPEN INTELLIGENCE CENTER'))+'</button></div></div>';
+  const pl=plCur(d);let h='';
+  if(d.quality&&d.quality.note)h+='<div class="rw-card ic-note"><b>'+esc(d.quality.note)+'</b></div>';
+  if(!pl||!pl.blocks||!pl.blocks.length){
+    h+='<div class="rw-card"><div class="rw-h">'+esc(tr('Plan'))+'</div><div class="rw-msg">'+esc(tr('Nothing to plan yet. Add a task or an exam date and a plan appears here.'))+'</div>'+((pl&&pl.warnings)||[]).map(w=>'<p class="rw-note">'+esc(w)+'</p>').join('')+'</div>';
+  }else{
+    const add=plAddable(pl);
+    h+='<div class="rw-card" data-plcard><div class="rw-h">'+esc(plLabel(pl.day))+' <i>'+pl.plannedMinutes+' '+esc(tr('of'))+' '+pl.capacityMinutes+' min</i></div>';
+    h+=pl.blocks.map((b,i)=>{
+      const key=plIdem(pl.day,b),added=!!PLN.done[key];
+      const btns=b.kind==='cards'?'<button type="button" class="rw-open" data-plgo="'+i+'">'+esc(tr('OPEN CARDS'))+'</button>':'<button type="button" class="rw-open" data-plgo="'+i+'">'+esc(tr('START'))+'</button>'+(!b.taskId?(added?'<span class="pl-ok">'+esc(tr('Added to your tasks'))+'</span>':'<button type="button" class="ic-no" data-pladd="'+i+'">'+esc(tr('ADD AS TASK'))+'</button>'):'');
+      return '<div class="pl-b"><div class="pl-t"><b>'+esc(b.start)+'</b><span>'+esc(b.end)+'</span></div><div class="pl-m"><b>'+esc(b.title)+'</b><small>'+(b.subject?esc(b.subject)+' · ':'')+b.minutes+' min</small><small>'+esc(b.reason)+'</small><div class="ic-act" style="margin-top:8px">'+btns+'</div></div></div>';
+    }).join('');
+    (pl.warnings||[]).forEach(w=>{h+='<p class="rw-note">'+esc(w)+'</p>'});
+    h+='<p class="rw-note">'+esc(tr('Your usual hours'))+': '+esc(pl.window)+'. '+esc(PLN.alt?tr('This order takes turns between subjects.'):tr('Tasks are ordered by deadline, your priority and exams.'))+' '+esc(tr('This is a suggestion: nothing is added to your tasks unless you tap Add.'))+'</p>';
+    if(PLN.confirm!==null){
+      const list=PLN.confirm==='all'?add:[pl.blocks[+PLN.confirm]].filter(Boolean);
+      h+='<div class="ic-conf"><p>'+esc(hxPl(list.length))+' '+esc(plLabel(pl.day).toLowerCase())+'?</p>'+list.map(b=>'<small>&bull; '+esc(b.title)+' ('+b.minutes+' min)</small>').join('')+'<div class="ic-act"><button type="button" class="rw-open" data-plyes'+(PLN.busy?' disabled':'')+'>'+esc(PLN.busy?tr('ADDING...'):tr('YES, ADD'))+'</button><button type="button" class="ic-no" data-plno>'+esc(tr('CANCEL'))+'</button></div></div>';
+    }else{
+      h+='<div class="ic-act" style="flex-wrap:wrap">'+(add.length?'<button type="button" class="rw-open" data-pladd="all">'+esc(add.length===1?tr('ADD 1 BLOCK AS A TASK'):hxPlN(add.length))+'</button>':'')+(d.planAlternative?'<button type="button" class="ic-no" data-plalt>'+esc(PLN.alt?tr('SHOW THE MAIN PLAN'):tr('SHOW ANOTHER ORDER'))+'</button>':'')+'</div>';
+      h+=ICN.done['pf'+pl.day]?'<small class="rw-note">'+esc(tr('Thanks, noted.'))+'</small>':'<div class="ic-act"><button type="button" class="ic-no" data-plfb="accept">'+esc(tr('LOOKS GOOD'))+'</button><button type="button" class="ic-no" data-plfb="reject">'+esc(tr('NOT FOR ME'))+'</button></div>';
+    }
+    h+='</div>';
+  }
+  const wl=d.predictions&&d.predictions.workload;
+  if(wl&&wl.days&&wl.days.length){
+    const mx=Math.max(wl.capacity,...wl.days.map(x=>x.minutes),1);
+    h+='<div class="rw-card"><div class="rw-h">'+esc(tr('This week'))+' <i>'+esc(tr('task minutes due'))+'</i></div>'+wl.days.map((x,i)=>'<div class="ic-comp"><div class="rw-row" style="border-top:0;padding:6px 0 2px"><b>'+esc(i===0?tr('Today'):icDayShort(x.day))+(x.over?'<small>'+esc(tr('More than your usual study day'))+'</small>':'')+'</b><span>'+(x.minutes?esc(icMin(x.minutes)):'-')+'</span></div>'+icBar(x.minutes,mx)+'</div>').join('')+'<p class="rw-note">'+esc(tr('Your usual study day is about'))+' '+esc(icMin(wl.capacity))+'. '+esc(tr('Overdue work counts as today. Move a task from the Tasks page if a day feels too full.'))+'</p></div>';
+  }
+  return h;
+};
+const hxPl=n=>n===1?'Add 1 task due':'Add '+n+' tasks due';
+const hxPlN=n=>'ADD '+n+' BLOCKS AS TASKS';
+const plHtml=()=>wrapD('<div class="pg pgs" style="padding-top:38px">'+head('Study plan',ICO.back)+plBody()+'</div>');
+const plAdd=async()=>{
+  const d=ICN.data,pl=d&&plCur(d);if(!pl||PLN.busy||!CB.intelApi)return;
+  const list=PLN.confirm==='all'?plAddable(pl):[pl.blocks[+PLN.confirm]].filter(b=>b&&!PLN.done[plIdem(pl.day,b)]);
+  if(!list.length){PLN.confirm=null;icScroll('.pgs',()=>go('Study plan',true));return}
+  PLN.busy=true;icScroll('.pgs',()=>go('Study plan',true));let ok=0,fail=0;
+  for(const b of list){
+    const idem=plIdem(pl.day,b);let r=null;
+    try{r=await CB.intelApi('/actions/execute?tz='+icTz(),'POST',{type:'propose_task',confirm:true,idem,params:{title:b.title,subject:b.subject||'',minutes:Math.max(5,Math.min(240,b.minutes)),dueDate:pl.day}})}catch(_){r=null}
+    const p=r&&r.data;
+    if(r&&r.ok&&p&&p.ok){ok++;PLN.done[idem]=1;if(p.task&&CB.applyServerTask)CB.applyServerTask(p.task)}else fail++;
+  }
+  PLN.busy=false;PLN.confirm=null;
+  if(ok)DZ.intelEv('PLAN_ACCEPTED',{blocks:ok},'pl'+pl.day,'');
+  toast(ok&&!fail?(ok===1?'Added to your tasks.':'Added '+ok+' tasks.'):ok?'Added '+ok+'. '+fail+' could not be added.':'Nothing was added. Please try again.');
+  ICN.at=0;icLoad(true);icScroll('.pgs',()=>go('Study plan',true));
+};
+const plPlay=()=>{
+  enter();DZ.icWarm();
+  R.onclick=async e=>{
+    const bk=e.target.closest('.hd span:first-child');
+    if(bk&&bk.innerHTML.trim()){hap('light');const to=DZ.plFrom||PLN.from||'Study';PLN.from='Study';DZ.plFrom='Study';PLN.confirm=null;go(to);return}
+    const d=ICN.data,pl=d&&d.personalize?plCur(d):null;
+    if(e.target.closest('[data-plretry]')){hap('light');ICN.err='';ICN.failAt=0;icLoad(true);return}
+    if(e.target.closest('[data-plint]')){hap('light');go('Intelligence');return}
+    const g=e.target.closest('[data-plgo]');
+    if(g&&pl){hap('light');const b=pl.blocks[+g.dataset.plgo];if(b){if(b.kind==='cards')icOpen({type:'open_flashcards',params:{subject:'',filter:'due'}});else icOpen({type:'start_focus',params:{subject:b.subject||'',minutes:b.minutes,taskId:b.taskId||''}})}return}
+    const a=e.target.closest('[data-pladd]');if(a&&pl){hap('light');PLN.confirm=a.dataset.pladd;icScroll('.pgs',()=>go('Study plan',true));return}
+    if(e.target.closest('[data-plno]')){hap('light');PLN.confirm=null;icScroll('.pgs',()=>go('Study plan',true));return}
+    if(e.target.closest('[data-plyes]')){hap('light');plAdd();return}
+    if(e.target.closest('[data-plalt]')){hap('light');PLN.alt=!PLN.alt;PLN.confirm=null;icScroll('.pgs',()=>go('Study plan',true));return}
+    const f=e.target.closest('[data-plfb]');
+    if(f&&pl){hap('light');const act=f.dataset.plfb;icFb('plan:'+pl.day,act);ICN.done['pf'+pl.day]=act;if(act==='accept')DZ.intelEv('PLAN_ACCEPTED',{blocks:pl.blocks.length},'pf'+pl.day,'');else DZ.intelEv('PLAN_REJECTED',{blocks:pl.blocks.length},'pf'+pl.day,'');icScroll('.pgs',()=>go('Study plan',true));return}
+  };
+};
+SCREENS.push({t:'Study plan',d:'Study plan',spec:{m:'A suggested plan for today or tomorrow, another order, and this week\'s workload. Nothing is added unless you tap Add.',h:'A light tap on every button.',s:NS},html:plHtml,play:plPlay});
 SCREENS.push({t:'Intelligence',d:'Intelligence Center',spec:{m:'Your study score and why, suggestions, a plan, subjects, exams, focus and privacy controls.',h:'A light tap on every button.',s:NS},html:icHtml,play:icPlay});
 
 }
@@ -2754,7 +2875,7 @@ const SICO={
  fire:flameIconHtml(18)
 };
 // App pages you can jump to by typing their name
-const SPAGES=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Weekly target','Your study days and goal for the week','page'],['Learning path','Your next stops, subject by subject','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
+const SPAGES=[['Tasks','Your to-do list','task'],['Focus','Start a focus timer','clock'],['Study','Reports, exams and tools','subject'],['Weekly report','Minutes studied this week','page'],['Weekly target','Your study days and goal for the week','page'],['Learning path','Your next stops, subject by subject','page'],['Badges','Your achievements','page'],['Friends','Leaderboard and requests','friend'],['My subjects','Progress for each subject','subject'],['Planner','Plan your week','page'],['Study plan','A suggested plan for your day','page'],['Gem Shop','Themes, freezes and more','page'],['Streak','Your streak calendar','page'],['Settings','Theme, sound and account','page'],['Edit profile','Name, picture and avatar','page']];
 const sData=()=>{
   const q=sNorm(SQ.trim());
   const T=(D.tasks||[]).map(x=>({k:'task',id:x.id,t:x.title,s:x.subject,m:x.meta||'',done:x.done,sc:Math.max(sScore(x.title,q),sScore(x.subject,q)*.6)}));
@@ -6712,6 +6833,7 @@ function backDest(t,commit){
   else if(t==='Delete account')to='Privacy settings';
   else if(t==='Task archive'||t==='Task calendar')to='Tasks';
   else if(t==='Edit avatar')to='Edit profile';
+  else if(t==='Study plan'){to=DZ.plFrom||'Study';if(commit)DZ.plFrom='Study'}
   else if(['Weekly report','Weekly target','Learning path','Badges','Exam mode','Intelligence'].includes(t)){to=(t==='Badges'&&DZ.badgesFrom==='Profile')?'Profile':'Study';if(commit)DZ.badgesFrom=null}
   else if(['Friends','Edit profile','Settings'].includes(t))to='Profile';
   else if(t==='Friend share')to=DZ.fsBack||'Friend profile';

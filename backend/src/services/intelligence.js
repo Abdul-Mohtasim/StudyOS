@@ -125,6 +125,8 @@ async function compute(studentId, tzIn, now = Date.now()) {
     streak: a.f.streak, week: { minutes: a.f.last7.minutes, tasksDone: a.f.last7.tasksDone, sessions: a.f.last7.sessions, days: a.f.last7.days },
     insights, recommendations: prefs.personalize ? recs.shown : [], pausedSuggestions: recs.paused,
     nextTask: a.ranked[0] || null, ranked: a.ranked.slice(0, 5), capacity: a.cap,
+    // Measured minutes for open tasks whose estimate usually turns out different (needs 3 finished tasks with linked focus time). Shown next to the task as "about N min for you"; never changes the task.
+    taskHints: prefs.personalize ? Object.fromEntries(a.ranked.filter((t) => t.adjusted).slice(0, 80).map((t) => [t.id, { minutes: t.minutes, est: t.estMinutes, note: t.adjustNote }])) : {},
     plan: P ? a.plan : null, planAlternative: P ? a.planAlt : null, subjects: a.subs.slice(0, 8), attention: a.gaps, exams: a.examPlans.slice(0, 4), focus: { ...a.focus, outcomes: a.outcomes }, planner,
     best: P ? recs.shown[0] || null : null, suppressed: ranked.suppressed,
     profile: PROF.buildProfile(a, { notes: a.notes, personalize: P, ai: prefs.ai, reminders: prefs.notify.enabled }),
@@ -216,7 +218,7 @@ async function deleteAnalytics(studentId) {
 const PRIVACY = {
   analyses: ["Your focus sessions: length, time and subject", "Your tasks: title, subject, due date, priority, estimated time and when you finished them", "Your exam dates and weekly planner entries", "Your daily goal and your chests, boosts and Streak Freezes", "What you tap on suggestions (accept, not now, useful)", "Your flashcard schedule (ease, interval, repetitions, lapses, dates), your scores and the subjects and dates of your notes", "A few activity events: sessions you stop early, cards you review, tasks you move (no text from notes or cards)"],
   never: ["Passwords, sign-in tokens or private messages", "Anything about other students: every number comes only from your own account", "Health, religion, politics or other sensitive traits", "Grades as a reason to give a smaller or a better reward"],
-  where: "Everything is calculated on the StudyOS server from your own records. Nothing is sent to an outside AI service unless you turn on ZUNO AI; then only short excerpts of the notes needed for your question are sent, without your name or email.",
+  where: "Everything is calculated on the StudyOS server from your own records. Nothing is sent to an outside AI service unless you turn on Flame AI; then only short excerpts of the notes needed for your question are sent, without your name or email.",
   control: "You can turn personalisation and smart reminders off, and delete the suggestion feedback and reminder history.",
 };
 

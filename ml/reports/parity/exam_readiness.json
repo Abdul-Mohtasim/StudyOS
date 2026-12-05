@@ -1,0 +1,29 @@
+{
+ "task": "exam_readiness",
+ "rows_scored": 1201,
+ "rows_in_report": 1201,
+ "score_ms_per_1000_rows": 6.0,
+ "classification": false,
+ "range80_coverage_rescored": 0.80183,
+ "range80_coverage_report": 0.80183,
+ "rescored": {
+  "mae": 16.57867,
+  "rmse": 20.02065
+ },
+ "report": {
+  "mae": 16.57867,
+  "rmse": 20.02065
+ },
+ "abs_diff": {
+  "mae": 0.0,
+  "rmse": 0.0
+ },
+ "rows_match": true,
+ "metrics_match": true,
+ "passed": true,
+ "finite_predictions": true,
+ "prediction_range": [
+  35.0218,
+  77.80793
+ ]
+}

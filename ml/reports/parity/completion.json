@@ -1,0 +1,30 @@
+{
+ "task": "completion",
+ "rows_scored": 9215,
+ "rows_in_report": 9215,
+ "score_ms_per_1000_rows": 0.2,
+ "classification": true,
+ "rescored": {
+  "auc": 0.67763,
+  "brier": 0.22536,
+  "ece": 0.01353
+ },
+ "report": {
+  "auc": 0.67763,
+  "brier": 0.22536,
+  "ece": 0.01353
+ },
+ "abs_diff": {
+  "auc": 0.0,
+  "brier": 0.0,
+  "ece": 0.0
+ },
+ "rows_match": true,
+ "metrics_match": true,
+ "passed": true,
+ "finite_predictions": true,
+ "prediction_range": [
+  0.04131,
+  0.86861
+ ]
+}

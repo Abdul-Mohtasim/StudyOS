@@ -1,0 +1,12 @@
+{
+ "suite": "tests/test_pipeline.py",
+ "generator_version": "0.2.0",
+ "run_at_utc": "2026-12-05T17:31:28Z",
+ "tests_total": 35,
+ "tests_failed": 0,
+ "failed_names": [],
+ "leakage_tests_total": 12,
+ "leakage_tests_failed": [],
+ "leak_ok": true,
+ "method": "all events from day 60 on were scrambled; features of rows before day 60 must be identical for six builders; the same scramble must change later rows (not vacuous)"
+}

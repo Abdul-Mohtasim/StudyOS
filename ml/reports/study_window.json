@@ -1,0 +1,427 @@
+{
+ "task": "study_window",
+ "cutoffs": {
+  "tuning_train": [
+   30,
+   45,
+   60
+  ],
+  "validation": [
+   80
+  ],
+  "test": [
+   100,
+   105
+  ],
+  "future_horizon_days": 14
+ },
+ "students_scored_test": 930,
+ "rows_test": 1833,
+ "tuned_settings": {
+  "half_life_days": null,
+  "prior_strength_minutes": 30,
+  "train_capture": 0.42608,
+  "val_capture": 0.45562
+ },
+ "grid": [
+  {
+   "half_life_days": 7,
+   "prior_strength_minutes": 0,
+   "train_capture": 0.41495,
+   "val_capture": 0.4363
+  },
+  {
+   "half_life_days": 7,
+   "prior_strength_minutes": 30,
+   "train_capture": 0.41525,
+   "val_capture": 0.43925
+  },
+  {
+   "half_life_days": 7,
+   "prior_strength_minutes": 100,
+   "train_capture": 0.41461,
+   "val_capture": 0.43709
+  },
+  {
+   "half_life_days": 7,
+   "prior_strength_minutes": 300,
+   "train_capture": 0.40816,
+   "val_capture": 0.42796
+  },
+  {
+   "half_life_days": 7,
+   "prior_strength_minutes": 1000,
+   "train_capture": 0.38089,
+   "val_capture": 0.39662
+  },
+  {
+   "half_life_days": 14,
+   "prior_strength_minutes": 0,
+   "train_capture": 0.42172,
+   "val_capture": 0.44592
+  },
+  {
+   "half_life_days": 14,
+   "prior_strength_minutes": 30,
+   "train_capture": 0.42194,
+   "val_capture": 0.44511
+  },
+  {
+   "half_life_days": 14,
+   "prior_strength_minutes": 100,
+   "train_capture": 0.42174,
+   "val_capture": 0.44489
+  },
+  {
+   "half_life_days": 14,
+   "prior_strength_minutes": 300,
+   "train_capture": 0.41937,
+   "val_capture": 0.44192
+  },
+  {
+   "half_life_days": 14,
+   "prior_strength_minutes": 1000,
+   "train_capture": 0.40262,
+   "val_capture": 0.43269
+  },
+  {
+   "half_life_days": 30,
+   "prior_strength_minutes": 0,
+   "train_capture": 0.42451,
+   "val_capture": 0.4498
+  },
+  {
+   "half_life_days": 30,
+   "prior_strength_minutes": 30,
+   "train_capture": 0.42482,
+   "val_capture": 0.44931
+  },
+  {
+   "half_life_days": 30,
+   "prior_strength_minutes": 100,
+   "train_capture": 0.4253,
+   "val_capture": 0.4511
+  },
+  {
+   "half_life_days": 30,
+   "prior_strength_minutes": 300,
+   "train_capture": 0.42475,
+   "val_capture": 0.45108
+  },
+  {
+   "half_life_days": 30,
+   "prior_strength_minutes": 1000,
+   "train_capture": 0.41497,
+   "val_capture": 0.44367
+  },
+  {
+   "half_life_days": 60,
+   "prior_strength_minutes": 0,
+   "train_capture": 0.42587,
+   "val_capture": 0.45181
+  },
+  {
+   "half_life_days": 60,
+   "prior_strength_minutes": 30,
+   "train_capture": 0.42568,
+   "val_capture": 0.45447
+  },
+  {
+   "half_life_days": 60,
+   "prior_strength_minutes": 100,
+   "train_capture": 0.42566,
+   "val_capture": 0.45385
+  },
+  {
+   "half_life_days": 60,
+   "prior_strength_minutes": 300,
+   "train_capture": 0.42584,
+   "val_capture": 0.45274
+  },
+  {
+   "half_life_days": 60,
+   "prior_strength_minutes": 1000,
+   "train_capture": 0.41785,
+   "val_capture": 0.44609
+  },
+  {
+   "half_life_days": null,
+   "prior_strength_minutes": 0,
+   "train_capture": 0.42597,
+   "val_capture": 0.45457
+  },
+  {
+   "half_life_days": null,
+   "prior_strength_minutes": 30,
+   "train_capture": 0.42608,
+   "val_capture": 0.45562
+  },
+  {
+   "half_life_days": null,
+   "prior_strength_minutes": 100,
+   "train_capture": 0.42643,
+   "val_capture": 0.45552
+  },
+  {
+   "half_life_days": null,
+   "prior_strength_minutes": 300,
+   "train_capture": 0.42687,
+   "val_capture": 0.45487
+  },
+  {
+   "half_life_days": null,
+   "prior_strength_minutes": 1000,
+   "train_capture": 0.42201,
+   "val_capture": 0.45171
+  }
+ ],
+ "test_summary": {
+  "default": {
+   "mean_capture": 0.26923,
+   "median_capture": 0.25641
+  },
+  "rule": {
+   "mean_capture": 0.45012,
+   "median_capture": 0.43699
+  },
+  "model": {
+   "mean_capture": 0.44994,
+   "median_capture": 0.43699
+  },
+  "oracle": {
+   "mean_capture": 0.60669,
+   "median_capture": 0.57096
+  }
+ },
+ "bootstrap": {
+  "model_minus_rule": {
+   "mean": -0.00017,
+   "lo95": -0.00102,
+   "hi95": 0.00044
+  },
+  "model_minus_default": {
+   "mean": 0.18073,
+   "lo95": 0.16383,
+   "hi95": 0.1984
+  },
+  "rule_minus_default": {
+   "mean": 0.18136,
+   "lo95": 0.16329,
+   "hi95": 0.19882
+  }
+ },
+ "by_history_size": {
+  "8-29 sessions": {
+   "n": 437,
+   "capture_default": 0.27521,
+   "capture_rule": 0.47337,
+   "capture_model": 0.47435,
+   "capture_oracle": 0.67302,
+   "share_shown_a_window": 1.0
+  },
+  "30+ sessions": {
+   "n": 1379,
+   "capture_default": 0.26692,
+   "capture_rule": 0.44456,
+   "capture_model": 0.44401,
+   "capture_oracle": 0.58406,
+   "share_shown_a_window": 1.0
+  }
+ },
+ "by_pattern": {
+  "consistent": {
+   "n": 189,
+   "capture_rule": 0.45641,
+   "capture_model": 0.45641,
+   "model_minus_rule": 0.0
+  },
+  "inconsistent": {
+   "n": 183,
+   "capture_rule": 0.45799,
+   "capture_model": 0.45898,
+   "model_minus_rule": 0.00099
+  },
+  "exam_focused": {
+   "n": 234,
+   "capture_rule": 0.46969,
+   "capture_model": 0.47063,
+   "model_minus_rule": 0.00094
+  },
+  "procrastinating": {
+   "n": 216,
+   "capture_rule": 0.45109,
+   "capture_model": 0.45141,
+   "model_minus_rule": 0.00032
+  },
+  "improving": {
+   "n": 170,
+   "capture_rule": 0.41786,
+   "capture_model": 0.41371,
+   "model_minus_rule": -0.00415
+  },
+  "overloaded": {
+   "n": 204,
+   "capture_rule": 0.47449,
+   "capture_model": 0.47419,
+   "model_minus_rule": -0.0003
+  },
+  "balanced": {
+   "n": 207,
+   "capture_rule": 0.40905,
+   "capture_model": 0.40905,
+   "model_minus_rule": 0.0
+  },
+  "fast_learning": {
+   "n": 225,
+   "capture_rule": 0.46602,
+   "capture_model": 0.46602,
+   "model_minus_rule": 0.0
+  },
+  "frequent_revision": {
+   "n": 205,
+   "capture_rule": 0.44042,
+   "capture_model": 0.44025,
+   "model_minus_rule": -0.00017
+  },
+  "hour regularity: irregular (over 20% of sessions start at whatever time is free)": {
+   "n": 621,
+   "capture_default": 0.2655,
+   "capture_rule": 0.41407,
+   "capture_model": 0.41407,
+   "capture_oracle": 0.58162,
+   "model_minus_rule": 0.0
+  },
+  "hour regularity: regular": {
+   "n": 1212,
+   "capture_default": 0.27114,
+   "capture_rule": 0.46858,
+   "capture_model": 0.46831,
+   "capture_oracle": 0.61954,
+   "model_minus_rule": -0.00027
+  },
+  "preferred times: one preferred time": {
+   "n": 1108,
+   "capture_default": 0.26599,
+   "capture_rule": 0.48561,
+   "capture_model": 0.48578,
+   "capture_oracle": 0.63678,
+   "model_minus_rule": 0.00016
+  },
+  "preferred times: two preferred times": {
+   "n": 725,
+   "capture_default": 0.27419,
+   "capture_rule": 0.39587,
+   "capture_model": 0.39516,
+   "capture_oracle": 0.56071,
+   "model_minus_rule": -0.00071
+  },
+  "habit over the term: stable": {
+   "n": 1484,
+   "capture_default": 0.26688,
+   "capture_rule": 0.45273,
+   "capture_model": 0.45227,
+   "capture_oracle": 0.60825,
+   "model_minus_rule": -0.00047
+  },
+  "habit over the term: shifts by over 1 hour during the term": {
+   "n": 349,
+   "capture_default": 0.27922,
+   "capture_rule": 0.43899,
+   "capture_model": 0.44001,
+   "capture_oracle": 0.60009,
+   "model_minus_rule": 0.00103
+  },
+  "weekday school block: free all day": {
+   "n": 805,
+   "capture_default": 0.23633,
+   "capture_rule": 0.41355,
+   "capture_model": 0.41299,
+   "capture_oracle": 0.57483,
+   "model_minus_rule": -0.00056
+  },
+  "weekday school block: busy 8:00-15:30 on weekdays": {
+   "n": 1028,
+   "capture_default": 0.29499,
+   "capture_rule": 0.47875,
+   "capture_model": 0.47886,
+   "capture_oracle": 0.63164,
+   "model_minus_rule": 0.00011
+  },
+  "school_calendar_cohort: school calendar B (holiday days 70-77, inside the training period)": {
+   "n": 586,
+   "capture_default": 0.26036,
+   "capture_rule": 0.44746,
+   "capture_model": 0.4474,
+   "capture_oracle": 0.58145,
+   "model_minus_rule": -6e-05
+  },
+  "school_calendar_cohort: school calendar A (holiday days 45-52, inside the training period)": {
+   "n": 613,
+   "capture_default": 0.25986,
+   "capture_rule": 0.44515,
+   "capture_model": 0.4443,
+   "capture_oracle": 0.59942,
+   "model_minus_rule": -0.00085
+  },
+  "school_calendar_cohort: school calendar C (holiday days 102-109, inside the TEST period: distribution shift)": {
+   "n": 634,
+   "capture_default": 0.28649,
+   "capture_rule": 0.45737,
+   "capture_model": 0.45773,
+   "capture_oracle": 0.63705,
+   "model_minus_rule": 0.00035
+  },
+  "night_owls: night owls (preferred hour >= 21)": {
+   "n": 387,
+   "capture_default": 0.23922,
+   "capture_rule": 0.48892,
+   "capture_model": 0.48892,
+   "capture_oracle": 0.64485,
+   "model_minus_rule": 0.0
+  },
+  "night_owls: others": {
+   "n": 1446,
+   "capture_default": 0.27726,
+   "capture_rule": 0.43973,
+   "capture_model": 0.4395,
+   "capture_oracle": 0.59648,
+   "model_minus_rule": -0.00023
+  }
+ },
+ "night_owls_vs_others": {
+  "night_owls: night owls (preferred hour >= 21)": {
+   "n": 387,
+   "capture_default": 0.23922,
+   "capture_rule": 0.48892,
+   "capture_model": 0.48892,
+   "capture_oracle": 0.64485,
+   "model_minus_rule": 0.0
+  },
+  "night_owls: others": {
+   "n": 1446,
+   "capture_default": 0.27726,
+   "capture_rule": 0.43973,
+   "capture_model": 0.4395,
+   "capture_oracle": 0.59648,
+   "model_minus_rule": -0.00023
+  }
+ },
+ "headroom_vs_oracle": 0.15676,
+ "gate": {
+  "relative_improvement_vs_rule": -0.0004,
+  "relative_improvement_ok": false,
+  "bootstrap_excludes_zero": false,
+  "no_group_much_worse": true,
+  "worst_pattern_difference": -0.00415,
+  "passes_synthetic_gate": false,
+  "claims": "synthetic data only; habits in the generator (two preferred times, school blocks, drift, irregular starts) are my assumptions, real students may differ"
+ },
+ "seconds": 2.9,
+ "notes": [
+  "capture = share of the student's completed focus minutes in the next 14 days that fall inside the suggested 3-hour window",
+  "no window is shown without >= 8 completed sessions in 60 days",
+  "the oracle chooses the window after seeing the future, so it is an upper bound, not a method"
+ ],
+ "artifact": "study_window/study_window-0.2.0+cf78b22c.json",
+ "version": "study_window-0.2.0+cf78b22c"
+}

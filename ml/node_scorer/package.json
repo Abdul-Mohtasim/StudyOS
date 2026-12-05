@@ -1,0 +1,14 @@
+{
+  "name": "studyos-node-scorer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Applies StudyOS ML model artifacts (JSON). Not connected to the app. No dependencies.",
+  "main": "scorer.js",
+  "scripts": {
+    "test": "node test/run_tests.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

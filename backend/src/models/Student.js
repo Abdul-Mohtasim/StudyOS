@@ -76,7 +76,7 @@ const studentSchema = new mongoose.Schema(
     leagueChests: { type: Number, default: 0, min: 0, max: 50 },
     // XP boosts won in chests: while one is running, focus minutes and finished tasks give mult x XP in the league.
     xpBoosts: [{ _id: false, from: Date, until: Date, mult: Number }],
-    // Reward chests (see services/chests.js): collectibles won in chests (ZUNO items, quote cards ...), and the ids of the chest
+    // Reward chests (see services/chests.js): collectibles won in chests (Flame items, quote cards ...), and the ids of the chest
     // claims already paid out (a paid claim can never be paid again, even if a request is repeated).
     chestItems: { type: [String], default: [] },
     chestApplied: { type: [String], default: [] },

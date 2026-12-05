@@ -17,7 +17,7 @@ const RET = require("./intel/retention");
 const events = require("./events");
 const monitor = require("./monitor");
 
-const SCREENS = ["Tasks", "Focus", "Study", "Intelligence", "Exam mode", "Notes", "Flashcards", "Planner", "Weekly target"];
+const SCREENS = ["Tasks", "Focus", "Study", "Intelligence", "Exam mode", "Notes", "Flashcards", "Planner", "Study plan", "Weekly target"];
 const EFFECT = new Set(["reschedule_task", "propose_task"]);
 const TYPES = ["open_screen", "start_focus", "open_flashcards", "preview_plan", "propose_task", "reschedule_task"];
 const sstr = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");

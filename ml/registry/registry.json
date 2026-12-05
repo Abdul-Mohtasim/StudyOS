@@ -1,0 +1,1426 @@
+{
+ "datasets": {
+  "cf78b22c217d45e4": {
+   "days": 120,
+   "generator_version": "0.2.0",
+   "kind": "SYNTHETIC",
+   "label": "SYNTHETIC - fictional students - NOT real data",
+   "n_students": 5000,
+   "raw_hash": "368838ace342c3da",
+   "rows": {
+    "cards": 116865,
+    "exams": 20076,
+    "grades": 174634,
+    "impressions": 515873,
+    "planner": 17533,
+    "reviews": 712431,
+    "sessions": 698699,
+    "students": 5000,
+    "tasks": 412447
+   },
+   "seed": 20260702,
+   "split": {
+    "periods": {
+     "test_days": ">= 100",
+     "train_days": "< 80",
+     "val_days": "80-99"
+    },
+    "seed": 7,
+    "test_students": 1000,
+    "train_students": 3000,
+    "val_students": 1000
+   }
+  }
+ },
+ "format": "studyos-model-registry/1",
+ "models": {
+  "completion": {
+   "fallback": "none: StudyOS v234 has no task-completion probability, so without the model the feature stays hidden",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "completion-0.2.0+cf78b22c": {
+     "algorithm": "logistic",
+     "approval": null,
+     "artifact": {
+      "bytes": 4208,
+      "path": "completion/completion-0.2.0+cf78b22c.json",
+      "sha256": "14891fc2bf3823210ce79df990041545258c9d5600974672ee67150b5e2c639a"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": false,
+      "R3_calibration": true,
+      "R4_robust": false,
+      "R5_overfit": true,
+      "auc": 0.67763,
+      "auc_baseline": 0.66288,
+      "auc_train_minus_test": -0.02184,
+      "baseline": 0.23003,
+      "baseline_name": "student_history_rate",
+      "ci": [
+       0.01348,
+       0.02704
+      ],
+      "cov": null,
+      "ece": 0.01353,
+      "gate": true,
+      "lower_better": true,
+      "material_text": "relative Brier gain 2.0% (needs >= 3%)",
+      "material_value": 0.02033,
+      "metric": "Brier score (lower is better)",
+      "model": 0.22536,
+      "rel": 0.02033,
+      "robust30_ok": false,
+      "selected": "logistic",
+      "task": "completion",
+      "worst_group": 0.00423
+     },
+     "fallback": "none: StudyOS v234 has no task-completion probability, so without the model the feature stays hidden",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "log_est",
+       "est_missing",
+       "priority",
+       "offset",
+       "log_offset",
+       "dow",
+       "load_at_due_est",
+       "load_next3_est",
+       "n_due_next3",
+       "overdue_open_est",
+       "tasks_created_7d",
+       "load_ratio",
+       "load_ratio_next3",
+       "h_n_resolved",
+       "h_rate",
+       "h_rate28",
+       "h_n_subject",
+       "h_rate_subject",
+       "h_min7",
+       "h_min28",
+       "h_active7",
+       "h_active28",
+       "h_typical_day_min",
+       "h_rate28__missing",
+       "h_rate_subject__missing",
+       "h_typical_day_min__missing"
+      ],
+      "n_features": 26,
+      "schema_hash": "c12c034cb20534fb"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 152,
+      "logistic_l2": 0.1,
+      "platt_calibration_used": true,
+      "selected_algorithm": "logistic"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When 30pct cells missing, the model is WORSE than its best baseline (Brier 0.2306 vs 0.2300); in that situation the caller must use the fallback.",
+      "When history features missing, the model is WORSE than its best baseline (Brier 0.2400 vs 0.2300); in that situation the caller must use the fallback."
+     ],
+     "name": "completion",
+     "node_scorer": {
+      "golden_rows": 292,
+      "golden_sha256": "e01e4be9b654c473af4fc5fd81145e5e8f78b4876995423a31fa1de2ff149eba",
+      "max_output_diff": 2.220446049250313e-16,
+      "max_raw_relative_diff": 3.733835644879501e-16,
+      "node_version": "unknown (sandbox)",
+      "run_at_utc": "2026-12-05T17:46:56.404Z",
+      "tests_passed": 103,
+      "tolerances": {
+       "prob_abs": 1e-09,
+       "raw_rel": 1e-09,
+       "value_rel": 1e-09
+      },
+      "verified": true
+     },
+     "parity": {
+      "abs_diff": {
+       "auc": 0.0,
+       "brier": 0.0,
+       "ece": 0.0
+      },
+      "classification": true,
+      "finite_predictions": true,
+      "metrics_match": true,
+      "passed": true,
+      "prediction_range": [
+       0.04131,
+       0.86861
+      ],
+      "report": {
+       "auc": 0.67763,
+       "brier": 0.22536,
+       "ece": 0.01353
+      },
+      "rescored": {
+       "auc": 0.67763,
+       "brier": 0.22536,
+       "ece": 0.01353
+      },
+      "rows_in_report": 9215,
+      "rows_match": true,
+      "rows_scored": 9215,
+      "score_ms_per_1000_rows": 0.2,
+      "task": "completion"
+     },
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "relative Brier gain 2.0% (needs >= 3%) (not enough)",
+      "worse than its baseline with 30% of inputs blanked"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": true,
+      "R2_material_gain": false,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": false,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.00423,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": true
+     },
+     "shadow": null,
+     "status": "registered",
+     "task_target": "y",
+     "tier": "shadow_only",
+     "trained_at_utc": "2026-12-05T17:29:41Z",
+     "verdict": "SHADOW CANDIDATE ONLY (marginal)",
+     "verdict_rules_only": "SHADOW CANDIDATE ONLY (marginal)",
+     "version": "completion-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "duration": {
+   "fallback": "backend/src/services/intel/durations.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "duration-0.2.0+cf78b22c": {
+     "algorithm": "gbm",
+     "approval": null,
+     "artifact": {
+      "bytes": 143545,
+      "path": "duration/duration-0.2.0+cf78b22c.json",
+      "sha256": "b9a4c7744e7f4cb815aaada915cea69b72394f6968a4f6785c7273a3e81004e9"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": true,
+      "R3_calibration": true,
+      "R4_robust": false,
+      "R5_overfit": true,
+      "baseline": 20.97298,
+      "baseline_name": "v234_rule_geometric_mean_variant",
+      "ci": [
+       0.08103,
+       0.14873
+      ],
+      "cov": 0.82605,
+      "ece": null,
+      "gate": true,
+      "lower_better": true,
+      "material_text": "relative MAE gain 11.5% (needs >= 3%)",
+      "material_value": 0.11497,
+      "metric": "MAE (lower is better)",
+      "model": 18.56177,
+      "rel": 0.11497,
+      "robust30_ok": false,
+      "selected": "gbm",
+      "task": "duration",
+      "worst_group": 0.0368
+     },
+     "fallback": "backend/src/services/intel/durations.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "log_est",
+       "est_missing",
+       "priority",
+       "offset",
+       "dow",
+       "h_n_past",
+       "h_mean_logratio",
+       "h_std_logratio",
+       "h_n_subject",
+       "h_mean_logratio_subject",
+       "h_grade_mean",
+       "h_n_grades",
+       "h_min7",
+       "h_min28",
+       "h_active7",
+       "h_active28",
+       "offset__missing",
+       "h_mean_logratio__missing",
+       "h_std_logratio__missing",
+       "h_mean_logratio_subject__missing",
+       "h_grade_mean__missing"
+      ],
+      "n_features": 21,
+      "schema_hash": "a9bf6aad572c6cc6"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 189,
+      "ridge_l2": 1,
+      "selected_algorithm": "gbm"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When 30pct cells missing, the model is WORSE than its best baseline (MAE 21.94 vs 20.97); in that situation the caller must use the fallback.",
+      "When history features missing, the model is WORSE than its best baseline (MAE 24.43 vs 20.97); in that situation the caller must use the fallback."
+     ],
+     "name": "duration",
+     "node_scorer": {
+      "golden_rows": 291,
+      "golden_sha256": "0b48c7f88ce972f92e6a7ff1466611e435a8ed1c5b4c0d68ce06bb9c7de7fb40",
+      "max_output_diff": 2.087834773368741e-16,
+      "max_raw_relative_diff": 0,
+      "node_version": "unknown (sandbox)",
+      "run_at_utc": "2026-12-05T17:46:56.404Z",
+      "tests_passed": 103,
+      "tolerances": {
+       "prob_abs": 1e-09,
+       "raw_rel": 1e-09,
+       "value_rel": 1e-09
+      },
+      "verified": true
+     },
+     "parity": {
+      "abs_diff": {
+       "mae": 0.0,
+       "rmse": 0.0
+      },
+      "classification": false,
+      "finite_predictions": true,
+      "metrics_match": true,
+      "passed": true,
+      "prediction_range": [
+       5.24167,
+       233.48779
+      ],
+      "range80_coverage_report": 0.82605,
+      "range80_coverage_rescored": 0.82605,
+      "report": {
+       "mae": 18.56177,
+       "rmse": 37.30895
+      },
+      "rescored": {
+       "mae": 18.56177,
+       "rmse": 37.30895
+      },
+      "rows_in_report": 3271,
+      "rows_match": true,
+      "rows_scored": 3271,
+      "score_ms_per_1000_rows": 9.7,
+      "task": "duration"
+     },
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "worse than its baseline with 30% of inputs blanked"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": true,
+      "R2_material_gain": true,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": false,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.0368,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": true
+     },
+     "shadow": null,
+     "status": "registered",
+     "task_target": "y",
+     "tier": "shadow_only",
+     "trained_at_utc": "2026-12-05T17:29:25Z",
+     "verdict": "SHADOW CANDIDATE ONLY (marginal)",
+     "verdict_rules_only": "SHADOW CANDIDATE ONLY (marginal)",
+     "version": "duration-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "exam_readiness": {
+   "fallback": "backend/src/services/intel/readiness.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "exam_readiness-0.2.0+cf78b22c": {
+     "algorithm": "gbm",
+     "approval": null,
+     "artifact": {
+      "bytes": 62163,
+      "path": "exam_readiness/exam_readiness-0.2.0+cf78b22c.json",
+      "sha256": "f0d261cbe271f59b8bf2d068848889b58bdb38a109d99e826a0feedc18390de8"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": true,
+      "R3_calibration": true,
+      "R4_robust": true,
+      "R5_overfit": true,
+      "baseline": 18.54875,
+      "baseline_name": "past_quiz_average",
+      "ci": [
+       0.05277,
+       0.15451
+      ],
+      "cov": 0.80183,
+      "ece": null,
+      "gate": true,
+      "lower_better": true,
+      "material_text": "relative MAE gain 10.6% (needs >= 3%)",
+      "material_value": 0.10621,
+      "metric": "MAE (lower is better)",
+      "model": 16.57867,
+      "rel": 0.10621,
+      "robust30_ok": true,
+      "selected": "gbm",
+      "task": "exam_readiness",
+      "worst_group": 0.02677
+     },
+     "fallback": "backend/src/services/intel/readiness.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "days_to_exam",
+       "h_min7",
+       "h_min14",
+       "h_min30",
+       "h_min60",
+       "h_min30_all",
+       "h_tasks_created",
+       "h_coverage",
+       "h_open_est",
+       "h_open_n",
+       "h_rev30_n",
+       "h_rev30_rate",
+       "h_cards_n",
+       "h_quiz_n",
+       "h_quiz_mean",
+       "h_quiz_mean21",
+       "h_allquiz_n",
+       "h_allquiz_mean",
+       "h_typical_day_min",
+       "h_active28",
+       "h_min_share30",
+       "h_coverage__missing",
+       "h_rev30_rate__missing",
+       "h_quiz_mean__missing",
+       "h_quiz_mean21__missing",
+       "h_allquiz_mean__missing",
+       "h_typical_day_min__missing",
+       "h_min_share30__missing"
+      ],
+      "n_features": 28,
+      "schema_hash": "8b1cd0ce38603a6a"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 87,
+      "ridge_l2": 10,
+      "selected_algorithm": "gbm"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "Small test set (1201 rows); a constant-mean guess scores MAE 18.29 against the model's 16.58, so the practical gain over 'no model' is modest. Never present it as a predicted mark."
+     ],
+     "name": "exam_readiness",
+     "node_scorer": {
+      "golden_rows": 280,
+      "golden_sha256": "09502db2aedcdfeaad93181e86f9b7df85dcf9802d9c71efea74f468f7470b89",
+      "max_output_diff": 0,
+      "max_raw_relative_diff": 0,
+      "node_version": "unknown (sandbox)",
+      "run_at_utc": "2026-12-05T17:46:56.404Z",
+      "tests_passed": 103,
+      "tolerances": {
+       "prob_abs": 1e-09,
+       "raw_rel": 1e-09,
+       "value_rel": 1e-09
+      },
+      "verified": true
+     },
+     "parity": {
+      "abs_diff": {
+       "mae": 0.0,
+       "rmse": 0.0
+      },
+      "classification": false,
+      "finite_predictions": true,
+      "metrics_match": true,
+      "passed": true,
+      "prediction_range": [
+       35.0218,
+       77.80793
+      ],
+      "range80_coverage_report": 0.80183,
+      "range80_coverage_rescored": 0.80183,
+      "report": {
+       "mae": 16.57867,
+       "rmse": 20.02065
+      },
+      "rescored": {
+       "mae": 16.57867,
+       "rmse": 20.02065
+      },
+      "rows_in_report": 1201,
+      "rows_match": true,
+      "rows_scored": 1201,
+      "score_ms_per_1000_rows": 6.0,
+      "task": "exam_readiness"
+     },
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": true,
+      "R2_material_gain": true,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": true,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.02677,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": true
+     },
+     "shadow": null,
+     "status": "registered",
+     "task_target": "y",
+     "tier": "candidate",
+     "trained_at_utc": "2026-12-05T17:30:15Z",
+     "verdict": "REGISTER AS CANDIDATE",
+     "verdict_rules_only": "REGISTER AS CANDIDATE",
+     "version": "exam_readiness-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "recommendation_ranking": {
+   "fallback": "backend/src/services/intel/recommend.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "recommendation_ranking-0.2.0+cf78b22c": {
+     "algorithm": "gbm",
+     "approval": null,
+     "artifact": {
+      "bytes": 76489,
+      "path": "recommendation_ranking/recommendation_ranking-0.2.0+cf78b22c.json",
+      "sha256": "b126f138ea562b2ed8aeba496458f56b98b7200baf6c69dc809f6370320d12b7"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": true,
+      "R3_calibration": true,
+      "R4_robust": false,
+      "R5_overfit": true,
+      "auc": 0.68336,
+      "auc_baseline": 0.66743,
+      "auc_train_minus_test": -0.02345,
+      "baseline": 0.18586,
+      "baseline_name": "student_x_kind_history",
+      "ci": [
+       0.01512,
+       0.02308
+      ],
+      "cov": null,
+      "ece": 0.01035,
+      "gate": false,
+      "lower_better": true,
+      "material_text": "NDCG@3 gain over the app's rule order 0.045 (95% 0.034 to 0.057; needs >= 0.02); Brier gain 1.9%",
+      "material_value": 0.01911,
+      "metric": "Brier score (lower is better)",
+      "model": 0.1823,
+      "ndcg_app": 0.68582,
+      "ndcg_diff": {
+       "hi95": 0.057,
+       "lo95": 0.03361,
+       "mean": 0.04484
+      },
+      "ndcg_model": 0.73063,
+      "rel": 0.01911,
+      "robust30_ok": false,
+      "selected": "gbm",
+      "task": "recommendation_ranking",
+      "worst_group": 0.00087
+     },
+     "fallback": "backend/src/services/intel/recommend.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "rule_priority",
+       "confidence",
+       "tier",
+       "list_size",
+       "hour",
+       "n_overdue",
+       "n_cards_due",
+       "idle_days",
+       "days_to_exam",
+       "h_n_shown",
+       "h_rate_student",
+       "h_n_kind",
+       "h_rate_kind",
+       "h_rate_kind14",
+       "h_mean_accept_hour",
+       "h_hour_gap",
+       "kind_0",
+       "kind_1",
+       "kind_2",
+       "kind_3",
+       "kind_4",
+       "kind_5",
+       "kind_6",
+       "kind_7",
+       "kind_8",
+       "kind_9",
+       "days_to_exam__missing",
+       "h_rate_kind14__missing",
+       "h_mean_accept_hour__missing",
+       "h_hour_gap__missing"
+      ],
+      "n_features": 30,
+      "schema_hash": "2a9a2118b7ef9cf3"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 99,
+      "logistic_l2": 0.1,
+      "platt_calibration_used": true,
+      "selected_algorithm": "gbm"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When 30pct cells missing, the model is WORSE than its best baseline (Brier 0.1882 vs 0.1859); in that situation the caller must use the fallback.",
+      "When history features missing, the model is WORSE than its best baseline (Brier 0.1948 vs 0.1859); in that situation the caller must use the fallback.",
+      "Learned from taps, which depend on the order the old engine showed; offline ranking gains cannot prove real usefulness. Requires a consented A/B test. Real deadlines (tier 0) must always stay above estimates."
+     ],
+     "name": "recommendation_ranking",
+     "node_scorer": null,
+     "parity": "not run (model rejected before parity)",
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "failed the evaluation gate",
+      "worse than its baseline with 30% of inputs blanked"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": false,
+      "R2_material_gain": true,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": false,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.00087,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": null
+     },
+     "shadow": null,
+     "status": "rejected",
+     "task_target": "y",
+     "tier": "rejected",
+     "trained_at_utc": "2026-12-05T17:30:43Z",
+     "verdict": "DO NOT REGISTER",
+     "verdict_rules_only": "DO NOT REGISTER",
+     "version": "recommendation_ranking-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "retention": {
+   "fallback": "backend/src/services/intel/retention.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "retention-0.2.0+cf78b22c": {
+     "algorithm": "gbm",
+     "approval": null,
+     "artifact": {
+      "bytes": 154798,
+      "path": "retention/retention-0.2.0+cf78b22c.json",
+      "sha256": "049fdea07922f82ca79d23e3196aa7f661b6007f57f3924e23fe3a60ae54f220"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": true,
+      "R3_calibration": true,
+      "R4_robust": true,
+      "R5_overfit": true,
+      "auc": 0.75475,
+      "auc_baseline": 0.67436,
+      "auc_train_minus_test": -0.00846,
+      "baseline": 0.17988,
+      "baseline_name": "app_formula_0.9^(elapsed/interval)",
+      "ci": [
+       0.11852,
+       0.14449
+      ],
+      "cov": null,
+      "ece": 0.00645,
+      "gate": true,
+      "lower_better": true,
+      "material_text": "relative Brier gain 13.1% (needs >= 3%)",
+      "material_value": 0.13063,
+      "metric": "Brier score (lower is better)",
+      "model": 0.15639,
+      "rel": 0.13063,
+      "robust30_ok": true,
+      "selected": "gbm",
+      "task": "retention",
+      "worst_group": 0.02974
+     },
+     "fallback": "backend/src/services/intel/retention.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "elapsed",
+       "log_elapsed",
+       "interval",
+       "log_interval",
+       "ratio",
+       "log_ratio",
+       "ease",
+       "reps",
+       "lapses",
+       "prev_success",
+       "prev_grade",
+       "prev2_success",
+       "h_n_student",
+       "h_rate_student",
+       "h_rate_student14",
+       "h_rate_subject",
+       "h_card_n",
+       "prev2_success__missing",
+       "h_rate_student14__missing",
+       "h_rate_subject__missing"
+      ],
+      "n_features": 20,
+      "schema_hash": "aabc56b987faa6ba"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 223,
+      "logistic_l2": 10,
+      "platt_calibration_used": true,
+      "selected_algorithm": "gbm"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When history features missing, the model is WORSE than its best baseline (Brier 0.1867 vs 0.1799); in that situation the caller must use the fallback."
+     ],
+     "name": "retention",
+     "node_scorer": {
+      "golden_rows": 292,
+      "golden_sha256": "bd5fa7c3a3c2a34b2a946a6ec8da359d69dbb2d7ff5f0a9eb7c047e358886d9e",
+      "max_output_diff": 1.1102230246251565e-16,
+      "max_raw_relative_diff": 0,
+      "node_version": "unknown (sandbox)",
+      "run_at_utc": "2026-12-05T17:46:56.404Z",
+      "tests_passed": 103,
+      "tolerances": {
+       "prob_abs": 1e-09,
+       "raw_rel": 1e-09,
+       "value_rel": 1e-09
+      },
+      "verified": true
+     },
+     "parity": {
+      "abs_diff": {
+       "auc": 0.0,
+       "brier": 0.0,
+       "ece": 0.0
+      },
+      "classification": true,
+      "finite_predictions": true,
+      "metrics_match": true,
+      "passed": true,
+      "prediction_range": [
+       0.03433,
+       0.99606
+      ],
+      "report": {
+       "auc": 0.75475,
+       "brier": 0.15639,
+       "ece": 0.00645
+      },
+      "rescored": {
+       "auc": 0.75475,
+       "brier": 0.15639,
+       "ece": 0.00645
+      },
+      "rows_in_report": 24838,
+      "rows_match": true,
+      "rows_scored": 24838,
+      "score_ms_per_1000_rows": 9.6,
+      "task": "retention"
+     },
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": true,
+      "R2_material_gain": true,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": true,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.02974,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": true
+     },
+     "shadow": null,
+     "status": "registered",
+     "task_target": "y",
+     "tier": "candidate",
+     "trained_at_utc": "2026-12-05T17:30:02Z",
+     "verdict": "REGISTER AS CANDIDATE",
+     "verdict_rules_only": "REGISTER AS CANDIDATE",
+     "version": "retention-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "revision_schedule": {
+   "fallback": "backend/src/utils/srs.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "revision_schedule-0.2.0+cf78b22c": {
+     "algorithm": "half_life_regression",
+     "approval": null,
+     "artifact": {
+      "bytes": 3100,
+      "path": "revision_schedule/revision_schedule-0.2.0+cf78b22c.json",
+      "sha256": "b7a64794be64c07e39c94e895c2f226acacac1d145844f8145c9cccbccae0c28"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": false,
+      "R3_calibration": true,
+      "R4_robust": true,
+      "R5_overfit": true,
+      "baseline": 0.09688,
+      "baseline_name": "SM-2 (the app)",
+      "ci": [
+       0.38377,
+       0.41371
+      ],
+      "cov": null,
+      "ece": 0.01025,
+      "equal_workload_normal_ci": {
+       "hi95": 1.12263,
+       "lo95": 0.8518,
+       "mean": 0.99013
+      },
+      "equal_workload_normal_reviews_gain_points": 0.99084,
+      "gate": false,
+      "lower_better": true,
+      "material_text": "gain at EQUAL review workload on normal reviews: 0.99 recall points (needs >= 2)",
+      "material_value": 0.99084,
+      "metric": "mean gap between true recall and the 90% target",
+      "model": 0.05825,
+      "overfit_ok": true,
+      "rel": 0.3987,
+      "robust30_ok": null,
+      "task": "revision_schedule",
+      "worst_group": 0.33012
+     },
+     "fallback": "backend/src/utils/srs.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "log_interval",
+       "ease",
+       "reps",
+       "lapses",
+       "prev_success",
+       "prev_grade",
+       "prev2_success",
+       "h_n_student",
+       "h_rate_student",
+       "h_rate_student14",
+       "h_rate_subject",
+       "h_card_n",
+       "prev2_success__missing",
+       "h_rate_student14__missing",
+       "h_rate_subject__missing"
+      ],
+      "n_features": 15,
+      "schema_hash": "bdb542fd6f119863"
+     },
+     "hyperparameters": {
+      "algorithm": "half_life_regression",
+      "selected_algorithm": "half_life_regression",
+      "target_recall": 0.9
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "intervals are suggestions; the app's SM-2 remains the default scheduler",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "Most of the headline gain comes from shorter intervals (more reviews); at equal workload the gain is about one recall point."
+     ],
+     "name": "revision_schedule",
+     "node_scorer": null,
+     "parity": "not run (model rejected before parity)",
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "failed the evaluation gate",
+      "gain at EQUAL review workload on normal reviews: 0.99 recall points (needs >= 2) (not enough)"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": false,
+      "R2_material_gain": false,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": true,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": 0.33012,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": null
+     },
+     "shadow": null,
+     "status": "rejected",
+     "task_target": null,
+     "tier": "rejected",
+     "trained_at_utc": "2026-12-05T17:30:12Z",
+     "verdict": "DO NOT REGISTER",
+     "verdict_rules_only": "DO NOT REGISTER",
+     "version": "revision_schedule-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "study_window": {
+   "fallback": "backend/src/services/intel/planner.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "study_window-0.2.0+cf78b22c": {
+     "algorithm": "recency_weighted_hour_histogram_with_shrinkage",
+     "approval": null,
+     "artifact": {
+      "bytes": 1321,
+      "path": "study_window/study_window-0.2.0+cf78b22c.json",
+      "sha256": "179d5e49a196f70fb751b3ca3ec0e2655668766b6ad56aeb00dcb02e045a8b60"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": false,
+      "R3_calibration": true,
+      "R4_robust": true,
+      "R5_overfit": true,
+      "baseline": 0.45012,
+      "baseline_name": "v234 rule",
+      "ci": [
+       -0.00227,
+       0.00098
+      ],
+      "cov": null,
+      "default": 0.26923,
+      "ece": null,
+      "gate": false,
+      "lower_better": false,
+      "material_text": "relative gain over the v234 rule -0.0% (needs >= 3% with interval above 0)",
+      "material_value": -0.0004,
+      "metric": "share of future focus minutes inside the suggested 3-hour window",
+      "model": 0.44994,
+      "oracle": 0.60669,
+      "rel": -0.0004,
+      "robust30_ok": null,
+      "task": "study_window",
+      "worst_group": -0.00415
+     },
+     "fallback": "backend/src/services/intel/planner.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [],
+      "n_features": 0,
+      "schema_hash": "4f53cda18c2baa0c"
+     },
+     "hyperparameters": {
+      "selected_algorithm": "recency_weighted_hour_histogram_with_shrinkage"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "Does not beat the v234 rule; the rule stays."
+     ],
+     "name": "study_window",
+     "node_scorer": null,
+     "parity": "not run (model rejected before parity)",
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "failed the evaluation gate",
+      "relative gain over the v234 rule -0.0% (needs >= 3% with interval above 0) (not enough)"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": false,
+      "R2_material_gain": false,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": true,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": -0.00415,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": null
+     },
+     "shadow": null,
+     "status": "rejected",
+     "task_target": null,
+     "tier": "rejected",
+     "trained_at_utc": "2026-12-05T17:30:46Z",
+     "verdict": "DO NOT REGISTER",
+     "verdict_rules_only": "DO NOT REGISTER",
+     "version": "study_window-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "workload_capacity": {
+   "fallback": "backend/src/services/intel/predict.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "workload_capacity-0.2.0+cf78b22c": {
+     "algorithm": "ridge",
+     "approval": null,
+     "artifact": {
+      "bytes": 3062,
+      "path": "workload_capacity/workload_capacity-0.2.0+cf78b22c.json",
+      "sha256": "263521725aa0f63e4e767e31fe18815abcb1a4c952f940480478740fb194aa6a"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": false,
+      "R3_calibration": true,
+      "R4_robust": true,
+      "R5_overfit": true,
+      "bad_groups": [
+       {
+        "group": "pattern",
+        "mae_baseline": 108.61909,
+        "mae_model": 116.00099,
+        "n": 707,
+        "name": "inconsistent",
+        "relative": -0.06796
+       },
+       {
+        "group": "recent_activity",
+        "mae_baseline": 79.3867,
+        "mae_model": 102.82371,
+        "n": 915,
+        "name": "1-7 study days",
+        "relative": -0.29523
+       },
+       {
+        "group": "recent_activity",
+        "mae_baseline": 1.0237,
+        "mae_model": 29.64331,
+        "n": 211,
+        "name": "no study in 28 days",
+        "relative": -27.95712
+       }
+      ],
+      "baseline": 118.73021,
+      "baseline_name": "v234_recency_weighted_4_weeks",
+      "ci": [
+       0.0069,
+       0.03996
+      ],
+      "cov": 0.78543,
+      "ece": null,
+      "gate": false,
+      "lower_better": true,
+      "material_text": "relative MAE gain 2.2% (needs >= 3%)",
+      "material_value": 0.02194,
+      "metric": "MAE (lower is better)",
+      "model": 116.12573,
+      "rel": 0.02194,
+      "robust30_ok": true,
+      "selected": "ridge",
+      "task": "workload_capacity",
+      "worst_group": -27.95712
+     },
+     "fallback": "backend/src/services/intel/predict.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "h_min1",
+       "h_min3",
+       "h_min7",
+       "h_min14",
+       "h_min28",
+       "h_week1",
+       "h_week2",
+       "h_week3",
+       "h_week4",
+       "h_active7",
+       "h_active14",
+       "h_active28",
+       "h_typical_day_min",
+       "h_cv_weeks",
+       "est_due7",
+       "n_due7",
+       "overdue_est",
+       "dow",
+       "h_typical_day_min__missing",
+       "h_cv_weeks__missing"
+      ],
+      "n_features": 20,
+      "schema_hash": "63e1923c6452cdfb"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 79,
+      "ridge_l2": 100,
+      "selected_algorithm": "ridge"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When history features missing, the model is WORSE than its best baseline (MAE 142.94 vs 118.73); in that situation the caller must use the fallback.",
+      "Worse than the baseline for students with little or no recent study (the model predicts activity that does not come)."
+     ],
+     "name": "workload_capacity",
+     "node_scorer": null,
+     "parity": "not run (model rejected before parity)",
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "failed the evaluation gate",
+      "relative MAE gain 2.2% (needs >= 3%) (not enough)"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": false,
+      "R2_material_gain": false,
+      "R3_calibration": true,
+      "R4_robust_30pct_blank": true,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": -27.95712,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": null
+     },
+     "shadow": null,
+     "status": "rejected",
+     "task_target": "y7",
+     "tier": "rejected",
+     "trained_at_utc": "2026-12-05T17:30:22Z",
+     "verdict": "DO NOT REGISTER",
+     "verdict_rules_only": "DO NOT REGISTER",
+     "version": "workload_capacity-0.2.0+cf78b22c"
+    }
+   }
+  },
+  "workload_overload": {
+   "fallback": "backend/src/services/intel/priority.js",
+   "production": null,
+   "production_history": [],
+   "versions": {
+    "workload_overload-0.2.0+cf78b22c": {
+     "algorithm": "gbm",
+     "approval": null,
+     "artifact": {
+      "bytes": 44852,
+      "path": "workload_overload/workload_overload-0.2.0+cf78b22c.json",
+      "sha256": "9a590442ec0445c3bcfb5857e6a3e099e256239dff0b7d6a93de8a89bb12915e"
+     },
+     "dataset": {
+      "generator_version": "0.2.0",
+      "hash": "cf78b22c217d45e4",
+      "label": "SYNTHETIC",
+      "seed": 20260702
+     },
+     "evaluation": {
+      "R2_material": true,
+      "R3_calibration": false,
+      "R4_robust": false,
+      "R5_overfit": true,
+      "auc": 0.72962,
+      "auc_baseline": 0.70085,
+      "auc_train_minus_test": 0.02485,
+      "baseline": 0.21917,
+      "baseline_name": "app_rule_ratio_calibrated",
+      "ci": [
+       0.02003,
+       0.05037
+      ],
+      "cov": null,
+      "ece": 0.04624,
+      "gate": true,
+      "lower_better": true,
+      "material_text": "relative Brier gain 3.4% (needs >= 3%)",
+      "material_value": 0.03382,
+      "metric": "Brier score (lower is better)",
+      "model": 0.21176,
+      "rel": 0.03382,
+      "robust30_ok": false,
+      "selected": "gbm",
+      "task": "workload_overload",
+      "worst_group": -0.00939
+     },
+     "fallback": "backend/src/services/intel/priority.js",
+     "feature_schema": {
+      "feature_version": "f1",
+      "features": [
+       "est_due3",
+       "n_due3",
+       "est_due7",
+       "n_due7",
+       "overdue_est",
+       "n_overdue",
+       "load_ratio3",
+       "load_ratio7",
+       "h_min7",
+       "h_min28",
+       "h_active7",
+       "h_active28",
+       "h_typical_day_min",
+       "h_cv_weeks",
+       "h_week1",
+       "h_week2",
+       "dow",
+       "h_typical_day_min__missing",
+       "h_cv_weeks__missing"
+      ],
+      "n_features": 19,
+      "schema_hash": "489df1a977b58397"
+     },
+     "hyperparameters": {
+      "gbm_config": {
+       "bins": 32,
+       "depth": 4,
+       "early": 20,
+       "l2": 10.0,
+       "lr": 0.06,
+       "min_child": 60.0,
+       "rounds": 300,
+       "subsample": 0.8
+      },
+      "gbm_rounds_used": 64,
+      "logistic_l2": 10,
+      "platt_calibration_used": true,
+      "selected_algorithm": "gbm"
+     },
+     "leakage_evidence": true,
+     "limitations": [
+      "trained on synthetic data only",
+      "metrics measure recovery of the generator's rules, not real student behaviour",
+      "Every number was measured on SYNTHETIC students; real performance is unknown until it is measured on real, consented data.",
+      "The output is an ESTIMATE, never a guarantee, and must be shown with its uncertainty.",
+      "When 30pct cells missing, the model is WORSE than its best baseline (Brier 0.2209 vs 0.2192); in that situation the caller must use the fallback.",
+      "Weakest passing model: expected calibration error 0.046; probabilities should be shown as 'likely / unlikely', not as exact percentages."
+     ],
+     "name": "workload_overload",
+     "node_scorer": {
+      "golden_rows": 195,
+      "golden_sha256": "a4467fb998e594e11674ce6ff456c8f236c242167497dee24bd81f20a4ad7744",
+      "max_output_diff": 1.1102230246251565e-16,
+      "max_raw_relative_diff": 0,
+      "node_version": "unknown (sandbox)",
+      "run_at_utc": "2026-12-05T17:46:56.404Z",
+      "tests_passed": 103,
+      "tolerances": {
+       "prob_abs": 1e-09,
+       "raw_rel": 1e-09,
+       "value_rel": 1e-09
+      },
+      "verified": true
+     },
+     "parity": {
+      "abs_diff": {
+       "auc": 0.0,
+       "brier": 0.0,
+       "ece": 0.0
+      },
+      "classification": true,
+      "finite_predictions": true,
+      "metrics_match": true,
+      "passed": true,
+      "prediction_range": [
+       0.09172,
+       0.94441
+      ],
+      "report": {
+       "auc": 0.72962,
+       "brier": 0.21176,
+       "ece": 0.04624
+      },
+      "rescored": {
+       "auc": 0.72962,
+       "brier": 0.21176,
+       "ece": 0.04624
+      },
+      "rows_in_report": 4436,
+      "rows_match": true,
+      "rows_scored": 4436,
+      "score_ms_per_1000_rows": 3.3,
+      "task": "workload_overload"
+     },
+     "real_world_evaluation": null,
+     "reasons_not_registered_or_limited": [
+      "calibration / range coverage out of bounds",
+      "worse than its baseline with 30% of inputs blanked"
+     ],
+     "registered_at_utc": "2026-12-05T17:47:59Z",
+     "retired": null,
+     "rules": {
+      "R1_gate": true,
+      "R2_material_gain": true,
+      "R3_calibration": false,
+      "R4_robust_30pct_blank": false,
+      "R5_no_overfit": true,
+      "R6_worst_group_relative": -0.00939,
+      "R7_no_leakage": true,
+      "R8_artifact_reproduces_report": true
+     },
+     "shadow": null,
+     "status": "registered",
+     "task_target": "overloaded",
+     "tier": "shadow_only",
+     "trained_at_utc": "2026-12-05T17:30:26Z",
+     "verdict": "SHADOW CANDIDATE ONLY (marginal)",
+     "verdict_rules_only": "SHADOW CANDIDATE ONLY (marginal)",
+     "version": "workload_overload-0.2.0+cf78b22c"
+    }
+   }
+  }
+ },
+ "policy": {
+  "real_evaluation_minimum_students": 200,
+  "rules": "Shared tools: metrics, models (ridge, logistic, gradient-boosted trees), leak-safe history helpers, splits, bootstrap.\nOnly NumPy and pandas are used (no scikit-learn in the environment this was built in). Every function here is covered by tests/test_core.py.",
+  "shadow_minimum": {
+   "days": 14,
+   "max_error_rate": 0.01,
+   "max_fallback_rate": 0.5,
+   "predictions": 1000
+  },
+  "version": "R1-R8/1"
+ }
+}

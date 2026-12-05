@@ -2,7 +2,7 @@
 
 const mongoose = require("mongoose");
 
-// How much the ZUNO assistant was used per student per day (requests and an estimate of tokens), for cost control. No text is stored.
+// How much the Flame assistant was used per student per day (requests and an estimate of tokens), for cost control. No text is stored.
 const schema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true },

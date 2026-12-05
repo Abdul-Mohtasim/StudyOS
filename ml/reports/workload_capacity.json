@@ -1,0 +1,339 @@
+{
+ "task": "workload_capacity",
+ "n_rows": {
+  "train": 90000,
+  "val": 7000,
+  "test": 7000
+ },
+ "students": {
+  "train": 3000,
+  "val": 1000,
+  "test": 1000
+ },
+ "features": [
+  "h_min1",
+  "h_min3",
+  "h_min7",
+  "h_min14",
+  "h_min28",
+  "h_week1",
+  "h_week2",
+  "h_week3",
+  "h_week4",
+  "h_active7",
+  "h_active14",
+  "h_active28",
+  "h_typical_day_min",
+  "h_cv_weeks",
+  "est_due7",
+  "n_due7",
+  "overdue_est",
+  "dow",
+  "h_typical_day_min__missing",
+  "h_cv_weeks__missing"
+ ],
+ "baselines": {
+  "last_week_total": {
+   "val": {
+    "mae": 136.21586,
+    "rmse": 187.22275,
+    "median_ae": 101.0,
+    "relative_mae": 0.58721
+   },
+   "test": {
+    "mae": 134.22157,
+    "rmse": 185.4487,
+    "median_ae": 101.0,
+    "relative_mae": 0.68007
+   }
+  },
+  "v234_recency_weighted_4_weeks": {
+   "val": {
+    "mae": 121.42233,
+    "rmse": 165.66415,
+    "median_ae": 89.19853,
+    "relative_mae": 0.52344
+   },
+   "test": {
+    "mae": 118.73021,
+    "rmse": 159.84828,
+    "median_ae": 92.21691,
+    "relative_mae": 0.60158
+   }
+  },
+  "four_week_average": {
+   "val": {
+    "mae": 124.71739,
+    "rmse": 169.10198,
+    "median_ae": 93.25,
+    "relative_mae": 0.53764
+   },
+   "test": {
+    "mae": 121.33039,
+    "rmse": 162.23784,
+    "median_ae": 95.75,
+    "relative_mae": 0.61476
+   }
+  }
+ },
+ "best_baseline_by_validation": "v234_recency_weighted_4_weeks",
+ "models": {
+  "ridge": {
+   "train": {
+    "mae": 104.88591,
+    "rmse": 144.52594,
+    "median_ae": 74.44767,
+    "relative_mae": 0.55308
+   },
+   "val": {
+    "mae": 116.75964,
+    "rmse": 155.87024,
+    "median_ae": 94.13895,
+    "relative_mae": 0.50334
+   },
+   "test": {
+    "mae": 116.12573,
+    "rmse": 150.17087,
+    "median_ae": 96.63636,
+    "relative_mae": 0.58839
+   }
+  },
+  "gbm": {
+   "train": {
+    "mae": 103.48288,
+    "rmse": 143.02071,
+    "median_ae": 74.12983,
+    "relative_mae": 0.54568
+   },
+   "val": {
+    "mae": 117.24003,
+    "rmse": 158.73232,
+    "median_ae": 93.50516,
+    "relative_mae": 0.50541
+   },
+   "test": {
+    "mae": 116.44558,
+    "rmse": 149.87665,
+    "median_ae": 96.29679,
+    "relative_mae": 0.59001
+   }
+  }
+ },
+ "selected_by_validation": "ridge",
+ "ridge_l2": 100,
+ "gbm_rounds_used": 79,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "v234_recency_weighted_4_weeks",
+  "mae_baseline": 118.73021,
+  "mae_model": 116.12573,
+  "relative": 0.02194,
+  "bootstrap_mae_reduction_minutes": {
+   "mean": 2.73801,
+   "lo95": 0.81918,
+   "hi95": 4.74446
+  }
+ },
+ "interval80": {
+  "coverage_on_test": 0.78543,
+  "mean_width": 365.54149,
+  "note": "residual quantiles from validation data"
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 805,
+    "mae_model": 109.99356,
+    "mae_baseline": 114.57664,
+    "relative_improvement": 0.04
+   },
+   "exam_focused": {
+    "n": 882,
+    "mae_model": 140.51306,
+    "mae_baseline": 149.71455,
+    "relative_improvement": 0.06146
+   },
+   "balanced": {
+    "n": 791,
+    "mae_model": 112.91724,
+    "mae_baseline": 115.88567,
+    "relative_improvement": 0.02562
+   },
+   "improving": {
+    "n": 679,
+    "mae_model": 108.52383,
+    "mae_baseline": 113.11659,
+    "relative_improvement": 0.0406
+   },
+   "inconsistent": {
+    "n": 707,
+    "mae_model": 116.00099,
+    "mae_baseline": 108.61909,
+    "relative_improvement": -0.06796
+   },
+   "consistent": {
+    "n": 735,
+    "mae_model": 120.93629,
+    "mae_baseline": 119.71153,
+    "relative_improvement": -0.01023
+   },
+   "overloaded": {
+    "n": 763,
+    "mae_model": 102.04196,
+    "mae_baseline": 106.35707,
+    "relative_improvement": 0.04057
+   },
+   "fast_learning": {
+    "n": 833,
+    "mae_model": 119.41572,
+    "mae_baseline": 123.25166,
+    "relative_improvement": 0.03112
+   },
+   "frequent_revision": {
+    "n": 805,
+    "mae_model": 110.76444,
+    "mae_baseline": 111.49882,
+    "relative_improvement": 0.00659
+   }
+  },
+  "recent_activity": {
+   "8+ study days": {
+    "n": 5874,
+    "mae_model": 121.30434,
+    "mae_baseline": 129.08693,
+    "relative_improvement": 0.06029
+   },
+   "1-7 study days": {
+    "n": 915,
+    "mae_model": 102.82371,
+    "mae_baseline": 79.3867,
+    "relative_improvement": -0.29523
+   },
+   "no study in 28 days": {
+    "n": 211,
+    "mae_model": 29.64331,
+    "mae_baseline": 1.0237,
+    "relative_improvement": -27.95712
+   }
+  },
+  "school_calendar_cohort": {
+   "school calendar B (holiday days 70-77, inside the training period)": {
+    "n": 2226,
+    "mae_model": 108.20241,
+    "mae_baseline": 111.67751,
+    "relative_improvement": 0.03112
+   },
+   "school calendar A (holiday days 45-52, inside the training period)": {
+    "n": 2289,
+    "mae_model": 120.64569,
+    "mae_baseline": 122.89979,
+    "relative_improvement": 0.01834
+   },
+   "school calendar C (holiday days 102-109, inside the TEST period: distribution shift)": {
+    "n": 2485,
+    "mae_model": 119.05979,
+    "mae_baseline": 121.20712,
+    "relative_improvement": 0.01772
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "mae": 115.60448,
+   "mae_clean": 116.12573,
+   "mae_best_baseline": 118.73021,
+   "mae_first_listed_baseline": 134.22157
+  },
+  "history_features_missing": {
+   "mae": 142.93804,
+   "mae_clean": 116.12573,
+   "mae_best_baseline": 118.73021,
+   "mae_first_listed_baseline": 134.22157
+  }
+ },
+ "sanity_shuffled_labels": {
+  "mae_of_3_shuffled_label_models": [
+   133.67952,
+   133.05751,
+   133.42791
+  ],
+  "mean_mae_shuffled": 133.38831,
+  "mae_constant_median_prediction": 132.32686,
+  "expectation": "a model trained on shuffled labels can do no better than a constant guess; if it clearly does, the pipeline leaks"
+ },
+ "feature_importance": [
+  [
+   "h_typical_day_min",
+   22.12142
+  ],
+  [
+   "h_min3",
+   14.41441
+  ],
+  [
+   "h_typical_day_min__missing",
+   14.0737
+  ],
+  [
+   "h_cv_weeks__missing",
+   14.0737
+  ],
+  [
+   "h_min28",
+   12.27328
+  ],
+  [
+   "h_min14",
+   11.55009
+  ],
+  [
+   "h_cv_weeks",
+   11.14915
+  ],
+  [
+   "h_week3",
+   11.10277
+  ],
+  [
+   "h_week1",
+   10.85494
+  ],
+  [
+   "h_min7",
+   10.85494
+  ],
+  [
+   "h_active7",
+   9.91099
+  ],
+  [
+   "h_week2",
+   9.66242
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": false,
+  "worst_group_relative_improvement": -27.95712,
+  "no_overfit_signal": true,
+  "passes_synthetic_gate": false,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "seconds": 5.8,
+ "notes": [
+  "target = completed focus minutes in the next 7 days",
+  "rows are every 2nd day per student; bootstrap resamples whole students"
+ ],
+ "artifact": "workload_capacity/workload_capacity-0.2.0+cf78b22c.json",
+ "version": "workload_capacity-0.2.0+cf78b22c"
+}

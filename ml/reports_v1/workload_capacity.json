@@ -1,0 +1,311 @@
+{
+ "task": "workload_capacity",
+ "n_rows": {
+  "train": 90000,
+  "val": 7000,
+  "test": 7000
+ },
+ "students": {
+  "train": 3000,
+  "val": 1000,
+  "test": 1000
+ },
+ "features": [
+  "h_min1",
+  "h_min3",
+  "h_min7",
+  "h_min14",
+  "h_min28",
+  "h_week1",
+  "h_week2",
+  "h_week3",
+  "h_week4",
+  "h_active7",
+  "h_active14",
+  "h_active28",
+  "h_typical_day_min",
+  "h_cv_weeks",
+  "est_due7",
+  "n_due7",
+  "overdue_est",
+  "dow"
+ ],
+ "baselines": {
+  "last_week_total": {
+   "val": {
+    "mae": 132.225,
+    "rmse": 177.3513,
+    "median_ae": 100.0,
+    "relative_mae": 0.51188
+   },
+   "test": {
+    "mae": 138.53643,
+    "rmse": 185.02512,
+    "median_ae": 105.0,
+    "relative_mae": 0.53797
+   }
+  },
+  "v234_recency_weighted_4_weeks": {
+   "val": {
+    "mae": 117.01615,
+    "rmse": 155.03853,
+    "median_ae": 89.87684,
+    "relative_mae": 0.45301
+   },
+   "test": {
+    "mae": 121.85765,
+    "rmse": 161.46962,
+    "median_ae": 94.81801,
+    "relative_mae": 0.4732
+   }
+  },
+  "four_week_average": {
+   "val": {
+    "mae": 119.31025,
+    "rmse": 157.03325,
+    "median_ae": 94.0,
+    "relative_mae": 0.46189
+   },
+   "test": {
+    "mae": 123.06339,
+    "rmse": 162.89581,
+    "median_ae": 95.75,
+    "relative_mae": 0.47789
+   }
+  }
+ },
+ "best_baseline_by_validation": "v234_recency_weighted_4_weeks",
+ "models": {
+  "ridge": {
+   "train": {
+    "mae": 114.92076,
+    "rmse": 150.90047,
+    "median_ae": 92.71887,
+    "relative_mae": 0.44486
+   },
+   "val": {
+    "mae": 112.27419,
+    "rmse": 147.30796,
+    "median_ae": 89.71408,
+    "relative_mae": 0.43465
+   },
+   "test": {
+    "mae": 116.61908,
+    "rmse": 152.56103,
+    "median_ae": 93.25269,
+    "relative_mae": 0.45286
+   }
+  },
+  "gbm": {
+   "train": {
+    "mae": 114.24466,
+    "rmse": 149.96913,
+    "median_ae": 92.15761,
+    "relative_mae": 0.44224
+   },
+   "val": {
+    "mae": 112.55983,
+    "rmse": 147.43565,
+    "median_ae": 89.80601,
+    "relative_mae": 0.43575
+   },
+   "test": {
+    "mae": 116.80555,
+    "rmse": 152.3302,
+    "median_ae": 95.17556,
+    "relative_mae": 0.45359
+   }
+  }
+ },
+ "selected_by_validation": "ridge",
+ "ridge_l2": 100,
+ "gbm_rounds_used": 68,
+ "gbm_config": {
+  "rounds": 300,
+  "depth": 4,
+  "lr": 0.06,
+  "bins": 32,
+  "min_child": 60.0,
+  "l2": 10.0,
+  "subsample": 0.8,
+  "early": 20
+ },
+ "improvement_vs_best_baseline": {
+  "baseline": "v234_recency_weighted_4_weeks",
+  "mae_baseline": 121.85765,
+  "mae_model": 116.61908,
+  "relative": 0.04299,
+  "bootstrap_mae_reduction_minutes": {
+   "mean": 5.34764,
+   "lo95": 3.72442,
+   "hi95": 7.09673
+  }
+ },
+ "interval80": {
+  "coverage_on_test": 0.78743,
+  "mean_width": 352.97526,
+  "note": "residual quantiles from validation data"
+ },
+ "by_group": {
+  "pattern": {
+   "procrastinating": {
+    "n": 896,
+    "mae_model": 111.47654,
+    "mae_baseline": 116.47423,
+    "relative_improvement": 0.04291
+   },
+   "consistent": {
+    "n": 742,
+    "mae_model": 113.92139,
+    "mae_baseline": 120.70668,
+    "relative_improvement": 0.05621
+   },
+   "fast_learning": {
+    "n": 798,
+    "mae_model": 113.96299,
+    "mae_baseline": 114.99665,
+    "relative_improvement": 0.00899
+   },
+   "improving": {
+    "n": 728,
+    "mae_model": 123.04058,
+    "mae_baseline": 130.27618,
+    "relative_improvement": 0.05554
+   },
+   "frequent_revision": {
+    "n": 623,
+    "mae_model": 112.64241,
+    "mae_baseline": 119.03,
+    "relative_improvement": 0.05366
+   },
+   "balanced": {
+    "n": 700,
+    "mae_model": 115.83117,
+    "mae_baseline": 125.25319,
+    "relative_improvement": 0.07522
+   },
+   "overloaded": {
+    "n": 945,
+    "mae_model": 114.92576,
+    "mae_baseline": 117.94831,
+    "relative_improvement": 0.02563
+   },
+   "exam_focused": {
+    "n": 826,
+    "mae_model": 128.92842,
+    "mae_baseline": 141.24875,
+    "relative_improvement": 0.08722
+   },
+   "inconsistent": {
+    "n": 742,
+    "mae_model": 114.61882,
+    "mae_baseline": 111.19185,
+    "relative_improvement": -0.03082
+   }
+  },
+  "recent_activity": {
+   "8+ study days": {
+    "n": 6396,
+    "mae_model": 118.47385,
+    "mae_baseline": 123.89544,
+    "relative_improvement": 0.04376
+   },
+   "1-7 study days": {
+    "n": 604,
+    "mae_model": 96.97822,
+    "mae_baseline": 100.27865,
+    "relative_improvement": 0.03291
+   }
+  }
+ },
+ "robustness": {
+  "30pct_cells_missing": {
+   "mae": 120.69769,
+   "mae_clean": 116.61908,
+   "mae_best_baseline": 121.85765,
+   "mae_first_listed_baseline": 138.53643
+  },
+  "history_features_missing": {
+   "mae": 139.86601,
+   "mae_clean": 116.61908,
+   "mae_best_baseline": 121.85765,
+   "mae_first_listed_baseline": 138.53643
+  }
+ },
+ "sanity_shuffled_labels": {
+  "mae_of_3_shuffled_label_models": [
+   143.78013,
+   144.06564,
+   144.19495
+  ],
+  "mean_mae_shuffled": 144.01358,
+  "mae_constant_median_prediction": 141.43671,
+  "expectation": "a model trained on shuffled labels can do no better than a constant guess; if it clearly does, the pipeline leaks"
+ },
+ "feature_importance": [
+  [
+   "h_typical_day_min",
+   26.05231
+  ],
+  [
+   "h_min3",
+   16.49681
+  ],
+  [
+   "h_min28",
+   13.52913
+  ],
+  [
+   "h_min14",
+   11.53513
+  ],
+  [
+   "h_active7",
+   10.49383
+  ],
+  [
+   "h_week3",
+   10.38906
+  ],
+  [
+   "h_week4",
+   10.2929
+  ],
+  [
+   "h_week1",
+   10.18016
+  ],
+  [
+   "h_min7",
+   10.18016
+  ],
+  [
+   "h_week2",
+   9.79719
+  ],
+  [
+   "overdue_est",
+   9.41064
+  ],
+  [
+   "h_min1",
+   8.60998
+  ]
+ ],
+ "gate": {
+  "relative_improvement_ok": true,
+  "bootstrap_excludes_zero": true,
+  "no_group_much_worse": true,
+  "worst_group_relative_improvement": -0.03082,
+  "no_overfit_signal": true,
+  "passes_synthetic_gate": true,
+  "claims": "beats its baseline on SYNTHETIC test data only; says nothing about real students"
+ },
+ "seconds": 4.4,
+ "notes": [
+  "target = completed focus minutes in the next 7 days",
+  "rows are every 2nd day per student; bootstrap resamples whole students"
+ ],
+ "artifact": "workload_capacity/workload_capacity-0.1.0+c60287e3.json",
+ "version": "workload_capacity-0.1.0+c60287e3"
+}

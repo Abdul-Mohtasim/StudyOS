@@ -55,9 +55,9 @@ const CONVERT = {
 };
 
 // ---------------- collectibles (shown in the Reward collection) ----------------
-const CAT_NAMES = { avatar: "ZUNO accessory", outfit: "ZUNO outfit", deco: "Profile decoration", frame: "Profile frame", room: "Focus Room", ambient: "Ambient sound", quote: "Quote card", planner: "Planner", celebration: "Celebration effect" };
+const CAT_NAMES = { avatar: "Flame accessory", outfit: "Flame outfit", deco: "Profile decoration", frame: "Profile frame", room: "Focus Room", ambient: "Ambient sound", quote: "Quote card", planner: "Planner", celebration: "Celebration effect" };
 const ITEM_ROWS = [
-  ["zuno_cap", "ZUNO Study Cap", "avatar", "common"], ["zuno_glasses", "ZUNO Round Glasses", "avatar", "common"], ["zuno_scarf", "ZUNO Cozy Scarf", "avatar", "common"], ["zuno_phones", "ZUNO Headphones", "avatar", "common"],
+  ["zuno_cap", "Flame Study Cap", "avatar", "common"], ["zuno_glasses", "Flame Round Glasses", "avatar", "common"], ["zuno_scarf", "Flame Cozy Scarf", "avatar", "common"], ["zuno_phones", "Flame Headphones", "avatar", "common"],
   ["deco_dots", "Dotted Profile Corner", "deco", "common"], ["deco_leaf", "Leaf Profile Corner", "deco", "common"], ["deco_moon", "Moon Profile Corner", "deco", "common"],
   ["plan_mauve", "Planner Colour: Mauve", "planner", "common"], ["plan_mint", "Planner Colour: Mint", "planner", "common"], ["plan_peach", "Planner Colour: Peach", "planner", "common"], ["plan_sky", "Planner Colour: Sky", "planner", "common"],
   ["room_desk", "Focus Room: Tidy Desk", "room", "common"], ["room_window", "Focus Room: Rainy Window", "room", "common"], ["room_library", "Focus Room: Quiet Library", "room", "common"],
@@ -66,8 +66,8 @@ const ITEM_ROWS = [
   ["q_focus", "Quote: Deep Focus", "quote", "common", "Where your attention goes, your grades grow."], ["q_rest", "Quote: Rest Counts", "quote", "common", "Rest is part of studying."],
   ["q_mistake", "Quote: Mistakes", "quote", "common", "Every mistake you fix is a point you keep."], ["q_habit", "Quote: Habits", "quote", "common", "Small habits build big results."],
   ["q_today", "Quote: Today", "quote", "common", "Do today what tomorrow-you will thank you for."], ["q_slow", "Quote: Slow and Steady", "quote", "common", "Slow progress is still progress."],
-  ["zuno_wizard", "ZUNO Wizard Hat", "avatar", "rare"], ["zuno_astro", "ZUNO Astronaut Helmet", "avatar", "rare"], ["zuno_crown", "ZUNO Leaf Crown", "avatar", "rare"],
-  ["zuno_scholar", "ZUNO Scholar Robe", "outfit", "rare"], ["zuno_explorer", "ZUNO Explorer Jacket", "outfit", "rare"],
+  ["zuno_wizard", "Flame Wizard Hat", "avatar", "rare"], ["zuno_astro", "Flame Astronaut Helmet", "avatar", "rare"], ["zuno_crown", "Flame Leaf Crown", "avatar", "rare"],
+  ["zuno_scholar", "Flame Scholar Robe", "outfit", "rare"], ["zuno_explorer", "Flame Explorer Jacket", "outfit", "rare"],
   ["deco_aurora", "Aurora Profile Border", "deco", "rare"], ["deco_sparkle", "Sparkle Profile Corner", "deco", "rare"],
   ["frame_gold", "Gold Profile Frame", "frame", "rare"], ["frame_violet", "Violet Profile Frame", "frame", "rare"],
   ["plan_week", "Planner Template: Balanced Week", "planner", "rare"], ["plan_exam", "Planner Template: Exam Week", "planner", "rare"],
@@ -75,7 +75,7 @@ const ITEM_ROWS = [
   ["cel_confetti", "Confetti Celebration", "celebration", "rare"], ["cel_stars", "Starfall Celebration", "celebration", "rare"],
   ["amb_night", "Night Crickets Ambience", "ambient", "rare"], ["amb_fire", "Fireplace Ambience", "ambient", "rare"],
   ["q_grit", "Quote: Grit", "quote", "rare", "You do not need to be perfect. You need to be consistent."], ["q_ready", "Quote: Ready", "quote", "rare", "Future you is already proud of this session."], ["q_wave", "Quote: Waves", "quote", "rare", "Hard topics are just easy topics you have not met enough times."],
-  ["zuno_dragon", "ZUNO Dragon Costume", "outfit", "legendary"], ["zuno_royal", "ZUNO Royal Robe", "outfit", "legendary"],
+  ["zuno_dragon", "Flame Dragon Costume", "outfit", "legendary"], ["zuno_royal", "Flame Royal Robe", "outfit", "legendary"],
   ["cel_fireworks", "Fireworks Celebration", "celebration", "legendary"], ["cel_aurora", "Aurora Celebration", "celebration", "legendary"],
   ["frame_rainbow", "Animated Rainbow Frame", "frame", "legendary"], ["frame_cosmic", "Cosmic Profile Frame", "frame", "legendary"],
   ["deco_galaxy", "Galaxy Profile Border", "deco", "legendary"],
@@ -312,9 +312,9 @@ function buildUpdate(reward, bonus, snap, now, chestKey) {
 
 // ---------------- what the app shows about the odds ----------------
 const ODDS_TEXT = {
-  common: { gems: "Study Gems (10 to 30)", xp: "XP Boost x1.5 for 10 minutes", double: "Double Gems for 1 hour", avatar: "ZUNO accessory or profile decoration", utility: "Planner colour, Focus Room background or ambient sound", card: "Motivational quote card" },
-  rare: { gems: "Study Gems (40 to 100)", xp: "XP Boost x2 for 20 to 30 minutes", double: "Double Gems for 1 to 2 hours", freeze: "1 Streak Freeze", theme: "Premium theme", sound: "Focus Soundscapes", pack: "Widget Pack or planner template", avatar: "Rare ZUNO item, outfit, frame or decoration" },
-  epic: { gems: "Study Gems (150 to 400)", xp: "XP Boost x3 for 30 to 45 minutes", double: "Double Gems for 3 to 6 hours", freeze: "1 Streak Freeze", unlock: "Premium unlock: Focus Plus, Exam Mode Pro, Widget Pack or Badge Showcase", theme: "Exclusive theme", pack: "Focus Soundscapes or Weekly Report Plus", legend: "Legendary ZUNO outfit, celebration, frame or border" },
+  common: { gems: "Study Gems (10 to 30)", xp: "XP Boost x1.5 for 10 minutes", double: "Double Gems for 1 hour", avatar: "Flame accessory or profile decoration", utility: "Planner colour, Focus Room background or ambient sound", card: "Motivational quote card" },
+  rare: { gems: "Study Gems (40 to 100)", xp: "XP Boost x2 for 20 to 30 minutes", double: "Double Gems for 1 to 2 hours", freeze: "1 Streak Freeze", theme: "Premium theme", sound: "Focus Soundscapes", pack: "Widget Pack or planner template", avatar: "Rare Flame item, outfit, frame or decoration" },
+  epic: { gems: "Study Gems (150 to 400)", xp: "XP Boost x3 for 30 to 45 minutes", double: "Double Gems for 3 to 6 hours", freeze: "1 Streak Freeze", unlock: "Premium unlock: Focus Plus, Exam Mode Pro, Widget Pack or Badge Showcase", theme: "Exclusive theme", pack: "Focus Soundscapes or Weekly Report Plus", legend: "Legendary Flame outfit, celebration, frame or border" },
 };
 function odds() {
   return Object.keys(CHESTS).map((k) => ({

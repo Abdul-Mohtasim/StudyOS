@@ -76,7 +76,7 @@ let MUTE = false;
 const escH = (s) => String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;');
 const TIER_NAMES = ['COMMON', 'RARE', 'EPIC'];
 const RAR = { common: ['#8fd3ff', '#2b8cc9', 'COMMON'], rare: ['#d6b8ff', '#7a4fd0', 'RARE'], legendary: ['#ffe27a', '#e08a00', 'LEGENDARY'] };
-const CAT_LABEL = { avatar: 'ZUNO accessory', outfit: 'ZUNO outfit', deco: 'Profile decoration', frame: 'Profile frame', room: 'Focus Room', ambient: 'Ambient sound', quote: 'Quote card', planner: 'Planner', celebration: 'Celebration effect' };
+const CAT_LABEL = { avatar: 'Flame accessory', outfit: 'Flame outfit', deco: 'Profile decoration', frame: 'Profile frame', room: 'Focus Room', ambient: 'Ambient sound', quote: 'Quote card', planner: 'Planner', celebration: 'Celebration effect' };
 // A collectible is shown as a coloured card (name, kind, rarity). No icons: the colour and the text carry it.
 const itemTile = (r) => { const c = RAR[r.rarity] || RAR.common; return `<div class="cx-tile" style="--a:${c[0]};--b:${c[1]}"><i>${escH(CAT_LABEL[r.cat] || 'Collectible')}</i><b>${escH(r.name || '')}</b><u>${c[2]}</u></div>`; };
 /* Fixed chests (earned by a task, a focus session, the daily goal or a badge): the chest is exactly the rarity the server gave, never upgraded.
