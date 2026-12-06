@@ -89,7 +89,7 @@ function judge(round, sub, now, prev) {
   if (wall < 0) return { error: "That round has not started." };
   if (wall > round.durationMs + POPUP_ALLOWANCE_MS + GRACE_MS) return { expired: true };
   const active = Math.max(0, Math.min(Number(s.activeMs) || 0, wall + 2000, round.durationMs + 2000));
-  const allowed = Math.floor(active / PACE_MS) + 1;                 // a human pace limit: about 1.7 matches a second at the very most
+  const allowed = Math.floor(active / PACE_MS) + 1 + (round.blaster ? 1 : 0);                 // a human pace limit: about 1.7 matches a second at the very most
   const matches = Math.max(0, Math.min(ids.length, TARGET, allowed));
   const wrong = Math.max(0, Math.min(Number.isInteger(s.wrong) ? s.wrong : 0, 500));
   const maxCombo = Math.max(0, Math.min(Number.isInteger(s.maxCombo) ? s.maxCombo : 0, matches));
@@ -111,10 +111,11 @@ async function dayXpOf(studentId, now) {
 const levelOf = (doc) => Math.min(MAX_LEVEL, Math.max(1, Number(doc && doc.wordLevel) || 1));
 
 async function state(studentId) {
-  const doc = await Student.findById(studentId).select("timerBoosts wordLevel wordBestCombo").lean();
+  const doc = await Student.findById(studentId).select("timerBoosts rowBlasters wordLevel wordBestCombo").lean();
   if (!doc) return null;
   return {
     timerBoosts: doc.timerBoosts || 0,
+    rowBlasters: doc.rowBlasters || 0,
     level: levelOf(doc),
     bestCombo: doc.wordBestCombo || 0,
     dayXp: await dayXpOf(studentId, Date.now()),
@@ -129,7 +130,7 @@ async function state(studentId) {
 const roundView = (r) => ({
   id: String(r._id), kind: r.kind, title: (KINDS[r.kind] && KINDS[r.kind].title) || "Match the words", mode: r.mode, level: r.level,
   seconds: Math.round(r.durationMs / 1000), startedAt: new Date(r.startedAt).getTime(),
-  pairs: r.pairs.map((p) => ({ i: p.i, a: p.a, b: p.b })), target: TARGET, milestones: MILESTONES,
+  blaster: !!r.blaster, pairs: r.pairs.map((p) => ({ i: p.i, a: p.a, b: p.b })), target: TARGET, milestones: MILESTONES,
 });
 
 async function start(studentId, body) {
@@ -141,8 +142,8 @@ async function start(studentId, body) {
   // The same START tap asked twice (a lost answer, a double tap) gives the same round and never costs a second Timer Boost.
   const again = await WordRound.findOne({ student: studentId, idem }).lean();
   if (again) {
-    const now = await Student.findById(studentId).select("timerBoosts").lean();
-    return { ok: true, round: roundView(again), timerBoosts: (now && now.timerBoosts) || 0, replay: true };
+    const now = await Student.findById(studentId).select("timerBoosts rowBlasters").lean();
+    return { ok: true, round: roundView(again), timerBoosts: (now && now.timerBoosts) || 0, rowBlasters: (now && now.rowBlasters) || 0, replay: true };
   }
   const doc = await Student.findById(studentId).select("wordLevel").lean();
   if (!doc) return fail(404, "Account not found.");
@@ -153,17 +154,26 @@ async function start(studentId, body) {
   forgetStudent(studentId);
   if (!taken) return fail(409, "You need a Timer Boost to play.", { timerBoosts: 0 });
 
-  const refund = async () => { try { await Student.updateOne({ _id: studentId }, { $inc: { timerBoosts: 1 } }); forgetStudent(studentId); } catch (e) { console.error("Word Match refund failed:", e && e.message); } };
+  // A Row Blaster is optional: it is taken in the same careful way, and only when the phone asked for it and the student really has one.
+  let useBlaster = false, blasters = 0;
+  if (body && body.blaster === true) {
+    const got = await Student.findOneAndUpdate({ _id: studentId, rowBlasters: { $gte: 1 } }, { $inc: { rowBlasters: -1 } }, { new: true }).select("rowBlasters").lean();
+    if (got) { useBlaster = true; blasters = got.rowBlasters || 0; }
+    forgetStudent(studentId);
+  }
+  if (!useBlaster) { const cur = await Student.findById(studentId).select("rowBlasters").lean(); blasters = (cur && cur.rowBlasters) || 0; }
+
+  const refund = async () => { try { await Student.updateOne({ _id: studentId }, { $inc: useBlaster ? { timerBoosts: 1, rowBlasters: 1 } : { timerBoosts: 1 } }); forgetStudent(studentId); } catch (e) { console.error("Word Match refund failed:", e && e.message); } };
   try {
     const { kind, pairs } = makeRound(mode, level);
     if (pairs.length < TARGET + 3) { await refund(); return fail(500, "Could not make a round. Your Timer Boost was not used."); }
-    const doc2 = await WordRound.create({ student: studentId, idem, mode, kind, level, pairs, startedAt: new Date(), durationMs: DURATION_MS, status: "live" });
-    return { ok: true, round: roundView(doc2), timerBoosts: taken.timerBoosts || 0 };
+    const doc2 = await WordRound.create({ student: studentId, idem, mode, kind, level, pairs, startedAt: new Date(), durationMs: DURATION_MS, blaster: useBlaster, status: "live" });
+    return { ok: true, round: roundView(doc2), timerBoosts: taken.timerBoosts || 0, rowBlasters: blasters };
   } catch (e) {
     await refund();
     if (e && e.code === 11000) {                                        // a parallel request with the same id won: give back that round
       const won = await WordRound.findOne({ student: studentId, idem }).lean();
-      if (won) { const now = await Student.findById(studentId).select("timerBoosts").lean(); return { ok: true, round: roundView(won), timerBoosts: (now && now.timerBoosts) || 0, replay: true }; }
+      if (won) { const now = await Student.findById(studentId).select("timerBoosts rowBlasters").lean(); return { ok: true, round: roundView(won), timerBoosts: (now && now.timerBoosts) || 0, rowBlasters: (now && now.rowBlasters) || 0, replay: true }; }
     }
     console.error("Word Match start failed:", e && e.message);
     return fail(500, "Could not start the round. Your Timer Boost was not used.");
@@ -194,14 +204,14 @@ async function settle(studentId, round) {
 
 async function after(studentId, round) {
   const { chest } = await settle(studentId, round);
-  const fresh = await Student.findById(studentId).select("wordLevel wordBestCombo timerBoosts").lean();
+  const fresh = await Student.findById(studentId).select("wordLevel wordBestCombo timerBoosts rowBlasters").lean();
   return {
     ok: true,
     result: {
       matches: round.matches, wrong: round.wrong, maxCombo: round.maxCombo, xp: round.xp, xpPaid: round.xpPaid,
       complete: !!round.complete, levelUp: !!round.levelUp, newRecord: !!round.newRecord, expired: round.status === "expired",
     },
-    level: levelOf(fresh), bestCombo: (fresh && fresh.wordBestCombo) || 0, timerBoosts: (fresh && fresh.timerBoosts) || 0,
+    level: levelOf(fresh), bestCombo: (fresh && fresh.wordBestCombo) || 0, timerBoosts: (fresh && fresh.timerBoosts) || 0, rowBlasters: (fresh && fresh.rowBlasters) || 0,
     chest: chest && chest.id ? { id: chest.id, chest: chest.chest, source: "words", key: String(round._id) } : null,
   };
 }
@@ -231,8 +241,44 @@ async function finish(studentId, body) {
   return after(studentId, won);
 }
 
+// The clock ran out and the student chose "Use Timer Boost": one Timer Boost buys one more minute for the SAME round.
+// Rules: the round must still be live and not too old; the Timer Boost is taken in one database step; the same idem asked twice adds one minute only.
+async function extend(studentId, body) {
+  const id = body && typeof body.id === "string" && /^[a-f0-9]{24}$/i.test(body.id) ? body.id : "";
+  const idem = body && typeof body.idem === "string" ? body.idem : "";
+  if (!id) return fail(400, "Unknown round.");
+  if (!IDEM.test(idem)) return fail(400, "Could not add the extra minute. Try again.");
+  const round = await WordRound.findOne({ _id: id, student: studentId }).lean();
+  if (!round) return fail(404, "Unknown round.");
+  const fresh = async () => { const d = await Student.findById(studentId).select("timerBoosts").lean(); return (d && d.timerBoosts) || 0; };
+  if (round.status !== "live") return fail(409, "This round is already over.", { timerBoosts: await fresh() });
+  const view = (r, n) => ({ ok: true, seconds: BOOST_SECONDS, durationMs: r.durationMs, timerBoosts: n });
+  if ((round.extendIdems || []).includes(idem)) return view(round, await fresh());       // a lost answer asked again: nothing more is taken
+  const wall = Date.now() - new Date(round.startedAt).getTime();
+  if (wall > round.durationMs + POPUP_ALLOWANCE_MS + GRACE_MS) return fail(409, "This round is too old to add time.", { timerBoosts: await fresh() });
+  if ((round.extendIdems || []).length >= 3) return fail(409, "You can add up to 3 extra minutes in one round.", { timerBoosts: await fresh() });
+
+  const taken = await Student.findOneAndUpdate({ _id: studentId, timerBoosts: { $gte: 1 } }, { $inc: { timerBoosts: -1 } }, { new: true }).select("timerBoosts").lean();
+  forgetStudent(studentId);
+  if (!taken) return fail(409, "You need a Timer Boost to add time.", { timerBoosts: 0 });
+  const refund = async () => { try { await Student.updateOne({ _id: studentId }, { $inc: { timerBoosts: 1 } }); forgetStudent(studentId); } catch (e) { console.error("Word Match refund failed:", e && e.message); } };
+  try {
+    const won = await WordRound.findOneAndUpdate(
+      { _id: id, student: studentId, status: "live", extendIdems: { $ne: idem } },
+      { $inc: { durationMs: BOOST_SECONDS * 1000 }, $push: { extendIdems: idem } },
+      { new: true }
+    ).lean();
+    if (!won) { await refund(); const cur = await WordRound.findOne({ _id: id, student: studentId }).lean(); if (cur && (cur.extendIdems || []).includes(idem)) return view(cur, await fresh()); return fail(409, "This round is already over.", { timerBoosts: await fresh() }); }
+    return view(won, taken.timerBoosts || 0);
+  } catch (e) {
+    await refund();
+    console.error("Word Match extend failed:", e && e.message);
+    return fail(500, "Could not add the extra minute. Your Timer Boost was not used.");
+  }
+}
+
 module.exports = {
-  state, start, finish,
+  state, start, finish, extend,
   BASE_SECONDS, BOOST_SECONDS, DURATION_MS, GRID_PAIRS, TARGET, MILESTONES, MAX_LEVEL, DAY_XP_CAP, PACE_MS,
   _pure: { xpFor, kindsFor, pickKind, choosePairs, makeRound, judge, shuffle },
 };

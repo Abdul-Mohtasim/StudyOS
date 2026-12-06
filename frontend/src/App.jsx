@@ -128,6 +128,7 @@ import { NativeFlashcards, NativeGrades, NativeNotes } from "./NativePages";
 import qrcode from "qrcode-generator";
 import { Share } from "@capacitor/share";
 import { App as CapApp } from "@capacitor/app";
+import { createBackHandler, showBackHint } from "./backNav";
 import { Contacts } from "@capacitor-community/contacts";
 import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
@@ -2526,25 +2527,39 @@ useEffect(() => {
     return "";
   };
 
-  // Android back button: close things step by step instead of leaving the app.
+  // Android back button and back swipe: one handler (see backNav.js) so Back always goes one step back and never closes the app by accident.
   const backState = useRef({});
-  backState.current = { activeSection, hasStudent: Boolean(student), showAuthScreen, newUserFlowOpen };
+  backState.current = { activeSection, hasStudent: Boolean(student), showAuthScreen, newUserFlowOpen, designVisible: ["dashboard", "tasks", "focus", "study", "profile", "settings"].includes(activeSection) };
+  const backFns = useRef({});
+  backFns.current = { popSection, goTab };
   useEffect(() => {
     if (!IS_NATIVE) return undefined;
+    const onBack = createBackHandler({
+      getState: () => backState.current,
+      closeAuth: () => { setShowAuthScreen(false); setAuthError(""); },
+      flowBack: () => Boolean(window.__flowBack && window.__flowBack()),
+      introBack: () => Boolean(window.__introBack && window.__introBack()),
+      popSection: () => backFns.current.popSection(),
+      goTab: (to) => backFns.current.goTab(to),
+      designBack: () => Boolean(window.__studyosDesignBack && window.__studyosDesignBack()),
+      designScreen: () => (window.__studyosDesignScreen ? window.__studyosDesignScreen() : "Home"),
+      designHome: () => Boolean(window.__studyosDesignHome && window.__studyosDesignHome()),
+      showHint: (text) => showBackHint(text),
+      exitApp: () => { CapApp.exitApp().catch(() => CapApp.minimizeApp()); },
+    });
+    // The Android side asks the page what to do (see MainActivity.java); the plugin event is kept as a second way in.
+    window.__studyosBack = onBack;
     let handle = null;
     let cancelled = false;
-    CapApp.addListener("backButton", () => {
-      const st = backState.current;
-      if (!st.hasStudent) {
-        if (st.showAuthScreen) { setShowAuthScreen(false); setAuthError(""); }
-        else if (!st.newUserFlowOpen) { if (!(window.__introBack && window.__introBack())) CapApp.minimizeApp(); }
-        return;
-      }
-      if (["subjects", "flashcards", "grades", "notifications"].includes(st.activeSection)) { const to = popSection(); goTab(to || (st.activeSection === "notifications" ? "dashboard" : "study")); return; }
-      if (window.__studyosDesignBack?.()) return;
-      CapApp.minimizeApp();
-    }).then((h) => { if (cancelled) h.remove(); else handle = h; }).catch(() => {});
-    return () => { cancelled = true; handle?.remove(); };
+    CapApp.addListener("backButton", () => { onBack(); }).then((h) => { if (cancelled) h.remove(); else handle = h; }).catch(() => {});
+    const onWindowBack = () => { onBack(); };
+    window.addEventListener("studyos-back", onWindowBack);
+    return () => {
+      cancelled = true;
+      handle?.remove();
+      window.removeEventListener("studyos-back", onWindowBack);
+      if (window.__studyosBack === onBack) delete window.__studyosBack;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
@@ -2608,6 +2623,8 @@ useEffect(() => {
       freezes: Math.max(0, Number(data.freezes) || 0),
       // Timer Boosts for Word Match.
       timerBoosts: data.timerBoosts !== undefined ? Math.max(0, Number(data.timerBoosts) || 0) : prev?.timerBoosts || 0,
+      // Row Blasters for Word Match (each takes the first row of tiles off the grid for one round).
+      rowBlasters: data.rowBlasters !== undefined ? Math.max(0, Number(data.rowBlasters) || 0) : prev?.rowBlasters || 0,
       // Mega chests won in the weekly league and not opened yet.
       leagueChests: data.leagueChests !== undefined ? Math.max(0, Number(data.leagueChests) || 0) : prev?.leagueChests || 0,
       doubleUntil: Number(data.doubleUntil) || 0,
@@ -2645,6 +2662,7 @@ useEffect(() => {
   const SHOP_BOUGHT = {
     freeze: "Streak Freeze added. Your streak is safer now.",
     timerboost: "Timer Boost added!",
+    rowblaster: "Row Blaster added!",
     repair: "Streak repaired! Your streak is back.",
     double: "Double Gems is on for the next 24 hours!",
     sound: "Focus Soundscapes unlocked!",
@@ -2672,6 +2690,8 @@ useEffect(() => {
     if (Number.isFinite(data.gems)) setGemsServer(data.gems);
     if (data.freezes !== undefined) setShopServer((prev) => shopFrom(data, prev));
     if (ok) return { ok: true, message: SHOP_BOUGHT[item] || "Done!" };
+    if (item === "timerboost" && /not in the shop/i.test(String(data.message || ""))) return { ok: false, message: "Timer Boost is not on your server yet. Deploy the latest backend, then try again." };
+    if (item === "rowblaster" && /not in the shop/i.test(String(data.message || ""))) return { ok: false, message: "Row Blaster is not on your server yet. Deploy the latest backend, then try again." };
     if (data.message) return { ok: false, message: data.message };
     if (status === 0) return { ok: false, message: "Could not reach the server. Check your connection and try again." };
     return { ok: false, message: `The shop server answered with an error (code ${status}). The backend may need to be redeployed.` };
@@ -2712,6 +2732,8 @@ useEffect(() => {
     const result = await nativeApi(`/api/words${path}`, method, body);
     const count = result && result.data ? result.data.timerBoosts : undefined;
     if (Number.isFinite(count)) setShopServer((prev) => (prev ? { ...prev, timerBoosts: Math.max(0, count) } : prev));
+    const blasters = result && result.data ? result.data.rowBlasters : undefined;
+    if (Number.isFinite(blasters)) setShopServer((prev) => (prev ? { ...prev, rowBlasters: Math.max(0, blasters) } : prev));
     return result;
   }
 

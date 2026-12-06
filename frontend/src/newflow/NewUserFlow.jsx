@@ -19,7 +19,13 @@ export default function NewUserFlow({ onBack, register, google, invite, contacts
       onIntroDone: (d) => cb.current.onIntroDone?.(d),
       startAt,
     });
-    return () => api.destroy();
+    // Android Back inside the sign-up steps: press the flow's own Back button.
+    window.__flowBack = () => {
+      const b = hostRef.current && hostRef.current.querySelector('button[data-a="back"]');
+      if (b && b.offsetParent !== null) { b.click(); return true; }
+      return false;
+    };
+    return () => { delete window.__flowBack; api.destroy(); };
   }, []);
   return <div ref={hostRef} />;
 }

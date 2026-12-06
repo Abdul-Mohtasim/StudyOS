@@ -63,7 +63,14 @@ export default function DesignShell({ data, actions, onTab, section }) {
       if (apiRef.current?.back?.()) event.preventDefault?.();
     };
     window.__studyosDesignBack = () => Boolean(apiRef.current?.back?.());
-    return () => { delete window.__studyosDesignBack; };
+    // Used by the back handler: which design screen is open, and a way home if a page ever has no "page before" of its own.
+    window.__studyosDesignScreen = () => apiRef.current?.screen?.() || "Home";
+    window.__studyosDesignHome = () => {
+      const api = apiRef.current;
+      if (!api) return false;
+      try { api.go("Home"); live.current.onTab?.("home"); return true; } catch { return false; }
+    };
+    return () => { delete window.__studyosDesignBack; delete window.__studyosDesignScreen; delete window.__studyosDesignHome; };
   }, []);
 
   const covering = Boolean(SECTION_SCREEN[section]);

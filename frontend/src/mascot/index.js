@@ -6,6 +6,7 @@
 import "./flame_rig.js";
 import "./flame_actions.js";
 import "./flame_poses.js";
+import "./flame_game.js";
 import { SvgPatcher, Governor, PoseCache } from "./svgpatch.js";
 import "./mascot.css";
 

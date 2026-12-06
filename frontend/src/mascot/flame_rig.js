@@ -10,7 +10,7 @@ const C={footHi:'#ff8a3a',wingHi:'#ff9d4d',body:'#ff7a1a',dark:'#e5560f',limb:'#
   h1:'#e5450c',h2:'#ff7a1a',h3:'#ffb22e',h4:'#fff0b0'};
 let GROUND=190,Y0=180,TH=19,SH=19,UA=21,FA=20,HIPY=-7,D2R=Math.PI/180,OL='#b23c0a',OW=2.600,LIMB='#f26d12',FOOT='#d9470c',FOOTL='#ff8a3a';
 const NUM=['lidT','lidA','lidB','pup','shine','asym','x','y','rot','sx','sy','tilt','look','lookY','squint','hair','heat','blush','shake','lfx','lfy','rfx','rfy','lfa','rfa','fa','lhx','lhy','rhx','rhy','ballX','ballY','ball','fh','mir'];
-const DEF={lidT:0,lidA:0,lidB:0,pup:1,shine:1,asym:0,view:'front',flip:1,eyes:'open',mouth:'smile',brows:'',extra:'',prop:'',scene:'',gait:'',talk:0,
+const DEF={lidT:0,lidA:0,lidB:0,pup:1,shine:1,asym:0,view:'front',flip:1,eyes:'open',mouth:'smile',brows:'',arms:1,extra:'',prop:'',scene:'',gait:'',talk:0,
   x:0,y:0,rot:0,sx:1,sy:1,tilt:0,look:0,lookY:0,squint:0,hair:1,heat:0,blush:0,shake:0,
   lfx:0,lfy:0,rfx:0,rfy:0,lfa:0,rfa:0,fa:0,lhx:-74,lhy:-8,rhx:74,rhy:-8,ballX:0,ballY:108,ball:0,fh:0,mir:0};
 const VIEW={front:{hip:[-20,20],sh:[-46,46],fx:0,bw:1},q:{hip:[-13,19],sh:[-40,47],fx:14,bw:.94},side:{hip:[-2,8],sh:[0,6],fx:22,bw:.72},back:{hip:[-20,20],sh:[-46,46],fx:0,bw:1}};
@@ -158,7 +158,7 @@ function charSVG(s,t){
       +`<path d="M-7.500-4.600Q-2-7.200 4.500-5.800" stroke="${C.footHi}" stroke-width="2.400" fill="none" stroke-linecap="round" opacity=".85"/></g>`}
   const tf=`translate(${f1(s.X)} ${f1(s.Y)}) rotate(${f1(s.rot)}) scale(${f1(s.sx*s.flip)} ${f1(s.sy)})`;
   const side=s.view==='side',back=s.view==='back';
-  const armsBack=side||back?arm(s,0,s.hl):'',armsFront=side?arm(s,1,s.hr):back?arm(s,1,s.hr):arm(s,0,s.hl)+arm(s,1,s.hr);
+  let armsBack=side||back?arm(s,0,s.hl):'',armsFront=side?arm(s,1,s.hr):back?arm(s,1,s.hr):arm(s,0,s.hl)+arm(s,1,s.hr);if(s.arms===0){armsBack='';armsFront=''}
   const sitF=false;return legs+(sitF?'':feet)+`<g transform="${tf}">${back?armsBack+armsFront+bodyLocal(s,t):armsBack+bodyLocal(s,t)+propLocal(s,t)+armsFront+propHand(s)}</g>`+(sitF?feet:'')}
 let UID=0;
 const PALETTES={

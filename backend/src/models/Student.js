@@ -58,6 +58,7 @@ const studentSchema = new mongoose.Schema(
     // Gem Shop purchases (see services/shop.js).
     shopFreezes: { type: Number, default: 0, min: 0 }, // Streak Freezes in stock
     timerBoosts: { type: Number, default: 0, min: 0 }, // Timer Boosts for Word Match (each gives one extra minute)
+    rowBlasters: { type: Number, default: 0, min: 0 }, // Row Blasters for Word Match (each takes one row of tiles off the grid for a whole round)
     wordLevel: { type: Number, default: 1, min: 1, max: 9 }, // Word Match level (goes up when all 20 pairs of a round are matched)
     wordBestCombo: { type: Number, default: 0, min: 0 }, // longest run of correct matches in a row
     doubleGemsUntil: { type: Date, default: null }, // Double Gems boost end time

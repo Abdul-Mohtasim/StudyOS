@@ -2,6 +2,10 @@ package com.studyos.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
+import android.webkit.WebView;
+
+import androidx.activity.OnBackPressedCallback;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -31,6 +35,31 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StudyIconPlugin.class);
         super.onCreate(savedInstanceState);
         remember(getIntent());
+        installBackHandler();
+    }
+
+    // The back swipe and the back button. On Android 13+ (and always on Android 16 with target SDK 36) they only reach the app through
+    // this dispatcher, so the app listens here and asks the page what to do: close a sheet, go one page back, or (on Home) show the
+    // "swipe back again to close the app" hint. Only when the page cannot answer does the app go to the background.
+    private void installBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView web = getBridge() != null ? getBridge().getWebView() : null;
+                if (web == null) {
+                    moveTaskToBack(true);
+                    return;
+                }
+                web.evaluateJavascript(
+                    "(function(){try{return window.__studyosBack?(window.__studyosBack()?'1':'0'):'0'}catch(e){return '0'}})()",
+                    new ValueCallback<String>() {
+                        @Override
+                        public void onReceiveValue(String value) {
+                            if (value == null || !value.contains("1")) moveTaskToBack(true);
+                        }
+                    });
+            }
+        });
     }
 
     @Override

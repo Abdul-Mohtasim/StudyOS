@@ -16,6 +16,8 @@ const wordRoundSchema = new mongoose.Schema(
     pairs: [{ _id: false, i: Number, a: String, b: String }],
     startedAt: { type: Date, required: true },
     durationMs: { type: Number, required: true },
+    blaster: { type: Boolean, default: false },            // a Row Blaster was used: the first row of tiles is already matched when the round begins
+    extendIdems: [{ type: String, maxlength: 60 }],        // one entry per extra minute taken with a Timer Boost (asking twice with the same id costs nothing more)
     status: { type: String, enum: ["live", "done", "expired"], default: "live" },
     // the result, filled in once when the round is finished
     matches: { type: Number, default: 0 },
