@@ -58,7 +58,7 @@ async function main() {
   await ChestClaim.createCollection().catch(() => {});
   await ChestClaim.createIndexes();
   console.log("Reward chest indexes are ready.");
-  for (const model of [IntelProfile, IntelFeedback, require("../src/models/LearningEvent"), require("../src/models/AiUsage")]) {
+  for (const model of [IntelProfile, IntelFeedback, require("../src/models/LearningEvent"), require("../src/models/AiUsage"), require("../src/models/WordRound")]) {
     await model.createCollection().catch(() => {});
     await model.createIndexes();
   }

@@ -85,6 +85,12 @@ async function grantGoalChest(studentId, session) {
   return g && g.fresh ? g : null;
 }
 
+// A Word Match round with all 20 pairs matched pays ONE Common chest, once per round (3 a day at most).
+async function grantWordChest(studentId, roundId) {
+  if (!roundId) return null;
+  return grant(studentId, "words", String(roundId), "common", R.LIMITS.wordsPerDay);
+}
+
 // A focus session of at least 15 minutes pays a Common chest (4 a day at most); reaching the daily goal pays one more, once a day.
 async function grantFocusChests(studentId, session) {
   const out = [];
@@ -250,6 +256,7 @@ const sourceLabel = (c) => {
   if (c.source === "task") return "Finished a task";
   if (c.source === "focus") return "Finished a focus session";
   if (c.source === "goal") return "Reached your daily goal";
+  if (c.source === "words") return "Finished a Word Match round";
   const b = R.BADGE_BY_KEY.get(c.sourceKey);
   return b ? `Badge: ${b.title}` : "Badge";
 };
@@ -280,4 +287,4 @@ async function collection(studentId) {
   };
 }
 
-module.exports = { state, open, collection, grantTaskChest, grantFocusChests, badgeNumbers, ensureIndexes };
+module.exports = { state, open, collection, grantTaskChest, grantFocusChests, grantWordChest, badgeNumbers, ensureIndexes };

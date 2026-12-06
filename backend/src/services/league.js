@@ -5,6 +5,7 @@ const Student = require("../models/Student");
 const Friendship = require("../models/Friendship");
 const FocusSession = require("../models/FocusSession");
 const Task = require("../models/Task");
+const WordRound = require("../models/WordRound");
 const StudentSettings = require("../models/StudentSettings");
 const Note = require("../models/Note");
 const Flashcard = require("../models/Flashcard");
@@ -54,6 +55,7 @@ const RULES = {
   days: { xp: 10 },                  // every day you study or finish a task
   boost: { xp: 1 },                  // extra XP from a chest XP boost (focus minutes and finished tasks count x2 or x3 while it runs)
   goal: { xp: 20 },                  // every day you reach your daily focus goal
+  words: { dayCap: 60 },             // Word Match: 5 / 10 / 20 XP per round, at most 60 XP a day (the round already stops paying at the limit)
 };
 const TASK_XP_EXPR = {
   $min: [40, { $max: [5, { $floor: { $add: [5, { $multiply: [{ $ifNull: ["$duration", 25] }, 0.2] }, 0.5] } }] }],
@@ -71,7 +73,7 @@ function perDay(Model, ids, field, extra, from, to) {
 // XP, tasks, subjects and where the XP came from, for each person inside [from, to).
 async function scoresFor(ids, from, to) {
   const oids = ids.map((i) => new mongoose.Types.ObjectId(i));
-  const [sess, tasks, planner, notes, cardsNew, review, grades, settings] = await Promise.all([
+  const [sess, tasks, planner, notes, cardsNew, review, grades, settings, wordRows] = await Promise.all([
     FocusSession.aggregate([
       { $match: { student: { $in: oids }, completedAt: { $gte: from, $lt: to } } },
       { $group: { _id: { s: "$student", d: dayOf("completedAt") }, minutes: { $sum: "$durationMinutes" }, subjects: { $addToSet: "$subject" } } },
@@ -86,11 +88,15 @@ async function scoresFor(ids, from, to) {
     perDay(Flashcard, oids, "lastReviewedAt", {}, from, to).catch(() => []),
     perDay(Grade, oids, "createdAt", {}, from, to).catch(() => []),
     StudentSettings.find({ student: { $in: oids } }).select("student dailyGoalMinutes").lean().catch(() => []),
+    WordRound.aggregate([
+      { $match: { student: { $in: oids }, status: "done", finishedAt: { $gte: from, $lt: to } } },
+      { $group: { _id: { s: "$student", d: dayOf("finishedAt") }, x: { $sum: "$xpPaid" } } },
+    ]).catch(() => []),
   ]);
   const goalOf = new Map(settings.map((x) => [String(x.student), x.dailyGoalMinutes || 120]));
   const out = new Map(ids.map((i) => [i, {
     minutes: 0, tasks: 0, subjects: 0, xp: 0, _sub: new Set(), _days: new Set(),
-    b: { focus: 0, tasks: 0, planner: 0, notes: 0, cards: 0, review: 0, grades: 0, days: 0, goal: 0, boost: 0 },
+    b: { focus: 0, tasks: 0, planner: 0, notes: 0, cards: 0, review: 0, grades: 0, days: 0, goal: 0, boost: 0, words: 0 },
   }]));
   for (const r of sess) {
     const o = out.get(String(r._id.s));
@@ -117,6 +123,10 @@ async function scoresFor(ids, from, to) {
     o.b.tasks += Math.min(r.x || 0, RULES.tasks.dayCap);
     o.tasks += r.n;
     o._days.add(r._id.d);
+  }
+  for (const r of wordRows) {
+    const o = out.get(String(r._id.s));
+    if (o) o.b.words += Math.min(r.x || 0, RULES.words.dayCap);
   }
   add(planner, "planner");
   add(notes, "notes");

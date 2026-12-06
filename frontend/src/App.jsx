@@ -2606,6 +2606,8 @@ useEffect(() => {
   function shopFrom(data, prev) {
     return {
       freezes: Math.max(0, Number(data.freezes) || 0),
+      // Timer Boosts for Word Match.
+      timerBoosts: data.timerBoosts !== undefined ? Math.max(0, Number(data.timerBoosts) || 0) : prev?.timerBoosts || 0,
       // Mega chests won in the weekly league and not opened yet.
       leagueChests: data.leagueChests !== undefined ? Math.max(0, Number(data.leagueChests) || 0) : prev?.leagueChests || 0,
       doubleUntil: Number(data.doubleUntil) || 0,
@@ -2642,6 +2644,7 @@ useEffect(() => {
 
   const SHOP_BOUGHT = {
     freeze: "Streak Freeze added. Your streak is safer now.",
+    timerboost: "Timer Boost added!",
     repair: "Streak repaired! Your streak is back.",
     double: "Double Gems is on for the next 24 hours!",
     sound: "Focus Soundscapes unlocked!",
@@ -2701,6 +2704,15 @@ useEffect(() => {
   // StudyOS Intelligence (see backend/src/services/intelligence.js). Every call is for the signed-in student only.
   async function intelApi(path, method = "GET", body) {
     return nativeApi(`/api/intelligence${path}`, method, body);
+  }
+
+  // Word Match (see backend/src/services/wordMatch.js). Every call is for the signed-in student only.
+  // Starting a round uses one Timer Boost, so the new count in the answer is put into the shop state straight away.
+  async function wordApi(path, method = "GET", body) {
+    const result = await nativeApi(`/api/words${path}`, method, body);
+    const count = result && result.data ? result.data.timerBoosts : undefined;
+    if (Number.isFinite(count)) setShopServer((prev) => (prev ? { ...prev, timerBoosts: Math.max(0, count) } : prev));
+    return result;
   }
 
   // Opens a chest that is waiting ({ id }) or the chest of a NEW badge ({ source: "badge", key }).
@@ -5525,6 +5537,7 @@ async function undoDeleteTask() {
     chestApi,
     rewardChestOpen,
     intelApi,
+    wordApi,
     leagueLoad,
     achievementsLoad,
     sendCongrats,

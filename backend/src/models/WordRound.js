@@ -1,0 +1,39 @@
+"use strict";
+
+const mongoose = require("mongoose");
+
+// One Word Match round. The server picks the pairs and keeps them here, so the phone can not invent its own words or its own score:
+// when the round ends, the phone only says WHICH pairs it matched and the server checks that against these pairs, the clock and a human pace.
+//   idem   : a random id the phone makes for each START tap. Asking again with the same id gives back the same round and costs no second Timer Boost.
+//   status : live (playing) -> done (finished, paid once) | expired (finished too late, pays nothing)
+const wordRoundSchema = new mongoose.Schema(
+  {
+    student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
+    idem: { type: String, required: true, maxlength: 60 },
+    mode: { type: String, enum: ["en", "ur"], required: true },
+    kind: { type: String, required: true, maxlength: 12 },
+    level: { type: Number, min: 1, max: 9, required: true },
+    pairs: [{ _id: false, i: Number, a: String, b: String }],
+    startedAt: { type: Date, required: true },
+    durationMs: { type: Number, required: true },
+    status: { type: String, enum: ["live", "done", "expired"], default: "live" },
+    // the result, filled in once when the round is finished
+    matches: { type: Number, default: 0 },
+    wrong: { type: Number, default: 0 },
+    maxCombo: { type: Number, default: 0 },
+    xp: { type: Number, default: 0 },        // what the matches are worth
+    xpPaid: { type: Number, default: 0 },    // what was counted after the daily limit (this is what the League adds up)
+    complete: { type: Boolean, default: false },
+    levelUp: { type: Boolean, default: false },
+    newRecord: { type: Boolean, default: false },
+    finishedAt: { type: Date, default: null },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+wordRoundSchema.index({ student: 1, idem: 1 }, { unique: true });
+wordRoundSchema.index({ student: 1, status: 1, finishedAt: 1 });
+// rounds are only needed for the weekly League, so they are cleaned up after 30 days
+wordRoundSchema.index({ startedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30 });
+
+module.exports = mongoose.models.WordRound || mongoose.model("WordRound", wordRoundSchema);

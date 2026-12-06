@@ -3114,7 +3114,8 @@ const SI={
  badges:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 36 10 60l11-4 6 6 5-20z" fill="#f59e0b"/><path d="M47 36l7 24-11-4-6 6-5-20z" fill="#f59e0b"/><circle cx="32" cy="26" r="22" fill="#fbbf24"/><circle cx="32" cy="26" r="15" fill="#f5a623"/><path d="M32 15l3.200 6.800 7.400 1-5.400 5.200 1.400 7.400L32 31.800 25.400 35.400l1.400-7.400-5.400-5.200 7.400-1z" fill="#ffe27a"/></svg>',
  gift:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="22" width="54" height="13" rx="5" fill="#9b6bf5"/><rect x="9" y="33" width="46" height="26" rx="6" fill="#7c4df0"/><rect x="27.500" y="22" width="9" height="37" fill="#bba2ff"/><path d="M32 22C21 22 13 17 16 10c4-6 13-1 16 12zM32 22c11 0 19-5 16-12-4-6-13-1-16 12z" fill="#b28cff"/></svg>',
  back:LI('<path d="M6 6l12 12M18 6L6 18"/>')
-};DZ.frzIc=SI.freeze;
+};SI.timerboost='<img class="sh-ti" src="/icons/t-focus.png" alt="" draggable="false">';
+DZ.frzIc=SI.freeze;
 // What each row says. Prices come from the server; the words and colours live here.
 DZ.SI=SI;
 const SHOP_SECTIONS=[
@@ -3128,6 +3129,8 @@ const SHOP_SECTIONS=[
   {k:'report',t:'Weekly Report Plus',d:'See your best study hour, subject breakdown and month-by-month trends.',c:'#4f9ae8'},
   {k:'exam',t:'Exam Mode Pro',d:'Countdown on your Home screen and a daily study target for each exam.',c:'#e3a53c'},
   {k:'widgets',t:'Widget Pack',d:'New Home widgets: streak flame, today\'s tasks and focus minutes.',c:'#3fbf8f'}]},
+ {h:'Games',s:'Play Word Match from the League page',items:[
+  {k:'timerboost',t:'Timer Boost',d:'Adds 1 extra minute to a Word Match round. One is used for each round. Holds up to 99.',c:'#ff5b5b'}]},
  {h:'Profile and friends',s:'Stand on the leaderboard',items:[
   {k:'frames',t:'Avatar Frames',d:'Gold, ruby and aurora frames your friends see.',c:'#e0508a'},
   {k:'badges',t:'Badge Showcase',d:'Pin your three favourite badges to the top of your profile.',c:'#e3a53c'}]}
@@ -3140,6 +3143,7 @@ function whyNot(k,price){
   if(D.guest)return 'Create your profile to use the shop.';
   if(!D.shop)return shopWait();
   if(k==='freeze'&&(sh.freezes||0)>=2)return 'You already hold the most Streak Freezes (2).';
+  if(k==='timerboost'&&(sh.timerBoosts||0)>=99)return 'You already hold the most Timer Boosts (99).';
   if(k==='double'&&(sh.doubleUntil||0)>Date.now())return 'Double Gems is already running.';
   if(k==='repair'&&!D.repair)return 'Your streak is safe. There is no missed day to repair.';
   if((D.gems||0)<price)return 'You need '+ntxt(price-(D.gems||0))+' more gems. Study to earn them.';
@@ -3153,7 +3157,7 @@ const themePv=k=>{const th=SHOP_THEMES.find(x=>x[0]===k);return th?`<span class=
 const packsOf=k=>{if(isTh(k))return [{n:1,price:PR()[k]}];const p=D.shop&&D.shop.packs&&D.shop.packs[k];return Array.isArray(p)&&p.length?p:[{n:1,price:PR()[k]}]};
 const packName=n=>n===1?'Single':n+' pack';
 // A pack that would go past what you can hold (Streak Freeze holds 2) cannot be picked.
-const packOff=(k,n)=>k==='freeze'&&((D.shop&&D.shop.freezes)||0)+n>2;
+const packOff=(k,n)=>(k==='freeze'&&((D.shop&&D.shop.freezes)||0)+n>2)||(k==='timerboost'&&((D.shop&&D.shop.timerBoosts)||0)+n>99);
 function sheetPick(){
   const pk=packsOf(SHEET.k),ok=pk.filter(p=>!packOff(SHEET.k,p.n));
   return pk.find(p=>p.n===SHEET.n&&!packOff(SHEET.k,p.n))||ok[0]||pk[0];
@@ -3381,10 +3385,11 @@ const shopHtml=()=>{
     }else{
       const why=whyNot(k,price);
       let text=gmI+ntxt(price);
-      if(k==='freeze'&&fr>=2)text='Full';else if(k==='double'&&on)text='Active';
+      if(k==='freeze'&&fr>=2)text='Full';else if(k==='timerboost'&&(sh.timerBoosts||0)>=99)text='Full';else if(k==='double'&&on)text='Active';
       act=`<button type="button" class="sh2-pill${why?' off':''}" data-buy="${k}" data-price="${price}" data-why="${esc(why)}"${k==='repair'&&D.repair?` data-date="${esc(D.repair)}"`:''} aria-label="Buy ${esc(def.t)} for ${price} gems">${text}</button>`;
     }
     if(k==='freeze'&&fr>0)status=`<em class="sh2-st on">You have ${fr} of 2</em>`;
+    else if(k==='timerboost'&&(sh.timerBoosts||0)>0)status=`<em class="sh2-st on">You have ${sh.timerBoosts}</em>`;
     else if(k==='double'&&on)status=`<em class="sh2-st on">Active · ${leftTxt(until-Date.now())}</em>`;
     else if(k==='repair'&&isLive('repair')&&D.shop&&D.repair)status='<em class="sh2-st on">You missed yesterday. Repair it now.</em>';
     return `<div class="sh2-it"><div class="sh2-ico" style="--c:${def.c}">${SI[k]||''}</div><div class="sh2-t">${def.tag?`<small class="sh2-tag">${def.tag}</small>`:''}<b>${def.t}</b><p>${def.d.replace('Send 25 gems','Send '+pr.gift+' gems')}</p>${status}</div>${act}</div>`;
@@ -3570,7 +3575,7 @@ host.addEventListener('click',e=>{
     const nt=LG.note&&Date.now()-LG.noteAt<6e5?LG.note:null;
     const note=nt?`<div class="lq-note${nt.up?' up':''}" role="status"><span>${nt.up?`You moved up to the ${tierName(nt.to)} League!`:`You stayed in the ${tierName(nt.to)} League. Finish in the top 3 this week to move up.`}</span><button type="button" data-lgx aria-label="Close">${XCL}</button></div>`:'';
     const cta=d&&rows.length<2&&!D.guest?`<div class="lq-add"><p>Add friends to compete in your league.</p><button type="button" class="lq-btn" data-lgfind>FIND FRIENDS</button></div>`:'';
-    return wrapD(`<div class="pg pgs lq"><div class="lq-top"><div class="lq-h"><h1>${tierName(tier)} League</h1><div class="lq-sub"><i>${CLK2}</i><span data-lgleft>${d?leftTxt(Math.max(0,d.end-Date.now())):'7 DAYS'}</span></div></div><div class="lq-ts" data-lgts>${trophies}</div></div>${note}<div class="lq-scroll" data-lgsc><div class="lq-l">${list}</div>${cta}<div class="lq-pad"></div></div></div>${nav('league')}`);
+    return wrapD(`<div class="pg pgs lq"><div class="lq-top"><div class="lq-h"><h1>${tierName(tier)} League</h1><div class="lq-sub"><i>${CLK2}</i><span data-lgleft>${d?leftTxt(Math.max(0,d.end-Date.now())):'7 DAYS'}</span></div></div><div class="lq-ts" data-lgts>${trophies}</div></div>${note}<div class="lq-scroll" data-lgsc><div class="lq-l">${list}</div>${cta}<div class="lq-pad"></div></div>${!D.guest&&d?`<button type="button" class="lq-wm" data-lgwm aria-label="${esc(tr('Word Match'))}"><img src="/icons/league-cards.png" alt="" draggable="false"><b>${esc(tr('WORDS'))}</b></button>`:''}</div>${nav('league')}`);
   };
   const lgRedraw=()=>{
     if(!SCREENS[CUR]||SCREENS[CUR].t!=='League')return;
@@ -3670,6 +3675,7 @@ host.addEventListener('click',e=>{
     const tm=setInterval(()=>{if(run!==RUN||!R||!R.isConnected||!SCREENS[CUR]||SCREENS[CUR].t!=='League'){clearInterval(tm);return}
       const d=LG.data;if(!d)return;const ms=d.end-Date.now();const s=R.querySelector('[data-lgleft]');if(s)s.textContent=leftTxt(Math.max(0,ms));if(ms<=0&&!LG.loading)lgLoad(true)},30000);
     R.onclick=e=>{
+      if(e.target.closest('[data-lgwm]')){hap('light');DZ.wmFrom='League';go('Word Match');return}
       if(e.target.closest('[data-lgretry]')){hap('light');LG.err='';lgLoad(true);lgRedraw();return}
       if(e.target.closest('[data-lgfind]')){hap('light');if(DZ.openFindFriends)DZ.openFindFriends();return}
       if(e.target.closest('[data-lgx]')){hap('light');LG.note=null;lgRedraw();return}
@@ -3680,6 +3686,270 @@ host.addEventListener('click',e=>{
     if(LG.data&&LG.note&&LG.note.up&&Date.now()-LG.noteAt<2e3)setTimeout(lgConfetti,450);
   };
   SCREENS.push({t:'League',d:'Weekly league with trophies',spec:{m:'Ten trophies from Bronze to Diamond. Your friends are ranked by XP for 7 days. Finish in the top 3 to move up a trophy.',h:'Light tap on each press, success when you move up.',s:'No sound on this page.'},html:lgHtml,play:lgPlay});
+
+  /* ---------- Word Match: start page with the Timer Boost count (top right) and the Timer Boost shop sheet ---------- */
+  const WM={mode:(()=>{try{return localStorage.getItem('studyos.wm.mode')==='ur'?'ur':'en'}catch(_){return 'en'}})(),sheet:false,sheetNew:false,busy:false,opt:null};
+  const wmServerN=()=>Math.max(0,((D.shop&&D.shop.timerBoosts)|0));
+  // right after a purchase the shop numbers can take a moment to arrive, so the count never goes down in that moment
+  const wmN=()=>{const s=wmServerN();return WM.opt&&Date.now()-WM.opt.at<8000?WM.opt.n:s};
+  const wmPacks=()=>{const p=D.shop&&D.shop.packs&&D.shop.packs.timerboost;return Array.isArray(p)&&p.length?p:[{n:1,price:450},{n:5,price:1800},{n:15,price:4500}]};
+  const wmGem=typeof CUBE!=='undefined'?CUBE:'';
+  const wmTi='<img class="wm-ti" src="/icons/t-focus.png" alt="" draggable="false">';
+  const wmSheet=()=>{
+    const gems=D.gems||0,fresh=WM.sheetNew;WM.sheetNew=false;
+    const rows=wmPacks().map(p=>{
+      const can=gems>=p.price;
+      return `<button type="button" class="wm-pk${can?'':' no'}" data-wmpack="${p.n}"${can?'':' aria-disabled="true"'}><span class="wm-pn">${wmTi}<b>${p.n===1?esc(tr('Single')):esc(tr('{0} pack').replace('{0}',p.n))}</b><small>${p.n} ${esc(tr(p.n===1?'extra minute':'extra minutes'))}</small></span><span class="wm-pp"><i>${wmGem}</i>${Number(p.price).toLocaleString()}</span></button>`}).join('');
+    return `<div class="lq-sheet${fresh?' in':''}" data-wmsheet><div class="lq-bk" data-wmclose></div><div class="lq-sh2" role="dialog" aria-label="${esc(tr('Get Timer Boosts'))}"><i class="lq-grab"></i><h2>${esc(tr('Get Timer Boosts'))}</h2><p>${esc(tr('Each Timer Boost adds 1 extra minute to a Word Match round.'))}</p><div class="wm-bal"><span>${esc(tr('Your gems'))}</span><b><i>${wmGem}</i>${gems.toLocaleString()}</b></div><div class="wm-pl">${rows}</div><button type="button" class="lq-btn big" data-wmclose>${esc(tr('NOT NOW'))}</button></div></div>`;
+  };
+  const wmHtml=()=>{
+    const n=wmN(),guest=!!D.guest;
+    const modes=[['en','English ↔ English','Words, meanings, synonyms'],['ur','English ↔ Urdu','English words and Urdu meanings']];
+    const seg=modes.map(([k,t,s])=>`<button type="button" class="wm-md${WM.mode===k?' on':''}" data-wmmode="${k}"><b>${esc(tr(t))}</b><small>${esc(tr(s))}</small></button>`).join('');
+    const go2=n>0?`<button type="button" class="wm-go" data-wmgo>${esc(tr('START'))}</button>`
+      :`<div class="wm-need"><b>${esc(tr('You need a Timer Boost to play'))}</b><small>${esc(tr('One Timer Boost is used for each round.'))}</small></div><button type="button" class="wm-go buy" data-wmbuy>${esc(tr('GET TIMER BOOST'))}</button>`;
+    return `<div class="scr n nd fx3 ff wm"><div class="wm-pg"><div class="wm-top"><button type="button" class="ff-bk" data-wmback aria-label="${esc(tr('Back'))}">${DZ.gi('back')}</button><span></span><button type="button" class="wm-bst${n?'':' zero'}" data-wmbuy aria-label="${esc(tr('Timer Boosts'))}">${wmTi}<b data-wmn>${n}</b></button></div>
+<div class="wm-hero"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(tr('Word Match'))}</h1><p class="wm-lv">${esc(tr('Level {0} of 9').replace('{0}',WM.info&&WM.info.level?WM.info.level:1))}</p><p class="wm-xp">${esc(tr('Earn 20 XP'))}</p>${WM.info&&WM.info.dayXp>=WM.info.dayCap?`<p class="wm-cap">${esc(tr('You have reached today\'s Word Match XP limit. You can still play for practice.'))}</p>`:''}</div>
+${guest?`<div class="wm-need"><b>${esc(tr('Create your profile to play'))}</b></div>`:`<div class="wm-sec"><h2>${esc(tr('Choose how to match'))}</h2><div class="wm-mds">${seg}</div></div>${go2}`}<div class="wm-pad"></div></div>${WM.sheet?wmSheet():''}</div>`;
+  };
+  DZ.wmClose=()=>{
+    const t=SCREENS[CUR]&&SCREENS[CUR].t;
+    if(t==='Word Match round'){if(WG.phase==='play')wgAskQuit();else if(WG.phase==='result'&&!WG.saving)go('Word Match');return true}
+    if(WM.sheet&&t==='Word Match'){WM.sheet=false;go('Word Match',true);return true}
+    return false;
+  };
+  const wmPlay=()=>{
+    enter();
+    const here=()=>R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Word Match';
+    if(!D.guest&&CB.wordApi&&Date.now()-(WM.infoAt||0)>20000){WM.infoAt=Date.now();Promise.resolve(CB.wordApi('/state')).then(r=>{if(r&&r.ok&&r.data&&typeof r.data.level==='number'){const ch=!WM.info||WM.info.level!==r.data.level||WM.info.dayXp!==r.data.dayXp;WM.info=r.data;if(r.data.timerBoosts!==undefined&&(r.data.timerBoosts|0)!==wmServerN())WM.opt={n:r.data.timerBoosts|0,at:Date.now()};if(ch&&here()&&!WM.sheet)go('Word Match',true)}}).catch(()=>{})}
+    if(!SOFT)R.querySelectorAll('.wm-hero,.wm-sec,.wm-go').forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:360,delay:k*70,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+    R.onclick=async e=>{
+      const q=s=>e.target.closest(s);let b;
+      if(q('[data-wmclose]')){hap('light');WM.sheet=false;go('Word Match',true);return}
+      if(WM.sheet&&!q('[data-wmpack]'))return;
+      if(q('[data-wmback]')){hap('light');back();return}
+      if(q('[data-wmbuy]')){hap('light');WM.sheet=true;WM.sheetNew=true;go('Word Match',true);return}
+      if(b=q('[data-wmmode]')){const k=b.dataset.wmmode;if(k===WM.mode)return;hap('light');WM.mode=k;try{localStorage.setItem('studyos.wm.mode',k)}catch(_){}R.querySelectorAll('[data-wmmode]').forEach(x=>x.classList.toggle('on',x.dataset.wmmode===k));return}
+      if(b=q('[data-wmgo]')){wmStart(b);return}
+      if(b=q('[data-wmpack]')){
+        if(WM.busy)return;const n=+b.dataset.wmpack,pk=wmPacks().find(p=>p.n===n);
+        if(!pk)return;
+        if((D.gems||0)<pk.price){hap('buzz');toast(tr('Not enough gems.'),true);return}
+        WM.busy=true;b.classList.add('busy');hap('press');
+        let r=null;try{r=CB.shopBuy?await CB.shopBuy('timerboost',{qty:n}):null}catch(_){r=null}
+        WM.busy=false;if(!here())return;
+        if(r&&r.ok){hap('success');WM.opt={n:wmN()+n,at:Date.now()};WM.sheet=false;go('Word Match',true);setTimeout(()=>{if(here())go('Word Match',true)},700)}
+        else{b.classList.remove('busy');hap('buzz');toast((r&&r.message)||tr('Could not buy that. Try again.'),true)}
+        return}
+    };
+  };
+  SCREENS.push({t:'Word Match',d:'Match English words against the clock',g:'League',spec:{m:'The Word Match start page: your Timer Boosts at the top right, how to match, and START.',h:'Light taps; success when a Timer Boost is bought.',s:'No sounds yet.'},html:wmHtml,play:wmPlay});
+  DZ.openWordMatch=()=>{DZ.wmFrom='League';go('Word Match')};
+
+  /* ---------- Word Match: the round itself (4 rows of pairs, combo, countdown, milestones, result) ---------- */
+  // The tapping rules live in this small pure object so they can be tested without a screen.
+  const wgM={
+    shuf(a,rnd){const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x},
+    init(n,rnd){
+      rnd=rnd||Math.random;const ids=[0,1,2,3];const a=wgM.shuf(ids,rnd);let b=wgM.shuf(ids,rnd),k=0;
+      while(k++<30&&b.some((v,i)=>v===a[i]))b=wgM.shuf(ids,rnd);          // no pair starts side by side in the same row
+      return {slots:{a,b},next:4,sel:null,matched:[],wrong:0,combo:0,maxCombo:0,n};
+    },
+    tap(S,side,idx){
+      const pid=S.slots[side]&&S.slots[side][idx];
+      if(pid===null||pid===undefined||S.matched.includes(pid))return {t:'none'};
+      if(!S.sel){S.sel={side,idx};return {t:'sel',side,idx}}
+      if(S.sel.side===side){
+        if(S.sel.idx===idx){S.sel=null;return {t:'unsel',side,idx}}
+        const from=S.sel;S.sel={side,idx};return {t:'switch',from,side,idx};
+      }
+      const o=S.sel;S.sel=null;const opid=S.slots[o.side][o.idx];
+      if(opid===pid){
+        S.matched.push(pid);S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);
+        return {t:'match',pid,slotA:o.side==='a'?o.idx:idx,slotB:o.side==='b'?o.idx:idx,count:S.matched.length,combo:S.combo};
+      }
+      S.wrong++;S.combo=0;return {t:'bad',first:o,second:{side,idx}};
+    },
+    // after a match the next pair slides into the two freed places
+    fill(S,slotA,slotB){
+      if(S.next>=S.n){S.slots.a[slotA]=null;S.slots.b[slotB]=null;return null}
+      const pid=S.next++;S.slots.a[slotA]=pid;S.slots.b[slotB]=pid;return pid;
+    },
+    xp:m=>m>=20?20:m>=10?10:m>=5?5:0,
+  };
+
+  const WG={phase:'',round:null,S:null,left:0,active:0,lastT:0,paused:false,res:null,popup:0,quit:false,ending:false,saving:false,err:'',chestOpened:false,why:''};
+  const wgFmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const wgCue=n=>{try{CUE[n]()}catch(_){}};
+  const wgBegin=rd=>{
+    WG.round=rd;WG.S=wgM.init(rd.pairs.length,Math.random);WG.left=(rd.seconds||105)*1000;WG.active=0;WG.paused=false;WG.res=null;
+    WG.popup=0;WG.quit=false;WG.ending=false;WG.saving=false;WG.err='';WG.chestOpened=false;WG.why='';WG.phase='ready';
+  };
+  const wgTile=(side,idx)=>{
+    const pid=WG.S.slots[side][idx];
+    if(pid===null||pid===undefined)return '<button type="button" class="wg-t gone" tabindex="-1" aria-hidden="true"></button>';
+    const p=WG.round.pairs[pid],txt=side==='a'?p.a:p.b,ur=WG.round.mode==='ur'&&side==='b';
+    return `<button type="button" class="wg-t${ur?' ur':''}" data-wgt="${side}${idx}"${ur?' lang="ur" dir="rtl"':''}><span>${esc(txt)}</span></button>`;
+  };
+  const wgCol=side=>[0,1,2,3].map(i=>wgTile(side,i)).join('');
+  const wgBarHtml=()=>{
+    const m=WG.S.matched.length;
+    const ms=[[5,25],[10,50],[20,100]].map(([n,p])=>`<b class="wg-ms${m>=n?' on':''}" style="left:${p}%"><u>${n}</u></b>`).join('');
+    return `<div class="wg-bar"><button type="button" class="wg-x" data-wgx aria-label="${esc(tr('Quit'))}">${DZ.BKX||''}</button><div class="wg-prog"><i data-wgbar style="width:${Math.min(100,m/20*100)}%"></i>${ms}</div><span class="wg-time" data-wgtime>${wmTi}<b data-wgtm>${wgFmt(WG.left)}</b></span></div>`;
+  };
+  const wgResultHtml=()=>{
+    const r=WG.res,S=WG.S,cur=r?r.result:{matches:S.matched.length,maxCombo:S.maxCombo,xp:wgM.xp(S.matched.length),xpPaid:wgM.xp(S.matched.length),complete:S.matched.length>=20,levelUp:false,newRecord:false,expired:false};
+    const done=cur.complete,head=cur.expired?tr('This round ran out of time'):done?tr('Round complete!'):WG.why==='quit'?tr('Round ended'):tr('Time is up!');
+    const xp=cur.xpPaid|0;
+    const saveBox=WG.saving?`<p class="wg-note">${esc(tr('Saving your round…'))}</p>`:WG.err?`<div class="wg-err"><b>${esc(WG.err)}</b><button type="button" class="wm-go buy" data-wgretry>${esc(tr('TRY AGAIN'))}</button></div>`:'';
+    const capNote=r&&cur.xp>cur.xpPaid?`<p class="wg-note">${esc(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'))}</p>`:'';
+    const lvl=r&&cur.levelUp?`<div class="wg-lv"><b>${esc(tr('Level {0} unlocked!').replace('{0}',r.level))}</b></div>`:'';
+    const chest=r&&r.chest&&!WG.chestOpened?`<button type="button" class="wm-go gold" data-wgchest>${esc(tr('OPEN YOUR CHEST'))}</button>`:'';
+    const can=wmN()>0;
+    const again=WG.saving||WG.err?'':`<button type="button" class="wm-go${can?'':' buy'}" data-wgagain>${esc(can?tr('PLAY AGAIN'):tr('GET TIMER BOOST'))}</button><button type="button" class="wg-done" data-wgdone>${esc(tr('DONE'))}</button>`;
+    return `<div class="wg-pg wg-res"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
+<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-wgxp="${xp}">${WG.saving?'…':'0'}</b><span>XP</span></div>${lvl}
+<div class="wg-stats"><div class="wg-st"><small>${esc(tr('Matches made'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b>${cur.newRecord?`<em>${esc(tr('NEW RECORD'))}</em>`:''}</div></div>
+${saveBox}${capNote}${chest}${again}<div class="wm-pad"></div></div>`;
+  };
+  const wgHtml=()=>{
+    if(!WG.round||!WG.S)return `<div class="scr n nd fx3 ff wg"><div class="wg-pg"><div class="wm-need"><b>${esc(tr('No round is running'))}</b></div><button type="button" class="wm-go" data-wgdone>${esc(tr('BACK'))}</button></div></div>`;
+    if(WG.phase==='ready')return `<div class="scr n nd fx3 ff wg"><div class="wg-pg wg-rd"><div class="wg-rdi"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(tr('Get Ready!'))}</h1><div class="wg-cd" data-wgcd>3</div><p>${esc(tr(WG.round.title))}</p></div></div></div>`;
+    if(WG.phase==='result')return `<div class="scr n nd fx3 ff wg">${wgResultHtml()}</div>`;
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg">${wgBarHtml()}<p class="wg-title">${esc(tr(WG.round.title))}</p><div class="wg-combo" data-wgcombo></div><div class="wg-grid"><div class="wg-col" data-wgcol="a">${wgCol('a')}</div><div class="wg-col" data-wgcol="b">${wgCol('b')}</div></div></div></div>`;
+  };
+  const wgPop=html=>{const pg=R&&R.querySelector('.wg-pg');if(!pg)return null;const d=document.createElement('div');d.className='wg-pop';d.setAttribute('data-wgpop','');d.innerHTML=html;pg.appendChild(d);return d};
+  const wgResume=()=>{const p=R&&R.querySelector('[data-wgpop]');if(p)p.remove();WG.popup=0;WG.quit=false;WG.paused=false;WG.lastT=performance.now()};
+  function wgAskQuit(){
+    if(WG.phase!=='play'||WG.popup||WG.quit||WG.ending)return;
+    WG.quit=true;WG.paused=true;hap('light');
+    wgPop(`<div class="wg-pc"><h2>${esc(tr('Leave this round?'))}</h2><p>${esc(tr('Your Timer Boost is already used. The pairs you matched still count.'))}</p><button type="button" class="wm-go" data-wgkeep>${esc(tr('KEEP PLAYING'))}</button><button type="button" class="wg-done" data-wgquit>${esc(tr('LEAVE'))}</button></div>`);
+  }
+  const wgSave=async()=>{
+    WG.saving=true;WG.err='';
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/finish','POST',{id:WG.round.id,matched:WG.S.matched.slice(),wrong:WG.S.wrong,maxCombo:WG.S.maxCombo,activeMs:Math.round(WG.active)}):null}catch(_){r=null}
+    WG.saving=false;
+    if(r&&r.ok&&r.data&&r.data.result){
+      WG.res=r.data;WM.info=Object.assign({},WM.info||{},{level:r.data.level,bestCombo:r.data.bestCombo});WM.opt={n:r.data.timerBoosts|0,at:Date.now()};
+      if((r.data.result.xpPaid|0)>0){try{lgLoad(true)}catch(_){}}
+      hap(r.data.result.complete?'success':'light');
+    }else WG.err=(r&&r.data&&r.data.message)||tr('Could not save the round. Check your connection and try again.');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round'&&WG.phase==='result')go('Word Match round',true);
+  };
+  const wgEnd=(why)=>{
+    if(WG.ending)return;WG.ending=true;WG.paused=true;WG.why=why;WG.phase='result';
+    wgCue(why==='done'?'reveal':'ping');
+    go('Word Match round',true);
+    wgSave();
+  };
+  const wmStart=async(btn)=>{
+    if(WM.busy)return;
+    if(wmN()<1){hap('light');WM.sheet=true;WM.sheetNew=true;go('Word Match',true);return}
+    WM.busy=true;if(btn)btn.classList.add('busy');hap('press');
+    const idem='wm'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/start','POST',{mode:WM.mode,idem}):null}catch(_){r=null}
+    WM.busy=false;if(btn)btn.classList.remove('busy');
+    const rd=r&&r.ok&&r.data&&r.data.round;
+    if(!rd){
+      hap('buzz');
+      if(r&&r.status===409){WM.opt={n:0,at:Date.now()};toast(tr('You need a Timer Boost to play.'),true);if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match')go('Word Match',true)}
+      else toast((r&&r.data&&r.data.message)||tr('Could not start. Your Timer Boost was not used.'),true);
+      return;
+    }
+    WM.opt={n:Math.max(0,r.data.timerBoosts|0),at:Date.now()};
+    wgBegin(rd);go('Word Match round');
+  };
+  const wgPlay=()=>{
+    enter();
+    const run=RUN,here=()=>run===RUN&&R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round';
+    if(!WG.round)return;
+    if(WG.phase==='ready'){
+      let n=3;
+      const step=()=>{
+        if(!here())return;
+        if(n===0){WG.phase='play';wgCue('go');go('Word Match round',true);return}
+        const el=R.querySelector('[data-wgcd]');
+        if(el){el.textContent=n;if(!SOFT&&el.animate)el.animate([{transform:'scale(1.5)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}
+        wgCue('tap');hap('light');n--;at(760,step);
+      };
+      step();return;
+    }
+    if(WG.phase==='result'){
+      const el=R.querySelector('[data-wgxp]');
+      const to=el?+el.dataset.wgxp:0;
+      if(el&&!WG.saving){
+        if(SOFT||!to)el.textContent=String(to);
+        else{const t0=performance.now();const tk=now=>{const k=Math.min(1,(now-t0)/700);el.textContent=String(Math.round(to*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)requestAnimationFrame(tk)};requestAnimationFrame(tk)}
+      }
+      R.onclick=e=>{
+        const q=s=>e.target.closest(s);let b;
+        if(q('[data-wgretry]')){hap('light');wgSave();go('Word Match round',true);return}
+        if(b=q('[data-wgchest]')){const c=WG.res&&WG.res.chest;if(c&&c.id){hap('light');WG.chestOpened=true;b.remove();DZ.openRewardChest({id:c.id},c.chest||'common');setTimeout(()=>{try{DZ.chestSync&&DZ.chestSync()}catch(_){}},4000)}return}
+        if(b=q('[data-wgagain]')){wmStart(b);return}
+        if(q('[data-wgdone]')){hap('light');go('Word Match');return}
+      };
+      return;
+    }
+    // ---- playing ----
+    const S0=WG.S;
+    const tile=(side,idx)=>R.querySelector(`[data-wgt="${side}${idx}"]`);
+    const setCombo=n=>{const el=R.querySelector('[data-wgcombo]');if(!el)return;if(n>=2){el.textContent=tr('COMBO')+' x'+n;el.classList.add('on');if(!SOFT&&el.animate)el.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:220})}else{el.classList.remove('on');el.textContent=''}};
+    const setBar=()=>{const m=S0.matched.length,bar=R.querySelector('[data-wgbar]');if(bar)bar.style.width=Math.min(100,m/20*100)+'%';R.querySelectorAll('.wg-ms').forEach((x,i)=>x.classList.toggle('on',m>=[5,10,20][i]))};
+    const swap=(side,idx)=>{const old=tile(side,idx)||R.querySelectorAll(`[data-wgcol="${side}"] .wg-t`)[idx];if(!old)return;const t=document.createElement('template');t.innerHTML=wgTile(side,idx).trim();const el=t.content.firstChild;el.classList.add('in');old.replaceWith(el)};
+    setCombo(S0.combo);
+    WG.lastT=performance.now();
+    const tm=setInterval(()=>{
+      if(!here()){clearInterval(tm);return}
+      const now=performance.now(),dt=Math.min(now-WG.lastT,500);WG.lastT=now;
+      if(WG.paused||document.hidden||WG.ending)return;
+      WG.left-=dt;WG.active+=dt;
+      const t=R.querySelector('[data-wgtm]');if(t)t.textContent=wgFmt(WG.left);
+      const w=R.querySelector('[data-wgtime]');if(w)w.classList.toggle('low',WG.left<=10000);
+      if(WG.left<=0){clearInterval(tm);WG.left=0;wgEnd('time')}
+    },100);
+    R.onclick=e=>{
+      const q=s=>e.target.closest(s);let b;
+      if(WG.popup||WG.quit){
+        if(q('[data-wgcont]')){hap('light');wgResume();return}
+        if(q('[data-wgkeep]')){hap('light');wgResume();return}
+        if(q('[data-wgquit]')){hap('light');wgResume();wgEnd('quit');return}
+        return;
+      }
+      if(WG.ending)return;
+      if(q('[data-wgx]')){wgAskQuit();return}
+      if(!(b=q('[data-wgt]')))return;
+      const side=b.dataset.wgt[0],idx=+b.dataset.wgt.slice(1);
+      const ev=wgM.tap(S0,side,idx);
+      if(ev.t==='sel'){b.classList.add('sel');wgCue('tap');hap('light')}
+      else if(ev.t==='unsel'){b.classList.remove('sel')}
+      else if(ev.t==='switch'){const f=tile(ev.from.side,ev.from.idx);if(f)f.classList.remove('sel');b.classList.add('sel');hap('light')}
+      else if(ev.t==='bad'){
+        const x=tile(ev.first.side,ev.first.idx),y=tile(ev.second.side,ev.second.idx);
+        [x,y].forEach(el=>{if(el){el.classList.remove('sel');el.classList.add('bad')}});hap('buzz');setCombo(0);
+        setTimeout(()=>[x,y].forEach(el=>el&&el.classList.remove('bad')),430);
+      }
+      else if(ev.t==='match'){
+        const x=tile('a',ev.slotA),y=tile('b',ev.slotB);
+        [x,y].forEach(el=>{if(el){el.classList.remove('sel');el.classList.add('ok')}});
+        wgCue('pop');hap('light');setCombo(ev.combo);setBar();
+        const m=ev.count;
+        setTimeout(()=>{
+          if(!here())return;
+          wgM.fill(S0,ev.slotA,ev.slotB);swap('a',ev.slotA);swap('b',ev.slotB);
+        },300);
+        if(m>=20){setTimeout(()=>{if(here())wgEnd('done')},520)}
+        else if(m===5||m===10){
+          setTimeout(()=>{
+            if(!here()||WG.ending)return;
+            WG.popup=m;WG.paused=true;wgCue('prize');hap('success');
+            wgPop(`<div class="wg-pc"><div class="wg-pf">${typeof flameIconHtml==='function'?flameIconHtml(92):''}</div><h2>${esc(tr('You\'ve earned {0} XP').replace('{0}',wgM.xp(m)))}</h2><p>${esc(m===5?tr('Great start! Keep going.'):tr('Halfway to the top. Keep going!'))}</p><button type="button" class="wm-go" data-wgcont>${esc(tr('CONTINUE'))}</button></div>`);
+          },480);
+        }
+      }
+    };
+  };
+  SCREENS.push({t:'Word Match round',d:'A Word Match round',g:'League',spec:{m:'Four rows of word pairs. Tap a word, then its partner. A progress bar with 5, 10 and 20, a combo and a countdown.',h:'Light tap on every touch, a buzz for a wrong pair, success at each milestone.',s:'Small sounds for taps, matches and milestones.'},html:wgHtml,play:wgPlay});
+
 }
 
 /* Profile: most recent achievements (with the arrow) and friend suggestions */
@@ -6826,6 +7096,8 @@ function backDest(t,commit){
   else if(t==='Streak celebration'||t==='Friend nudge'||t==='League update'||t==='Streak goal')to=DZ.celFrom||'Home';
   else if(t==='Set status')to=DZ.stFrom||'Profile';
   else if(t==='League week')to='League';
+  else if(t==='Word Match')to=DZ.wmFrom||'League';
+  else if(t==='Word Match round')to='Word Match';
   return to;
 }
 DZ.backDest=backDest;
@@ -6835,6 +7107,7 @@ function back(soft){
   if(DZ.stClose&&DZ.stClose())return true;
   if(DZ.chestClose&&DZ.chestClose())return true;
   if(DZ.lqClose&&DZ.lqClose())return true;
+  if(DZ.wmClose&&DZ.wmClose())return true;
   if(DZ.fdClose&&DZ.fdClose())return true;
   if(DZ.pfClose&&DZ.pfClose())return true;
   if(closeMore())return true;

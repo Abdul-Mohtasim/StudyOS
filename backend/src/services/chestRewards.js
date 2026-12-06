@@ -18,6 +18,7 @@ const LIMITS = {
   taskPerDay: 10,                           // Common chests from tasks, per day
   focusMinMinutes: 15,                      // a focus session needs 15 minutes to pay a chest
   focusPerDay: 4,                           // Common chests from focus sessions, per day
+  wordsPerDay: 3,                           // Common chests from finished Word Match rounds, per day
   goalMaxAgeDays: 1,                        // the daily goal chest is only paid for today or yesterday
   retryWindowMs: 10 * 60 * 1000,            // a lost answer can be asked again for 10 minutes (the saved prize is shown again, never paid twice)
   openingStaleMs: 20 * 1000,                // an opening that never finished is taken over after 20 seconds

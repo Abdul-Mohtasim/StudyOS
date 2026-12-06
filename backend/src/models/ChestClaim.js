@@ -10,7 +10,7 @@ const mongoose = require("mongoose");
 const chestClaimSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
-    source: { type: String, enum: ["task", "focus", "goal", "badge"], required: true },
+    source: { type: String, enum: ["task", "focus", "goal", "badge", "words"], required: true },
     sourceKey: { type: String, required: true, maxlength: 80 },
     chest: { type: String, enum: ["common", "rare", "epic"], required: true },
     status: { type: String, enum: ["pending", "opening", "opened", "seeded"], default: "pending" },

@@ -21,6 +21,8 @@ const ITEMS = {
   freeze: { kind: "stock", price: 100, max: 2, live: true },
   repair: { kind: "repair", price: 150, live: true },
   double: { kind: "timed", price: 120, hours: 24, live: true },
+  // Word Match: one Timer Boost is used up when a round starts and adds one minute to the clock. You can hold up to 99.
+  timerboost: { kind: "boost", price: 450, max: 99, live: true },
   // Focus and study
   sound: { kind: "unlock", price: 180, live: true }, // Focus Soundscapes
   focusplus: { kind: "unlock", price: 220, live: true }, // Focus Plus
@@ -41,8 +43,8 @@ const GIFT_AMOUNT = 25;
 // Pack sizes the shop offers. A bigger pack costs a little less per item.
 // Streak Freeze is limited by how many you can hold (max 2), Streak Repair is one day at a time,
 // and a one-time feature is bought one at a time.
-const PACK_FACTOR = { 1: 1, 2: 0.95, 3: 0.9, 5: 0.8 };
-const PACKS = { freeze: [1, 2], repair: [1], double: [1, 3, 5] };
+const PACK_FACTOR = { 1: 1, 2: 0.95, 3: 0.9, 5: 0.8, 15: 2 / 3 };
+const PACKS = { freeze: [1, 2], repair: [1], double: [1, 3, 5], timerboost: [1, 5, 15] };
 const packSizes = (item) => PACKS[item] || [1];
 const packCost = (item, n) => Math.round(ITEMS[item].price * n * (PACK_FACTOR[n] || 1));
 // What the app needs to draw the pack choices: { freeze: [{ n: 1, price: 100 }, ...], ... }
@@ -75,6 +77,7 @@ function view(doc) {
     gems: doc.gems || 0,
     leagueChests: doc.leagueChests || 0,
     freezes: doc.shopFreezes || 0,
+    timerBoosts: doc.timerBoosts || 0,
     doubleUntil: until > Date.now() ? until : 0,
     protectedDays: Array.isArray(doc.protectedDays) ? doc.protectedDays : [],
     owned,
@@ -91,7 +94,7 @@ function view(doc) {
   };
 }
 
-const FIELDS = "gems shopFreezes doubleGemsUntil protectedDays shopOwned chestAt xpBoosts streakChestAt createdAt leagueChests";
+const FIELDS = "gems shopFreezes timerBoosts doubleGemsUntil protectedDays shopOwned chestAt xpBoosts streakChestAt createdAt leagueChests";
 
 async function state(studentId) {
   const doc = await Student.findById(studentId).select(FIELDS).lean();
@@ -135,6 +138,9 @@ async function buy(studentId, item, extra = {}) {
     // Older accounts do not have the field yet, so a missing value counts as zero.
     filter.$or = [{ shopFreezes: { $exists: false } }, { shopFreezes: { $lte: def.max - qty } }];
     update = { $inc: { gems: -cost, shopFreezes: qty } };
+  } else if (def.kind === "boost") {
+    filter.$or = [{ timerBoosts: { $exists: false } }, { timerBoosts: { $lte: def.max - qty } }];
+    update = { $inc: { gems: -cost, timerBoosts: qty } };
   } else if (def.kind === "timed") {
     filter.$or = [{ doubleGemsUntil: null }, { doubleGemsUntil: { $lte: new Date() } }];
     update = {
@@ -166,6 +172,7 @@ async function buy(studentId, item, extra = {}) {
   let message = "Not enough gems.";
   if (now.gems >= cost) {
     if (def.kind === "stock") message = "You can not hold that many Streak Freezes (the most is 2).";
+    else if (def.kind === "boost") message = `You can hold up to ${def.max} Timer Boosts.`;
     else if (def.kind === "timed") message = "Double Gems is already running.";
     else if (def.kind === "repair") message = "That day is already covered. Your streak is safe.";
     else message = "Could not complete that purchase. Try again.";

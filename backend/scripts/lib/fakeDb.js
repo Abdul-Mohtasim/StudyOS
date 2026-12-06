@@ -16,6 +16,8 @@ function matchOne(doc, k, v) {
     if (op === "$ne") return Array.isArray(val) ? !val.some((e) => same(e, x)) : !(val != null && same(val, x));
     if (op === "$gte") return val != null && new Date(val).getTime() >= new Date(x).getTime();
     if (op === "$lt") return val != null && new Date(val).getTime() < new Date(x).getTime();
+    if (op === "$lte") return val != null && new Date(val).getTime() <= new Date(x).getTime();
+    if (op === "$gt") return val != null && new Date(val).getTime() > new Date(x).getTime();
     if (op === "$exists") return (val !== undefined) === x;
     if (op === "$in") return x.some((e) => same(val, e));
     throw new Error("fake db: unsupported op " + op);
