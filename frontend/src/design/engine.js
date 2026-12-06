@@ -3694,7 +3694,7 @@ host.addEventListener('click',e=>{
   SCREENS.push({t:'League',d:'Weekly league with trophies',spec:{m:'Ten trophies from Bronze to Diamond. Your friends are ranked by XP for 7 days. Finish in the top 3 to move up a trophy.',h:'Light tap on each press, success when you move up.',s:'No sound on this page.'},html:lgHtml,play:lgPlay});
 
   /* ---------- Word Match: start page with the Timer Boost count (top right) and the Timer Boost shop sheet ---------- */
-  const WM={mode:(()=>{try{return localStorage.getItem('studyos.wm.mode')==='ur'?'ur':'en'}catch(_){return 'en'}})(),sheet:false,sheetNew:false,busy:false,opt:null};
+  const WM={mode:(()=>{try{const m=localStorage.getItem('studyos.wm.mode');return m==='ur'||m==='sub'?m:'en'}catch(_){return 'en'}})(),subject:(()=>{try{return localStorage.getItem('studyos.wm.sub')||'mix'}catch(_){return 'mix'}})(),game:(()=>{try{const g=localStorage.getItem('studyos.wm.game');return g==='unscramble'||g==='missing'||g==='tf'?g:'card'}catch(_){return 'card'}})(),daily:null,dailyAt:0,sheet:false,sheetNew:false,busy:false,opt:null};
   const wmServerN=()=>Math.max(0,((D.shop&&D.shop.timerBoosts)|0));
   // right after a purchase the shop numbers can take a moment to arrive, so the count never goes down in that moment
   const wmN=()=>{const s=wmServerN();return WM.opt&&Date.now()-WM.opt.at<8000?WM.opt.n:s};
@@ -3713,19 +3713,35 @@ host.addEventListener('click',e=>{
     const can=gems>=wmPriceOf(WM.pick);
     return `<div class="wms-sheet${fresh?' in':''}" data-wmsheet><div class="wms-bk" data-wmclose></div><div class="wms-sh" role="dialog" aria-label="${esc(tr('Get Timer Boosts'))}"><div class="wms-bal"><i>${wmGem}</i><b data-wmbal>${gems.toLocaleString()}</b></div><h2>${esc(tr('Get Timer Boosts for 1 extra minute during a round!'))}</h2><div class="wms-pks">${cards}</div><button type="button" class="wms-buy${can?'':' no'}${WM.busy?' busy':''}" data-wmget>${esc(tr('GET TIMER BOOSTS'))}</button><button type="button" class="wms-no" data-wmclose>${esc(tr('NO THANKS'))}</button></div></div>`;
   };
+  // the subject sets a student can play (the server sends the list; this one is used until it arrives)
+  const WM_SUBS=[['bio','Biology','🌱'],['chem','Chemistry','🧪'],['phy','Physics','⚡'],['math','Maths','➗'],['cs','Computer','💻'],['geo','Geography','🌍'],['gk','Countries','🏙️'],['pak','Pakistan Studies','🇵🇰'],['isl','Islamiat','🕌'],['gram','Grammar','✍️']];
+  const wmSubList=()=>{const s=WM.info&&Array.isArray(WM.info.subjects)&&WM.info.subjects.length?WM.info.subjects.map(x=>[x.key,x.title,x.icon]):WM_SUBS;return [['mix','Smart mix','🎯']].concat(s)};
+  const wmSubHtml=()=>`<div class="wms-subs" role="group" aria-label="${esc(tr('Subjects'))}">${wmSubList().map(([k,t,i])=>`<button type="button" class="wms-sb${WM.subject===k?' on':''}" data-wmsub="${k}" aria-pressed="${WM.subject===k}"><span aria-hidden="true">${i}</span>${esc(k==='mix'?tr(t):t)}</button>`).join('')}</div>${WM.subject==='mix'?`<p class="wms-note wms-mixnote">${esc(tr('Smart mix picks the subjects you need most.'))}</p>`:''}`;
+  // the game picker, and the Daily Challenge / My progress buttons
+  const WM_GAMES=[['card','Card Match','🃏'],['unscramble','Unscramble','🔤'],['missing','Missing Letter','✏️'],['tf','True / False','✅']];
+  const wmGameHtml=()=>`<div class="wms-subs wms-games" role="group" aria-label="${esc(tr('Game'))}">${WM_GAMES.map(([k,t,i])=>`<button type="button" class="wms-sb${WM.game===k?' on':''}" data-wmgame="${k}" aria-pressed="${WM.game===k}"><span aria-hidden="true">${i}</span>${esc(tr(t))}</button>`).join('')}</div>`;
+  const wmExtraHtml=()=>{const d=WM.daily,st=d&&d.status,fire=d&&d.streak>0?`<i class="wms-st">🔥${d.streak}</i>`:'';
+    return `<div class="wms-subs wms-extra"><button type="button" class="wms-sb dly${st==='done'?' dn':''}" data-wmdaily><span aria-hidden="true">${st==='done'?'✅':'📅'}</span>${esc(st==='done'?tr('Daily done'):tr('Daily Challenge'))}${d&&d.subject&&st!=='done'?' '+esc(d.subject.icon):''}${fire}</button><button type="button" class="wms-sb" data-wmprog><span aria-hidden="true">📊</span>${esc(tr('My progress'))}</button></div>`};
   const wmHtml=()=>{
     const n=wmN(),guest=!!D.guest,lv=(WM.info&&WM.info.level)||1,capped=!!(WM.info&&WM.info.dayXp>=WM.info.dayCap);
-    const seg=[['en','English ↔ English'],['ur','English ↔ Urdu']].map(([k,t])=>`<button type="button" class="wms-md${WM.mode===k?' on':''}" data-wmmode="${k}">${esc(tr(t))}</button>`).join('');
-    const head=esc(tr('Earn up to {0} and move up the leaderboard!')).replace('{0}','<em>20 XP</em>');
+    const gcard=WM.game==='card',mxp=gcard?20:15;
+    const seg=[['en','English'],['ur','Urdu'],['sub','Subjects']].filter(x=>x[0]!=='ur'||gcard).map(([k,t])=>`<button type="button" class="wms-md${WM.mode===k?' on':''}" data-wmmode="${k}">${esc(tr(t))}</button>`).join('');
+    const head=esc(tr('Earn up to {0} and move up the leaderboard!')).replace('{0}','<em>'+mxp+' XP</em>');
     const btn=guest?`<button type="button" class="wms-go" data-wmback>${esc(tr('CREATE YOUR PROFILE'))}</button>`
-      :n>0?`<button type="button" class="wms-go" data-wmgo>${esc(capped?tr('START FOR PRACTICE'):tr('START +20 XP'))}</button>`
+      :n>0||!gcard?`<button type="button" class="wms-go" data-wmgo>${esc(capped?tr('START FOR PRACTICE'):tr('START +20 XP').replace('20',mxp))}</button>`
       :`<button type="button" class="wms-go" data-wmbuy>${esc(tr('GET TIMER BOOST'))}</button>`;
-    const note=!guest&&n<1?`<p class="wms-note">${esc(tr('You need a Timer Boost to play. One is used for each round.'))}</p>`:capped?`<p class="wms-note">${esc(tr('Today\'s Word Match XP limit is reached. You can still play for practice.'))}</p>`:'';
+    const note=!guest&&gcard&&n<1?`<p class="wms-note">${esc(tr('You need a Timer Boost to play. One is used for each round.'))}</p>`:capped?`<p class="wms-note">${esc(tr('Today\'s Word Match XP limit is reached. You can still play for practice.'))}</p>`:'';
     return `<div class="scr n nd fx3 wms" style="--pg:#ee5655"><div class="wms-pg"><div class="wms-top"><button type="button" class="wms-x" data-wmback aria-label="${esc(tr('Close'))}"><i></i></button><b class="wms-tt">${esc(tr('Word Match'))}</b><button type="button" class="wms-bst" data-wmbuy aria-label="${esc(tr('Timer Boosts'))}"><img src="/icons/wm-timer-w.png" alt="" draggable="false"><b data-wmn>${n}</b></button></div>
-<div class="wms-mid"><img class="wms-cards" src="/icons/wm-cards-big.png" alt="" draggable="false"><h1 class="wms-h">${head}</h1><div class="wms-box"><div><small>${esc(tr('LEVEL'))}</small><b>${esc(tr('{0} of 9').replace('{0}',lv))}</b></div><div><small>${esc(tr('EARN'))}</small><b>20 XP</b></div></div>${guest?'':`<div class="wms-mds">${seg}</div>`}${note}</div>${btn}</div>${WM.sheet?wmSheet():''}</div>`;
+<div class="wms-mid${!guest&&WM.mode==='sub'?' sc':''}"><img class="wms-cards" src="/icons/wm-cards-big.png" alt="" draggable="false"><h1 class="wms-h">${head}</h1><div class="wms-box"><div><small>${esc(tr('LEVEL'))}</small><b>${esc(tr('{0} of 9').replace('{0}',lv))}</b></div><div><small>${esc(tr('EARN'))}</small><b>${mxp} XP</b></div></div>${guest?'':wmGameHtml()}${guest?'':`<div class="wms-mds">${seg}</div>`}${!guest&&WM.mode==='sub'?wmSubHtml():''}${guest?'':wmExtraHtml()}${note}</div>${btn}</div>${WM.sheet?wmSheet():''}</div>`;
   };
   DZ.wmClose=()=>{
     const t=SCREENS[CUR]&&SCREENS[CUR].t;
+    if(t==='Word Game'){
+      if(GM.phase==='play'){if(GM.quit)gmResume();else gmAskQuit();return true}
+      if(GM.phase==='result'&&!GM.saving)go('Word Match');
+      return true;
+    }
+    if(t==='Word Progress'){go('Word Match');return true}
     if(t==='Word Match round'){
       if(WG.phase==='ready'){if(WG.sheet){WG.sheet=false;go('Word Match round',true)}else if(!WM.busy)go('Word Match');return true}
       if(WG.phase==='play'){
@@ -3743,6 +3759,7 @@ host.addEventListener('click',e=>{
     enter();
     const here=()=>R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Word Match';
     if(!D.guest&&CB.wordApi&&Date.now()-(WM.infoAt||0)>20000){WM.infoAt=Date.now();Promise.resolve(CB.wordApi('/state')).then(r=>{if(r&&r.ok&&r.data&&typeof r.data.level==='number'){const ch=!WM.info||WM.info.level!==r.data.level||WM.info.dayXp!==r.data.dayXp;WM.info=r.data;if(r.data.timerBoosts!==undefined&&(r.data.timerBoosts|0)!==wmServerN())WM.opt={n:r.data.timerBoosts|0,at:Date.now()};if(ch&&here()&&!WM.sheet)go('Word Match',true)}}).catch(()=>{})}
+    if(!D.guest&&CB.wordApi&&Date.now()-(WM.dailyAt||0)>15000){WM.dailyAt=Date.now();Promise.resolve(CB.wordApi('/daily')).then(r=>{if(r&&r.ok&&r.data&&r.data.status){const ch=!WM.daily||WM.daily.status!==r.data.status||WM.daily.streak!==r.data.streak;WM.daily=r.data;if(ch&&here()&&!WM.sheet)go('Word Match',true)}}).catch(()=>{})}
     if(!SOFT)R.querySelectorAll('.wms-cards,.wms-h,.wms-box,.wms-mds,.wms-go').forEach((el,k)=>el.animate&&el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:360,delay:k*70,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
     R.onclick=async e=>{
       const q=s=>e.target.closest(s);let b;
@@ -3767,8 +3784,12 @@ host.addEventListener('click',e=>{
       }
       if(q('[data-wmback]')){hap('light');back();return}
       if(q('[data-wmbuy]')){hap('light');WM.pick=5;WM.sheet=true;WM.sheetNew=true;go('Word Match',true);return}
-      if(b=q('[data-wmmode]')){const k=b.dataset.wmmode;if(k===WM.mode)return;hap('light');WM.mode=k;try{localStorage.setItem('studyos.wm.mode',k)}catch(_){}R.querySelectorAll('[data-wmmode]').forEach(x=>x.classList.toggle('on',x.dataset.wmmode===k));return}
-      if(b=q('[data-wmgo]')){wmStart(b);return}
+      if(b=q('[data-wmmode]')){const k=b.dataset.wmmode;if(k===WM.mode)return;hap('light');const was=WM.mode;WM.mode=k;try{localStorage.setItem('studyos.wm.mode',k)}catch(_){}R.querySelectorAll('[data-wmmode]').forEach(x=>x.classList.toggle('on',x.dataset.wmmode===k));if(k==='sub'||was==='sub')go('Word Match',true);return}
+      if(b=q('[data-wmsub]')){const k=b.dataset.wmsub;if(k===WM.subject)return;hap('light');WM.subject=k;try{localStorage.setItem('studyos.wm.sub',k)}catch(_){}R.querySelectorAll('[data-wmsub]').forEach(x=>{const on=x.dataset.wmsub===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});const mn=R.querySelector('.wms-mixnote');if(mn)mn.style.display=k==='mix'?'':'none';else if(k==='mix')go('Word Match',true);return}
+      if(b=q('[data-wmgame]')){const k=b.dataset.wmgame;if(k===WM.game)return;hap('light');WM.game=k;try{localStorage.setItem('studyos.wm.game',k)}catch(_){}if(k!=='card'&&WM.mode==='ur'){WM.mode='en';try{localStorage.setItem('studyos.wm.mode','en')}catch(_){}}go('Word Match',true);return}
+      if(b=q('[data-wmdaily]')){hap('light');if(WM.daily&&WM.daily.status==='done'){toast(tr('You already played today\'s Daily Challenge. Come back tomorrow!'),true);return}gmStart(b,{daily:true});return}
+      if(q('[data-wmprog]')){hap('light');WP.fresh=true;go('Word Progress');return}
+      if(b=q('[data-wmgo]')){if(WM.game!=='card'){gmStart(b,{game:WM.game,mode:WM.mode==='sub'?'sub':'en',subject:WM.subject});return}wmStart(b);return}
     };
   };
   SCREENS.push({t:'Word Match',d:'Match English words against the clock',g:'League',spec:{m:'The Word Match start page: your Timer Boosts at the top right, how to match, and START.',h:'Light taps; success when a Timer Boost is bought.',s:'No sounds yet.'},html:wmHtml,play:wmPlay});
@@ -3936,7 +3957,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     WM.busy=true;if(btn)btn.classList.add('busy');hap('press');
     const idem='wm'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
     const useB=!!(WG.blasterOn&&wbN()>0);
-    let r=null;try{r=CB.wordApi?await CB.wordApi('/start','POST',{mode:WM.mode,idem,blaster:useB}):null}catch(_){r=null}
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/start','POST',Object.assign({mode:WM.mode,idem,blaster:useB},WM.mode==='sub'?{subject:WM.subject}:{})):null}catch(_){r=null}
     WM.busy=false;if(btn)btn.classList.remove('busy');
     const still=SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round'&&WG.phase==='ready';
     const rd=r&&r.ok&&r.data&&r.data.round;
@@ -4153,6 +4174,230 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     };
   };
   SCREENS.push({t:'Word Match round',d:'A Word Match round',g:'League',spec:{m:'Four rows of word pairs. Tap a word, then its partner. A progress bar with 5, 10 and 20, a combo and a countdown.',h:'Light tap on every touch, a buzz for a wrong pair, success at each milestone.',s:'Small sounds for taps, matches and milestones.'},html:wgHtml,play:wgPlay});
+
+  /* ---------- Word games (Unscramble, Missing Letter, True / False), the Daily Challenge and the progress page ---------- */
+  const GM={phase:'',round:null,i:0,done:[],wrong:0,combo:0,maxCombo:0,left:0,active:0,lastT:0,paused:false,quit:false,ending:false,saving:false,err:'',res:null,why:'',chestOpened:false,ans:[],tiles:[],opts:null,busy:false};
+  const gmQ=()=>GM.round&&GM.round.questions[GM.i];
+  const gmTitle=r=>r.daily?tr('Daily Challenge'):r.game==='unscramble'?tr('Unscramble the letters'):r.game==='missing'?tr('Find the missing letter'):tr('True or false?');
+  const gmShuffle=s=>{const a=s.split('');for(let t=0;t<12;t++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('').toLowerCase()!==s.toLowerCase())break}return a};
+  const gmPrep=()=>{const q=gmQ();GM.ans=[];GM.tiles=q&&q.k==='u'?gmShuffle(q.a):[]};
+  const gmBegin=rd=>{
+    GM.round=rd;GM.i=0;GM.done=[];GM.wrong=0;GM.combo=0;GM.maxCombo=0;GM.left=Math.max(1000,(rd.leftMs!=null?rd.leftMs:(rd.seconds||60)*1000));GM.active=0;
+    GM.paused=false;GM.quit=false;GM.ending=false;GM.saving=false;GM.err='';GM.res=null;GM.why='';GM.chestOpened=false;GM.phase='play';gmPrep();
+  };
+  const gmBar=()=>{
+    const r=GM.round,m=GM.done.length,t=r.target||15,lf=GM.left;
+    const ms=(r.milestones||[5,10,15]).map(n=>`<b class="wg-ms${m>=n?' on':''}" style="left:${n/t*100}%"><u>${n}</u></b>`).join('');
+    return `<div class="wg-bar"><button type="button" class="wg-x" data-gmx aria-label="${esc(tr('Quit'))}">${DZ.BKX||''}</button><div class="wg-prog"><i data-gmbar style="width:${Math.min(100,m/t*100)}%"></i>${ms}</div><span class="wg-time${lf<=10000&&lf>0?' low':''}" data-gmtime>${wmTi}<b data-gmtm>${wgFmt(lf)}</b></span></div>`;
+  };
+  const gmQHtml=q=>{
+    if(!q)return '';
+    if(q.k==='u'){
+      const n=q.a.length;
+      const slots=Array.from({length:n},(_,i)=>`<button type="button" class="gm-sl${GM.ans[i]!==undefined?' f':''}" data-gms="${i}">${GM.ans[i]!==undefined?esc(GM.tiles[GM.ans[i]].toUpperCase()):''}</button>`).join('');
+      const tiles=GM.tiles.map((c,i)=>`<button type="button" class="gm-tl${GM.ans.includes(i)?' used':''}" data-gmt="${i}">${esc(c.toUpperCase())}</button>`).join('');
+      return `<p class="gm-hint">${esc(q.b)}</p><div class="gm-slots" data-gmslots dir="ltr">${slots}</div><div class="gm-tiles" dir="ltr">${tiles}</div><div class="gm-act"><button type="button" class="gm-lk" data-gmclear>${esc(tr('CLEAR'))}</button><button type="button" class="gm-lk" data-gmskip>${esc(tr('SKIP'))}</button></div>`;
+    }
+    if(q.k==='m'){
+      const parts=q.b.split('|'),idx=+parts[0],opts=parts[1]||'',hint=parts.slice(2).join('|');
+      const w=q.a.split('').map((c,i)=>i===idx?`<span class="gm-bl" data-gmbl>_</span>`:`<span>${esc(c.toUpperCase())}</span>`).join('');
+      const os=opts.split('').map(c=>`<button type="button" class="gm-op" data-gmo="${esc(c)}">${esc(c.toUpperCase())}</button>`).join('');
+      return `<p class="gm-hint">${esc(hint)}</p><div class="gm-word" dir="ltr">${w}</div><div class="gm-opts">${os}</div>`;
+    }
+    const p=q.b.split('|'),right=p.slice(1).join('|');
+    return `<p class="gm-hint">${esc(tr('Do these two go together?'))}</p><div class="gm-card"><b>${esc(q.a)}</b><i>↔</i><b>${esc(right)}</b></div><div class="gm-tfb"><button type="button" class="gm-t" data-gmtf="1">${esc(tr('TRUE'))}</button><button type="button" class="gm-f" data-gmtf="0">${esc(tr('FALSE'))}</button></div>`;
+  };
+  const gmResultHtml=()=>{
+    const r=GM.res,rd=GM.round||{};
+    const cur=r?r.result:{matches:GM.done.length,maxCombo:GM.maxCombo,xpPaid:0,xp:0,complete:false,expired:false,accuracy:null};
+    const head=cur.expired?tr('This round ran out of time'):cur.complete?(rd.daily?tr('Daily Challenge complete!'):tr('Round complete!')):GM.why==='quit'?tr('Round ended'):tr('Time is up!');
+    const xp=cur.xpPaid|0;
+    const saveBox=GM.saving?`<p class="wg-note">${esc(tr('Saving your round…'))}</p>`:GM.err?`<div class="wg-err"><b>${esc(GM.err)}</b><button type="button" class="wm-go buy" data-gmretry>${esc(tr('TRY AGAIN'))}</button></div>`:'';
+    const capNote=r&&cur.xp>cur.xpPaid?`<p class="wg-note">${esc(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'))}</p>`:'';
+    const adapt=r&&r.adapt==='up'?`<p class="wg-note">${esc(tr('Great accuracy! The next round gets a little harder.'))}</p>`:r&&r.adapt==='down'?`<p class="wg-note">${esc(tr('The next round will be a little easier.'))}</p>`:'';
+    const acc=r&&cur.accuracy!==null&&cur.accuracy!==undefined?`<p class="wg-note">${esc(tr('Accuracy'))} ${cur.accuracy}%</p>`:'';
+    const chest=r&&r.chest&&!GM.chestOpened?`<button type="button" class="wm-go gold" data-gmchest>${esc(tr('OPEN YOUR CHEST'))}</button>`:'';
+    const again=GM.saving||GM.err?'':`${rd.daily?'':`<button type="button" class="wm-go" data-gmagain>${esc(tr('PLAY AGAIN'))}</button>`}<button type="button" class="wg-done" data-gmdone>${esc(tr('DONE'))}</button>`;
+    return `<div class="wg-pg wg-res"><div class="wg-resb"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
+<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-gmxp="${xp}">${GM.saving?'…':'0'}</b><span>XP</span></div>
+<div class="wg-stats"><div class="wg-st"><small>${esc(tr('Correct'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b></div></div>
+${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</div></div>`;
+  };
+  const gmHtml=()=>{
+    if(GM.phase==='result')return `<div class="scr n nd fx3 ff wg">${gmResultHtml()}</div>`;
+    if(!GM.round||GM.phase!=='play')return `<div class="scr n nd fx3 ff wg"><div class="wg-pg"><div class="wm-need"><b>${esc(tr('No round is running'))}</b></div><button type="button" class="wm-go" data-gmdone>${esc(tr('BACK'))}</button></div></div>`;
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg gm">${gmBar()}<p class="wg-title">${esc(gmTitle(GM.round))}</p><div class="wg-combo" data-gmcombo></div><div class="gm-q" data-gmq>${gmQHtml(gmQ())}</div></div></div>`;
+  };
+  const gmAskQuit=()=>{
+    if(GM.phase!=='play'||GM.quit||GM.ending)return;
+    const pg=R&&R.querySelector('.wg-pg');if(!pg)return;
+    GM.quit=true;GM.paused=true;hap('light');
+    const d=document.createElement('div');d.className='wg-pop';d.setAttribute('data-gmpop','');
+    d.innerHTML=`<div class="wg-pc"><h2>${esc(tr('Leave this round?'))}</h2><p>${esc(tr('The answers you got right still count.'))}</p><button type="button" class="wm-go" data-gmkeep>${esc(tr('KEEP PLAYING'))}</button><button type="button" class="wg-done" data-gmleave>${esc(tr('LEAVE'))}</button></div>`;
+    pg.appendChild(d);
+  };
+  const gmResume=()=>{const p=R&&R.querySelector('[data-gmpop]');if(p)p.remove();GM.quit=false;GM.paused=false;GM.lastT=performance.now()};
+  const gmSave=async()=>{
+    GM.saving=true;GM.err='';
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/game/finish','POST',{id:GM.round.id,done:GM.done.slice(),wrong:GM.wrong,maxCombo:GM.maxCombo,activeMs:Math.round(GM.active)}):null}catch(_){r=null}
+    GM.saving=false;
+    if(r&&r.ok&&r.data&&r.data.result){
+      GM.res=r.data;
+      if((r.data.result.xpPaid|0)>0){try{lgLoad(true)}catch(_){}}
+      if(r.data.daily){WM.dailyAt=0;if(WM.daily)WM.daily=Object.assign({},WM.daily,{status:'done'})}
+      hap(r.data.result.complete?'success':'light');
+    }else GM.err=(r&&r.data&&r.data.message)||tr('Could not save the round. Check your connection and try again.');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Game'&&GM.phase==='result')go('Word Game',true);
+  };
+  const gmEnd=why=>{
+    if(GM.ending)return;GM.ending=true;GM.paused=true;GM.why=why;GM.phase='result';
+    wgCue(why==='done'?'reveal':'ping');
+    go('Word Game',true);
+    gmSave();
+  };
+  // Start a game (opts: {game, mode, subject}) or today's Daily Challenge (opts: {daily:true}). Games cost no Timer Boost.
+  const gmStart=async(btn,opts)=>{
+    if(WM.busy||GM.busy)return;
+    GM.busy=true;WM.busy=true;if(btn)btn.classList.add('busy');hap('press');
+    GM.opts=opts;
+    const idem='wg'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    let r=null;try{r=CB.wordApi?await CB.wordApi(opts.daily?'/daily/start':'/game/start','POST',opts.daily?{}:Object.assign({idem},opts)):null}catch(_){r=null}
+    GM.busy=false;WM.busy=false;if(btn)btn.classList.remove('busy');
+    const rd=r&&r.ok&&r.data&&r.data.round;
+    if(!rd){
+      hap('buzz');
+      if(r&&r.status===404)toast(tr('Word games are not on your server yet. Deploy the latest backend, then try again.'),true);
+      else{
+        if(r&&r.data&&r.data.daily){WM.daily=r.data.daily;WM.dailyAt=0;if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match')go('Word Match',true)}
+        toast((r&&r.data&&r.data.message)||tr('Could not start. Check your connection and try again.'),true);
+      }
+      return;
+    }
+    gmBegin(rd);go('Word Game');
+  };
+  const gmPlay=()=>{
+    enter();
+    const run=RUN,here=()=>run===RUN&&R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Word Game';
+    if(GM.phase==='result'){
+      const el=R.querySelector('[data-gmxp]');
+      const to=el?+el.dataset.gmxp:0;
+      if(el&&!GM.saving){
+        if(SOFT||!to)el.textContent=String(to);
+        else{const t0=performance.now();const tk=now=>{const k=Math.min(1,(now-t0)/700);el.textContent=String(Math.round(to*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)requestAnimationFrame(tk)};requestAnimationFrame(tk)}
+      }
+      R.onclick=e=>{
+        const q=s=>e.target.closest(s);let b;
+        if(q('[data-gmretry]')){hap('light');gmSave();go('Word Game',true);return}
+        if(b=q('[data-gmchest]')){const c=GM.res&&GM.res.chest;if(c&&c.id){hap('light');GM.chestOpened=true;b.remove();DZ.openRewardChest({id:c.id},c.chest||'common');setTimeout(()=>{try{DZ.chestSync&&DZ.chestSync()}catch(_){}},4000)}return}
+        if(b=q('[data-gmagain]')){if(GM.opts&&!GM.opts.daily)gmStart(b,GM.opts);else go('Word Match');return}
+        if(q('[data-gmdone]')){hap('light');go('Word Match');return}
+      };
+      return;
+    }
+    if(GM.phase!=='play'||!GM.round){R.onclick=e=>{if(e.target.closest('[data-gmdone]'))go('Word Match')};return}
+    // ---- playing ----
+    let tm=0,lock=false;
+    const $=s=>R.querySelector(s);
+    const setCombo=n=>{const el=$('[data-gmcombo]');if(!el)return;if(n>=2){el.textContent=tr('COMBO')+' x'+n;el.classList.add('on');if(!SOFT&&el.animate)el.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:220})}else{el.classList.remove('on');el.textContent=''}};
+    const setBar=()=>{const m=GM.done.length,t=GM.round.target||15,bar=$('[data-gmbar]');if(bar)bar.style.width=Math.min(100,m/t*100)+'%';const ms=GM.round.milestones||[5,10,15];R.querySelectorAll('.wg-ms').forEach((x,i)=>x.classList.toggle('on',m>=ms[i]))};
+    const show=anim=>{const box=$('[data-gmq]');if(!box)return;box.innerHTML=gmQHtml(gmQ());if(anim&&!SOFT&&box.animate)box.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});lock=false};
+    const next=()=>{if(!here()||GM.ending)return;GM.i++;if(GM.i>=GM.round.questions.length){gmEnd('done');return}gmPrep();show(true)};
+    const good=el=>{
+      lock=true;GM.done.push(gmQ().i);GM.combo++;GM.maxCombo=Math.max(GM.maxCombo,GM.combo);
+      wgCue('pop');hap('light');setCombo(GM.combo);setBar();if(el)el.classList.add('ok');
+      if(GM.done.length>=(GM.round.target||15)){setTimeout(()=>{if(here())gmEnd('done')},420);return}
+      setTimeout(next,380);
+    };
+    const bad=els=>{GM.wrong++;GM.combo=0;setCombo(0);hap('buzz');(els||[]).forEach(el=>{if(el){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),430)}})};
+    const checkU=()=>{
+      const q=gmQ();if(!q||GM.ans.length<q.a.length)return;
+      const guess=GM.ans.map(i=>GM.tiles[i]).join('').toLowerCase();
+      if(guess===q.a.toLowerCase()){good($('[data-gmslots]'))}
+      else{lock=true;bad([$('[data-gmslots]')]);setTimeout(()=>{if(!here()||GM.ending)return;GM.ans=[];show(false)},460)}
+    };
+    const tick=()=>{
+      if(!here()){clearInterval(tm);return}
+      const now=performance.now(),dt=Math.min(now-GM.lastT,500);GM.lastT=now;
+      if(GM.paused||document.hidden||GM.ending)return;
+      GM.left-=dt;GM.active+=dt;
+      const t=$('[data-gmtm]');if(t)t.textContent=wgFmt(GM.left);
+      const w=$('[data-gmtime]');if(w)w.classList.toggle('low',GM.left<=10000);
+      if(GM.left<=0){clearInterval(tm);GM.left=0;gmEnd('time')}
+    };
+    GM.lastT=performance.now();tm=setInterval(tick,100);
+    R.onclick=e=>{
+      const c=s=>e.target.closest(s);let b;
+      if(GM.quit){
+        if(c('[data-gmkeep]')){hap('light');gmResume()}
+        else if(c('[data-gmleave]')){hap('light');gmResume();gmEnd('quit')}
+        return;
+      }
+      if(GM.ending)return;
+      if(c('[data-gmx]')){gmAskQuit();return}
+      if(lock)return;
+      const q=gmQ();if(!q)return;
+      if(q.k==='u'){
+        if(b=c('[data-gmt]')){const i=+b.dataset.gmt;if(GM.ans.includes(i)||GM.ans.length>=q.a.length)return;GM.ans.push(i);wgCue('tap');hap('light');show(false);checkU();return}
+        if(b=c('[data-gms]')){const i=+b.dataset.gms;if(i<GM.ans.length){GM.ans.splice(i,1);hap('light');show(false)}return}
+        if(c('[data-gmclear]')){GM.ans=[];hap('light');show(false);return}
+        if(c('[data-gmskip]')){hap('light');GM.combo=0;setCombo(0);lock=true;next();return}
+        return;
+      }
+      if(q.k==='m'){
+        if(!(b=c('[data-gmo]')))return;
+        const idx=+q.b.split('|')[0],ch=b.dataset.gmo;
+        if(ch.toLowerCase()===String(q.a[idx]).toLowerCase()){const bl=$('[data-gmbl]');if(bl){bl.textContent=ch.toUpperCase();bl.classList.add('ok')}good(b)}
+        else{b.disabled=true;bad([b])}
+        return;
+      }
+      if(b=c('[data-gmtf]')){
+        const truth=q.b.split('|')[0]==='1',said=b.dataset.gmtf==='1';
+        if(truth===said){good(b)}
+        else{lock=true;bad([b]);setTimeout(next,450)}
+      }
+    };
+  };
+  SCREENS.push({t:'Word Game',d:'A Word Match game round',g:'League',spec:{m:'Unscramble, Missing Letter, True or False, or the Daily Challenge: questions one after another against a countdown, with a progress bar for 5, 10 and 15 correct.',h:'Light tap on every touch, a buzz for a wrong answer, success when the round is complete.',s:'Small sounds for taps, correct answers and the end of the round.'},html:gmHtml,play:gmPlay});
+
+  /* ---------- My progress ---------- */
+  const WP={data:null,loading:false,err:'',fresh:false};
+  const wpLoad=async()=>{
+    WP.loading=true;WP.err='';
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/progress'):null}catch(_){r=null}
+    WP.loading=false;
+    if(r&&r.ok&&r.data&&Array.isArray(r.data.subjects))WP.data=r.data;
+    else if(r&&r.status===404)WP.err=tr('Progress is not on your server yet. Deploy the latest backend, then try again.');
+    else WP.err=(r&&r.data&&r.data.message)||tr('Could not load your progress. Check your connection and try again.');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Progress')go('Word Progress',true);
+  };
+  const wpHtml=()=>{
+    const d=WP.data;
+    let body='';
+    if(!d&&WP.err)body=`<div class="wg-err"><b>${esc(WP.err)}</b><button type="button" class="wm-go buy" data-wpretry>${esc(tr('TRY AGAIN'))}</button></div>`;
+    else if(!d)body=`<p class="wg-note">${esc(tr('Loading your progress…'))}</p>`;
+    else{
+      const gm=d.games||{};
+      const gl=[['card','Card Match','🃏'],['unscramble','Unscramble','🔤'],['missing','Missing Letter','✏️'],['tf','True / False','✅'],['daily','Daily Challenge','📅']];
+      const withData=d.subjects.filter(s=>s.accuracy!==null);
+      const weak=withData.filter(s=>s.accuracy<75).sort((a,b)=>a.accuracy-b.accuracy)[0]||null;
+      body=`<div class="wp-grid"><div class="wp-c"><small>${esc(tr('Level'))}</small><b>${d.level} / ${d.maxLevel}</b></div><div class="wp-c"><small>${esc(tr('Best combo'))}</small><b>${d.bestCombo|0}</b></div><div class="wp-c"><small>${esc(tr('Daily streak'))}</small><b>🔥 ${(d.daily&&d.daily.streak)|0}</b></div><div class="wp-c"><small>${esc(tr('Rounds played'))}</small><b>${(d.totals&&d.totals.rounds)|0}</b></div></div>
+<h3 class="wp-h">${esc(tr('Your games'))}</h3><div class="wp-list">${gl.map(([k,t,i])=>{const g=gm[k]||{rounds:0,right:0,xp:0};return `<div class="wp-row"><span class="wp-ic">${i}</span><div><b>${esc(tr(t))}</b><small>${g.rounds|0} ${esc(tr('rounds'))} · ${g.right|0} ${esc(tr('correct'))} · ${g.xp|0} XP</small></div></div>`}).join('')}</div>
+<h3 class="wp-h">${esc(tr('Your subjects'))}</h3><div class="wp-list">${d.subjects.map(s=>{const a=s.accuracy;return `<div class="wp-row"><span class="wp-ic">${s.icon}</span><div><b>${esc(s.title)}</b>${a===null?`<small>${esc(tr('Not played enough yet'))}</small>`:`<div class="wp-bar"><i style="width:${a}%" class="${a>=75?'g':a>=50?'o':'r'}"></i></div><small>${a}% · ${s.matched|0} ${esc(tr('right'))} · ${s.wrong|0} ${esc(tr('wrong'))}</small>`}</div></div>`}).join('')}</div>
+${weak?`<button type="button" class="wm-go" data-wpprac="${esc(weak.key)}">${esc(tr('PRACTISE {0}').replace('{0}',weak.title.toUpperCase()))}</button>`:''}<div class="wm-pad"></div>`;
+    }
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg wp"><div class="wp-top"><button type="button" class="wg-x" data-wpx aria-label="${esc(tr('Close'))}">${DZ.BKX||''}</button><b>${esc(tr('My progress'))}</b><span class="wp-sp"></span></div>${body}</div></div>`;
+  };
+  const wpPlay=()=>{
+    enter();
+    if(WP.fresh&&!WP.loading){WP.fresh=false;wpLoad()}
+    R.onclick=e=>{
+      const q=s=>e.target.closest(s);let b;
+      if(q('[data-wpx]')){hap('light');go('Word Match');return}
+      if(q('[data-wpretry]')){hap('light');if(!WP.loading){WP.err='';wpLoad();go('Word Progress',true)}return}
+      if(b=q('[data-wpprac]')){hap('light');WM.mode='sub';WM.subject=b.dataset.wpprac;try{localStorage.setItem('studyos.wm.mode','sub');localStorage.setItem('studyos.wm.sub',WM.subject)}catch(_){}go('Word Match');return}
+    };
+  };
+  SCREENS.push({t:'Word Progress',d:'Word Match progress',g:'League',spec:{m:'Your level, best combo, daily streak, rounds per game and accuracy per subject, with a button to practise your weakest subject.',h:'Light taps.',s:'No sounds.'},html:wpHtml,play:wpPlay});
 
 }
 
@@ -7301,7 +7546,7 @@ function backDest(t,commit){
   else if(t==='Set status')to=DZ.stFrom||'Profile';
   else if(t==='League week')to='League';
   else if(t==='Word Match')to=DZ.wmFrom||'League';
-  else if(t==='Word Match round')to='Word Match';
+  else if(t==='Word Match round'||t==='Word Game'||t==='Word Progress')to='Word Match';
   return to;
 }
 DZ.backDest=backDest;

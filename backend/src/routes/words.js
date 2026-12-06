@@ -3,6 +3,7 @@
 const express = require("express");
 const requireAuth = require("../middleware/auth");
 const words = require("../services/wordMatch");
+const games = require("../services/wordGames");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -32,6 +33,32 @@ router.post("/start", async (req, res) => {
 router.post("/extend", async (req, res) => {
   try { send(res, await words.extend(req.student._id, req.body || {})); }
   catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not add the extra minute. Your Timer Boost was not used." }); }
+});
+// Word games and the Daily Challenge (see services/wordGames.js)
+// GET  /api/words/daily                       -> { status: new | live | done, streak, subject, result }
+// POST /api/words/daily/start                 -> { round }  (once a day; the same questions for everyone)
+// POST /api/words/game/start { game: unscramble | missing | tf, mode: en | sub, subject, idem } -> { round }
+// POST /api/words/game/finish { id, done: [question ids answered right], wrong, maxCombo, activeMs } -> { result, chest, adapt }
+// GET  /api/words/progress                    -> levels, accuracy per subject, rounds per game, daily streak
+router.get("/daily", async (req, res) => {
+  try { send(res, await games.dailyState(req.student._id)); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not load the Daily Challenge." }); }
+});
+router.post("/daily/start", async (req, res) => {
+  try { send(res, await games.dailyStart(req.student._id)); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not start the Daily Challenge." }); }
+});
+router.post("/game/start", async (req, res) => {
+  try { send(res, await games.startGame(req.student._id, req.body || {})); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not start the round." }); }
+});
+router.post("/game/finish", async (req, res) => {
+  try { send(res, await games.finishGame(req.student._id, req.body || {})); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not save the round. Try again." }); }
+});
+router.get("/progress", async (req, res) => {
+  try { send(res, await games.progress(req.student._id)); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not load your progress." }); }
 });
 router.post("/finish", async (req, res) => {
   try { send(res, await words.finish(req.student._id, req.body || {})); }

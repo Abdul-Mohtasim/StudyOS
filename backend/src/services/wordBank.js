@@ -437,6 +437,16 @@ const KINDS = {
   ur: { en: false, title: "Match each English word with its Urdu meaning", src: URDU },
 };
 
+// Subject sets: every subject becomes its own kind "s_<key>". Three blocks (easy, medium, hard) are spread over the nine levels.
+const { SUBJECTS } = require("./wordSubjects");
+const SUBJECT_KINDS = {};
+for (const [key, def] of Object.entries(SUBJECTS)) {
+  const t = def.tiers;
+  KINDS["s_" + key] = { en: true, subject: key, title: `${def.title}: match each term with its meaning`, src: [t[0], t[0], t[0], t[1], t[1], t[1], t[2], t[2], t[2]] };
+  SUBJECT_KINDS[key] = "s_" + key;
+}
+const SUBJECT_LIST = Object.entries(SUBJECTS).map(([key, def]) => ({ key, title: def.title, icon: def.icon, kind: "s_" + key }));
+
 // Parsed once: kind -> level (1..9) -> [{ a, b, t }]
 const BANK = {};
 for (const [kind, def] of Object.entries(KINDS)) {
@@ -448,4 +458,4 @@ for (const [kind, def] of Object.entries(KINDS)) {
   );
 }
 
-module.exports = { BANK, KINDS };
+module.exports = { BANK, KINDS, SUBJECT_KINDS, SUBJECT_LIST };

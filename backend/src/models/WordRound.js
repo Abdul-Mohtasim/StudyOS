@@ -10,10 +10,11 @@ const wordRoundSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     idem: { type: String, required: true, maxlength: 60 },
-    mode: { type: String, enum: ["en", "ur"], required: true },
+    mode: { type: String, enum: ["en", "ur", "sub", "game", "daily"], required: true },
+    subject: { type: String, default: "", maxlength: 16 },   // for mode "sub": which subject the pairs come from
     kind: { type: String, required: true, maxlength: 12 },
     level: { type: Number, min: 1, max: 9, required: true },
-    pairs: [{ _id: false, i: Number, a: String, b: String }],
+    pairs: [{ _id: false, i: Number, a: String, b: String, k: String }],   // k = question type for the word games (u / m / t)
     startedAt: { type: Date, required: true },
     durationMs: { type: Number, required: true },
     blaster: { type: Boolean, default: false },            // a Row Blaster was used: the first row of tiles is already matched when the round begins

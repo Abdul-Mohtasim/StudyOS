@@ -3,7 +3,7 @@
 const crypto = require("crypto");
 const Student = require("../models/Student");
 const WordRound = require("../models/WordRound");
-const { BANK, KINDS } = require("./wordBank");
+const { BANK, KINDS, SUBJECT_KINDS, SUBJECT_LIST } = require("./wordBank");
 const { forgetStudent } = require("../middleware/auth");
 
 // Word Match: a timed matching game. Rules (all decided here, never by the phone):
@@ -66,8 +66,23 @@ function choosePairs(kind, level, count, rnd) {
     flip = !flip;
   }
 }
-function makeRound(mode, level, rnd = rndDefault) {
-  const kind = pickKind(mode, level, rnd);
+// Smart mix: choose the subject a student needs most. A set they have not tried yet and a set with many wrong taps both get a bigger chance;
+// a set they already know well still appears now and then, so nothing is ever dropped.
+function smartSubject(stats, rnd = rndDefault) {
+  const st = stats && typeof stats === "object" ? stats : {};
+  const list = SUBJECT_LIST.map((s) => {
+    const x = st[s.kind] || {};
+    const tries = (x.m || 0) + (x.w || 0);
+    const miss = tries >= 10 ? (x.w || 0) / tries : null;          // share of wrong taps, only trusted after 10 taps
+    return { kind: s.kind, weight: miss === null ? 2.2 : 0.6 + miss * 5 };
+  });
+  const total = list.reduce((a, b) => a + b.weight, 0);
+  let r = rnd() * total;
+  for (const it of list) { if ((r -= it.weight) < 0) return it.kind; }
+  return list[0].kind;
+}
+function makeRound(mode, level, rnd = rndDefault, forceKind) {
+  const kind = forceKind || pickKind(mode, level, rnd);
   const pairs = shuffle(choosePairs(kind, level, GRID_PAIRS, rnd), rnd).map((p, i) => ({ i, a: p.a, b: p.b }));
   return { kind, pairs };
 }
@@ -111,7 +126,7 @@ async function dayXpOf(studentId, now) {
 const levelOf = (doc) => Math.min(MAX_LEVEL, Math.max(1, Number(doc && doc.wordLevel) || 1));
 
 async function state(studentId) {
-  const doc = await Student.findById(studentId).select("timerBoosts rowBlasters wordLevel wordBestCombo").lean();
+  const doc = await Student.findById(studentId).select("timerBoosts rowBlasters wordLevel wordBestCombo wordStats").lean();
   if (!doc) return null;
   return {
     timerBoosts: doc.timerBoosts || 0,
@@ -124,19 +139,23 @@ async function state(studentId) {
     target: TARGET,
     milestones: MILESTONES,
     maxLevel: MAX_LEVEL,
+    subjects: SUBJECT_LIST.map((s) => ({ key: s.key, title: s.title, icon: s.icon })),
+    stats: doc.wordStats || {},
   };
 }
 
 const roundView = (r) => ({
-  id: String(r._id), kind: r.kind, title: (KINDS[r.kind] && KINDS[r.kind].title) || "Match the words", mode: r.mode, level: r.level,
+  id: String(r._id), kind: r.kind, subject: r.subject || "", title: (KINDS[r.kind] && KINDS[r.kind].title) || "Match the words", mode: r.mode, level: r.level,
   seconds: Math.round(r.durationMs / 1000), startedAt: new Date(r.startedAt).getTime(),
   blaster: !!r.blaster, pairs: r.pairs.map((p) => ({ i: p.i, a: p.a, b: p.b })), target: TARGET, milestones: MILESTONES,
 });
 
 async function start(studentId, body) {
-  const mode = body && body.mode === "ur" ? "ur" : body && body.mode === "en" ? "en" : null;
+  const mode = body && body.mode === "ur" ? "ur" : body && body.mode === "en" ? "en" : body && body.mode === "sub" ? "sub" : null;
+  const subjectKey = body && typeof body.subject === "string" ? body.subject : "";
+  if (mode === "sub" && subjectKey !== "mix" && !SUBJECT_KINDS[subjectKey]) return fail(400, "Pick a subject.");
   const idem = body && typeof body.idem === "string" ? body.idem : "";
-  if (!mode) return fail(400, "Pick English to English or English to Urdu.");
+  if (!mode) return fail(400, "Pick English to English, English to Urdu or a subject.");
   if (!IDEM.test(idem)) return fail(400, "Could not start the round. Try again.");
 
   // The same START tap asked twice (a lost answer, a double tap) gives the same round and never costs a second Timer Boost.
@@ -145,9 +164,10 @@ async function start(studentId, body) {
     const now = await Student.findById(studentId).select("timerBoosts rowBlasters").lean();
     return { ok: true, round: roundView(again), timerBoosts: (now && now.timerBoosts) || 0, rowBlasters: (now && now.rowBlasters) || 0, replay: true };
   }
-  const doc = await Student.findById(studentId).select("wordLevel").lean();
+  const doc = await Student.findById(studentId).select("wordLevel wordStats").lean();
   if (!doc) return fail(404, "Account not found.");
   const level = levelOf(doc);
+  const subKind = mode === "sub" ? (subjectKey === "mix" ? smartSubject(doc.wordStats) : SUBJECT_KINDS[subjectKey]) : null;
 
   // One Timer Boost, taken in one database step, so two taps can never use the same one twice.
   const taken = await Student.findOneAndUpdate({ _id: studentId, timerBoosts: { $gte: 1 } }, { $inc: { timerBoosts: -1 } }, { new: true }).select("timerBoosts").lean();
@@ -165,9 +185,9 @@ async function start(studentId, body) {
 
   const refund = async () => { try { await Student.updateOne({ _id: studentId }, { $inc: useBlaster ? { timerBoosts: 1, rowBlasters: 1 } : { timerBoosts: 1 } }); forgetStudent(studentId); } catch (e) { console.error("Word Match refund failed:", e && e.message); } };
   try {
-    const { kind, pairs } = makeRound(mode, level);
+    const { kind, pairs } = makeRound(mode, level, rndDefault, subKind);
     if (pairs.length < TARGET + 3) { await refund(); return fail(500, "Could not make a round. Your Timer Boost was not used."); }
-    const doc2 = await WordRound.create({ student: studentId, idem, mode, kind, level, pairs, startedAt: new Date(), durationMs: DURATION_MS, blaster: useBlaster, status: "live" });
+    const doc2 = await WordRound.create({ student: studentId, idem, mode, subject: mode === "sub" ? (subjectKey === "mix" ? "mix" : subjectKey) : "", kind, level, pairs, startedAt: new Date(), durationMs: DURATION_MS, blaster: useBlaster, status: "live" });
     return { ok: true, round: roundView(doc2), timerBoosts: taken.timerBoosts || 0, rowBlasters: blasters };
   } catch (e) {
     await refund();
@@ -220,7 +240,7 @@ async function finish(studentId, body) {
   const id = body && typeof body.id === "string" && /^[a-f0-9]{24}$/i.test(body.id) ? body.id : "";
   if (!id) return fail(400, "Unknown round.");
   const round = await WordRound.findOne({ _id: id, student: studentId }).lean();
-  if (!round) return fail(404, "Unknown round.");
+  if (!round || round.mode === "game" || round.mode === "daily") return fail(404, "Unknown round.");   // word games are judged in wordGames.js
   if (round.status !== "live") return after(studentId, round);       // already finished: show the same result again
 
   const now = Date.now();
@@ -238,6 +258,11 @@ async function finish(studentId, body) {
     const cur = await WordRound.findOne({ _id: id, student: studentId }).lean();
     return cur ? after(studentId, cur) : fail(404, "Unknown round.");
   }
+  // keep what this round taught us about the word set (once: only the answer that closed the round gets here)
+  if (!j.expired && (j.matches > 0 || j.wrong > 0)) {
+    try { await Student.updateOne({ _id: studentId }, { $inc: { [`wordStats.${won.kind}.m`]: j.matches, [`wordStats.${won.kind}.w`]: j.wrong, [`wordStats.${won.kind}.n`]: 1 } }); }
+    catch (e) { console.error("Word Match stats failed:", e && e.message); }
+  }
   return after(studentId, won);
 }
 
@@ -249,7 +274,7 @@ async function extend(studentId, body) {
   if (!id) return fail(400, "Unknown round.");
   if (!IDEM.test(idem)) return fail(400, "Could not add the extra minute. Try again.");
   const round = await WordRound.findOne({ _id: id, student: studentId }).lean();
-  if (!round) return fail(404, "Unknown round.");
+  if (!round || round.mode === "game" || round.mode === "daily") return fail(404, "Unknown round.");
   const fresh = async () => { const d = await Student.findById(studentId).select("timerBoosts").lean(); return (d && d.timerBoosts) || 0; };
   if (round.status !== "live") return fail(409, "This round is already over.", { timerBoosts: await fresh() });
   const view = (r, n) => ({ ok: true, seconds: BOOST_SECONDS, durationMs: r.durationMs, timerBoosts: n });
@@ -280,5 +305,6 @@ async function extend(studentId, body) {
 module.exports = {
   state, start, finish, extend,
   BASE_SECONDS, BOOST_SECONDS, DURATION_MS, GRID_PAIRS, TARGET, MILESTONES, MAX_LEVEL, DAY_XP_CAP, PACE_MS,
-  _pure: { xpFor, kindsFor, pickKind, choosePairs, makeRound, judge, shuffle },
+  _h: { dayXpOf, levelOf, fail, DAY_XP_CAP, POPUP_ALLOWANCE_MS, GRACE_MS },
+  _pure: { smartSubject, xpFor, kindsFor, pickKind, choosePairs, makeRound, judge, shuffle },
 };
