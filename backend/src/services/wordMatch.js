@@ -27,7 +27,8 @@ const DAY_MS = 86400000;
 
 const rndDefault = () => crypto.randomInt(0, 1 << 30) / (1 << 30);
 const shuffle = (arr, rnd) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const dayStart = (t) => new Date(`${new Date(t).toISOString().slice(0, 10)}T00:00:00.000Z`);
+// the Word Match day (and its XP limit) starts at midnight in Pakistan (UTC+5)
+const dayStart = (t) => new Date(new Date(`${new Date(t + 5 * 3600000).toISOString().slice(0, 10)}T00:00:00.000Z`).getTime() - 5 * 3600000);
 
 const xpFor = (matches) => (matches >= 20 ? 20 : matches >= 10 ? 10 : matches >= 5 ? 5 : 0);
 

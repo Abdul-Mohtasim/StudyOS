@@ -12,6 +12,7 @@ import { coach as coachFor, recordCoach, generalTools, fmtMin as fmtMin2, active
 import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon.js';
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
+import { rankTasks } from '../ml.js';
 import { createChestFx, chestCue as CUE } from './chestfx.js';
 import { STATUS, statusSvg, cleanStatus } from './status.js';
 import chestBaseMega from './assets/chest_base_mega.png';
@@ -845,7 +846,22 @@ const hxDue=t=>{
   return {txt:'',cls:''};
 };
 const PRI={high:3,medium:2,low:1};
-const hxSmart=(a,b)=>((a.done?1:0)-(b.done?1:0))||(((b.when==='overdue')?1:0)-((a.when==='overdue')?1:0))||((PRI[b.priority]||2)-(PRI[a.priority]||2))||((a.minutes||25)-(b.minutes||25));
+// Smart order: a small model that learns from the student's own task history ranks the open tasks (see ml.js). It falls back to the plain rules if anything is missing.
+const HR={ref:null,min:0,pos:new Map(),by:new Map(),status:null};
+const hxRank=()=>{
+  const min=Math.floor(Date.now()/60000);
+  if(HR.ref===D.tasks&&HR.min===min)return HR;
+  HR.ref=D.tasks;HR.min=min;HR.pos=new Map();HR.by=new Map();HR.status=null;
+  try{const r=rankTasks(D);HR.status=r.status;r.list.forEach((x,i)=>{HR.pos.set(x.id,i);HR.by.set(x.id,x)})}catch(_){}
+  return HR;
+};
+const hxWhy=(r)=>{
+  if(!r||!r.reasons||!r.reasons.length)return '';
+  return r.reasons.map(x=>x.k==='overdue'?tr('It is overdue.'):x.k==='exam'?hxTr('Exam in {0} days.',x.n):x.k==='today'?tr('Due today.'):x.k==='late'?hxTr('Likely to be late ({0}%).',x.p):x.k==='weak'?hxTr('Your average here is {0}%.',x.avg):x.k==='habit'?hxTr('{0} tasks often finish late.',x.subject):x.k==='quick'?hxTr('A quick win: {0} min.',x.min):'').filter(Boolean).join(' ');
+};
+const hxModelNote=(st)=>!st?'':st.trained?(st.accuracy!==null?hxTr('Learned from your last {0} tasks · right {1}% of the time on your newest ones',st.n,st.accuracy):hxTr('Learned from your last {0} tasks',st.n)):hxTr('Learning your habits… {0} of 8 tasks',Math.min(st.n,8));
+const hxSmartRule=(a,b)=>((a.done?1:0)-(b.done?1:0))||(((b.when==='overdue')?1:0)-((a.when==='overdue')?1:0))||((PRI[b.priority]||2)-(PRI[a.priority]||2))||((a.minutes||25)-(b.minutes||25));
+const hxSmart=(a,b)=>{const d=(a.done?1:0)-(b.done?1:0);if(d)return d;if(!a.done){const R=hxRank(),pa=R.pos.get(a.id),pb=R.pos.get(b.id);if(pa!==undefined&&pb!==undefined&&pa!==pb)return pa-pb}return hxSmartRule(a,b)};
 const hxDueSort=(a,b)=>((a.done?1:0)-(b.done?1:0))||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999'))||hxSmart(a,b);
 const hxTimeSort=(a,b)=>((a.done?1:0)-(b.done?1:0))||((a.minutes||25)-(b.minutes||25))||hxSmart(a,b);
 const hxSubs=()=>D.subjects&&D.subjects.length?D.subjects:['Biology','Maths','Physics','Chemistry'];
@@ -1031,7 +1047,7 @@ const tasksHtml2=()=>{
   const od=open.filter(t=>t.when==='overdue').length;
   const next=open.slice().sort(hxSmart)[0];
   const stats=`<div class="tk-st"><div><b>${open.length}</b><span>${tr('Open')}</span></div><div><b>${doneToday}</b><span>${tr('Done today')}</span></div><div><b>${esc(hxMin(leftMin))}</b><span>${tr('Left today')}</span></div></div>`;
-  const nextCard=next?`<div class="tk-nx"><div class="tk-nk">${tr('NEXT UP')}</div><b>${esc(next.title)}</b><div class="tk-nm"><span class="tks" style="--sc:${hxSubCol(next.subject)}"><i></i>${esc(next.subject||'')}</span>${next.minutes?`<span class="tkx">${esc(hxMin(next.minutes))}</span>`:''}</div><button type="button" class="tk-go" data-tfocus>${tr('START FOCUS')}</button></div>`:'';
+  const nextCard=next?`<div class="tk-nx"><div class="tk-nk">${tr('NEXT UP')}</div><b>${esc(next.title)}</b><div class="tk-nm"><span class="tks" style="--sc:${hxSubCol(next.subject)}"><i></i>${esc(next.subject||'')}</span>${next.minutes?`<span class="tkx">${esc(hxMin(next.minutes))}</span>`:''}</div>${(()=>{const R=hxRank(),w=hxWhy(R.by.get(next.id)),n=hxModelNote(R.status);return (w?`<p class="tk-why">${esc(w)}</p>`:'')+(n?`<p class="tk-ml">${esc(n)}</p>`:'')})()}<button type="button" class="tk-go" data-tfocus>${tr('START FOCUS')}</button></div>`:'';
   const groups=[['Overdue',list.filter(t=>!t.done&&t.when==='overdue'),'od'],['Today',list.filter(t=>!t.done&&t.when==='today'),''],['This week',list.filter(t=>!t.done&&t.when==='week'),''],['Later',list.filter(t=>!t.done&&t.when==='later'),'']];
   const dn=list.filter(t=>t.done).sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||''))).slice(0,8);
   let body=groups.filter(g=>g[1].length).map(g=>hxGroupHdr(g[0],g[1].length,g[2])+g[1].slice().sort(sorter).map(swipeRow).join('')).join('');

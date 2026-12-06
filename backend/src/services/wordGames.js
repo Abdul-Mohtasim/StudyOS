@@ -30,11 +30,11 @@ function seeded(text) {
 }
 
 const GAMES = {
-  unscramble: { seconds: 90, pace: 2500, count: 22, target: 15 },
-  missing: { seconds: 75, pace: 1500, count: 26, target: 15 },
-  tf: { seconds: 45, pace: 800, count: 34, target: 15 },
+  unscramble: { seconds: 90, pace: 2000, count: 22, target: 15 },
+  missing: { seconds: 75, pace: 1200, count: 26, target: 15 },
+  tf: { seconds: 45, pace: 700, count: 34, target: 15 },
 };
-const DAILY = { seconds: 120, pace: 1500, count: 12, target: 12, chestAt: 10 };
+const DAILY = { seconds: 120, pace: 1200, count: 12, target: 12, chestAt: 10 };
 const MILES = [5, 10, 15];
 const DAILY_MILES = [4, 8, 12];
 const DAILY_LEVEL = 4;
@@ -245,7 +245,9 @@ async function finishGame(studentId, body) {
 }
 
 // ---------------------------------------------------------------- Daily Challenge
-const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+// The Daily Challenge changes at midnight in Pakistan (UTC+5, no daylight saving), so a new one is ready at 12:00 am for the student, not at 5:00 am.
+const TZ_MS = 5 * 3600 * 1000;
+const dayKey = (t) => new Date(t + TZ_MS).toISOString().slice(0, 10);
 const idemOfDay = (k) => "d" + k.replace(/-/g, "");
 const dailySubject = (k) => SUBJECT_LIST[Math.floor(Date.parse(`${k}T00:00:00Z`) / DAY_MS) % SUBJECT_LIST.length];
 // 12 questions, the same for everyone on a given day: tap-true-false, missing letter and unscramble in turn, all from the subject of the day

@@ -6615,3 +6615,7 @@ textarea.ic-ta{min-height:72px}
 .dz .wp-bar i.r{background:#ff5b5b}
 .dz .wp .wm-go{margin-top:18px}
 @media (prefers-reduced-motion:reduce){.dz .gm-slots.bad,.dz .gm-op.bad,.dz .gm-t.bad,.dz .gm-f.bad{animation:none}}
+
+/* planner intelligence: why a task is next, and what the model has learned */
+.dz .tk-why{margin:8px 0 0;font:700 13px/1.4 var(--body);color:var(--ink)}
+.dz .tk-ml{margin:4px 0 0;font:600 11.5px/1.4 var(--body);color:var(--mut)}
