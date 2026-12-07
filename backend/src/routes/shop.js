@@ -45,7 +45,10 @@ router.post("/buy", async (req, res) => {
 // POST /api/shop/protect { date: "YYYY-MM-DD" } -> uses one Streak Freeze for that day
 router.post("/protect", async (req, res) => {
   try {
-    send(res, await shop.protect(req.student._id, req.body?.date));
+    const result = await shop.protect(req.student._id, req.body?.date);
+    send(res, result);
+    // "Streak Freeze Used": tell the student (push and/or e-mail, as chosen in Notifications > Reminders). Never delays or breaks the answer.
+    if (result && result.ok) require("../services/notifyEngine").freezeUsed(req.student, req.body?.date, result.state).catch(() => {});
   } catch (error) {
     req.log?.error?.(error);
     res.status(500).json({ message: "Could not use the Streak Freeze." });

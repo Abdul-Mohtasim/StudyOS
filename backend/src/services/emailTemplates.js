@@ -330,6 +330,17 @@ function flashcardSet({ student, subject, cards, truncated }) {
   };
 }
 
+// A short notice e-mail: a title, a few lines and one button. Used for "Streak Freeze used", announcements and the like.
+function notice({ student, subject, title, lines = [], cta, url }) {
+  const name = firstName(student);
+  const body = [p(`Hi ${esc(name)},`), ...lines.map((l) => p(esc(l))), cta ? button(cta, url || appUrl()) : ""].join("");
+  return {
+    subject,
+    html: layout({ preheader: lines[0] || title, title, body }),
+    text: `Hi ${name},\n\n${lines.join("\n\n")}${cta ? `\n\n${cta}: ${url || appUrl()}` : ""}`,
+  };
+}
+
 function testEmail({ student }) {
   const name = firstName(student);
   return {
@@ -357,4 +368,5 @@ module.exports = {
   noteEmail,
   flashcardSet,
   testEmail,
+  notice,
 };

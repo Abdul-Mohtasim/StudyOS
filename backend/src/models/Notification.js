@@ -5,7 +5,7 @@ const notificationSchema = new mongoose.Schema(
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     type: {
       type: String,
-      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "congrats", "gift", "like", "comment", "system"],
+      enum: ["friend_request", "friend_accepted", "new_follower", "gems", "streak", "congrats", "gift", "like", "comment", "system", "invite", "nudge", "quest", "group", "league", "freeze", "announce", "product", "tip"],
       required: true,
     },
     title: { type: String, required: true, maxlength: 120 },
@@ -30,6 +30,8 @@ notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 
 notificationSchema.post("save", async function (doc) {
   try {
     if (!doc || !doc.student || doc.read) return;
+    // The student's own choices (Notifications settings): a switched-off kind is still kept in the in-app list but is not pushed to the phone.
+    try { if (!require("../services/notifPrefs").allowsPush(await require("../services/notifPrefs").get(doc.student), doc.type)) return; } catch { /* if the choices cannot be read, push as before */ }
     const tag = doc.ref ? `${doc.type}:${require("crypto").createHash("md5").update(doc.ref).digest("hex").slice(0, 16)}` : "";
     const r = await require("../services/push").pushToUser(doc.student, { title: doc.title, body: doc.body, type: doc.type, ref: doc.ref, tag, fromId: doc.from });
     if (r && r.sent > 0) await doc.constructor.updateOne({ _id: doc._id }, { $set: { pushed: true } });

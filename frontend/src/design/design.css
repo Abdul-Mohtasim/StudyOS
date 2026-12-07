@@ -6820,3 +6820,46 @@ textarea.ic-ta{min-height:72px}
 .dz .fnw .fn-t{font-size:clamp(16px,4.6vw,20px)!important;margin-top:clamp(10px,2.4vh,18px)!important}
 .dz .fnw .fn-go{height:46px!important;font-size:13.5px!important;margin-top:clamp(12px,3vh,22px)!important;border-radius:14px!important}
 .dz .fnw .fn-ds{height:42px!important;font-size:13px!important}
+
+/* ==== v264: Notifications: notes under the groups, the time picker dialog ==== */
+.dz .nt .ncn{margin:-8px 6px 18px;font:600 12.5px/1.45 var(--body);color:#8f9ca8}
+.dz .scr.nd.lt.nt .ncn{color:var(--mut)}
+.dz .nt .nr[data-a="test"] .ntm{font-size:13px;letter-spacing:.08em;font-weight:800;color:#2ea9f2}
+.dz .tpk-ov{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:0 28px}
+.dz .tpk{width:100%;max-width:340px;background:#34383d;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden;color:#e9eef2}
+.dz .tpk-w{position:relative;height:132px;margin-top:14px}
+.dz .tpk-l{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none;-webkit-overflow-scrolling:touch}
+.dz .tpk-l::-webkit-scrollbar{display:none}
+.dz .tpk-s{display:block;scroll-snap-align:none}
+.dz .tpk-i{display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font:600 17px var(--body);color:#8c949b;cursor:pointer;transition:color .12s,font-size .12s}
+.dz .tpk-i.on{color:#fff;font-size:20px;font-weight:800}
+.dz .tpk-a,.dz .tpk-b{position:absolute;left:18px;right:18px;height:1px;background:rgba(255,255,255,.28);pointer-events:none}
+.dz .tpk-a{top:44px}.dz .tpk-b{top:88px}
+.dz .tpk-bt{display:flex;justify-content:flex-end;gap:6px;padding:6px 10px 12px}
+.dz .tpk-bt button{height:44px;min-width:76px;border:0;border-radius:10px;background:none;color:#7fd0ff;font:800 13px var(--body);letter-spacing:.08em;cursor:pointer}
+.dz .tpk-bt button:active{background:rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:reduce){.dz .tpk-i{transition:none}}
+
+/* ==== v264: Streak calendar: glossy orange rows, small twinkling stars, the blue freeze pin (replaces the flames and smoke) ==== */
+.dz .svrow.simple .fc{display:none!important}
+.dz .svrow.simple span.on{background:none!important;box-shadow:none!important;color:#2a1f26!important;position:relative;z-index:2;overflow:visible}
+.dz .svrow.simple span.on.td{box-shadow:none!important}
+.dz .svrow.simple span.on.td::after{content:"";position:absolute;bottom:1px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#2a1f26;opacity:.55;display:block!important}
+.dz .svgl{position:absolute;top:2px;height:40px;border-radius:20px;z-index:0;box-sizing:border-box;border:3px solid #ea1f3c;background:linear-gradient(180deg,#ff9a14 0%,#ff7a24 34%,#ff4a30 70%,#ff2b3a 100%);box-shadow:inset 0 2px 0 rgba(255,230,170,.55),inset 0 -3px 0 rgba(150,10,40,.3),0 3px 8px rgba(255,60,40,.22);overflow:hidden;animation:svgIn .5s cubic-bezier(.2,.9,.3,1) backwards}
+.dz .svgs{position:absolute;left:8%;right:8%;top:2px;height:36%;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none}
+.dz .stz{position:absolute;display:block;color:#2b1a22;opacity:.8;animation:stzTw 3.2s ease-in-out infinite;pointer-events:none}
+.dz .stz.br{color:#7a3b26;opacity:.7}
+.dz .stz svg{display:block;width:100%;height:100%}
+@keyframes stzTw{0%,100%{transform:scale(.55) rotate(0);opacity:.25}50%{transform:scale(1.15) rotate(45deg);opacity:.95}}
+@keyframes svgIn{from{opacity:0;transform:scaleX(.7)}to{opacity:1;transform:none}}
+.dz .svband.miss{top:2px;height:40px;border-radius:20px;background:#3e2429;z-index:0}
+.dz .svrow.simple span.ice{width:36px;height:42px;z-index:2}
+.dz .svrow.simple span.ice .fp{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.dz .stz,.dz .svgl{animation:none}.dz .stz{opacity:.6;transform:scale(.9)}}
+
+/* ==== v264: Double Gems page uses the app's own gem picture ==== */
+.dz .cx.gemd .cx-fin{background:linear-gradient(to bottom,#3d0f2e 0,#2e0e2a 42%,#1f0e27 78%,#150b1e 100%)}
+.dz .gd-g{filter:none}
+.dz .gd-g svg{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.dz .gd-glow{background:radial-gradient(circle,rgba(255,74,109,.36) 0,rgba(255,74,109,.13) 42%,transparent 70%)}
+.dz .gd-floor{background:linear-gradient(to top,rgba(255,74,109,.16),transparent)}

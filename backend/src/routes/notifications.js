@@ -8,6 +8,29 @@ const requireAuth = require("../middleware/auth");
 const router = express.Router();
 router.use(requireAuth);
 
+// GET /api/notifications/prefs -> every notification switch of this student (see services/notifPrefs.js)
+router.get("/prefs", async (req, res) => {
+  try {
+    res.json({ prefs: await require("../services/notifPrefs").get(req.student._id) });
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not load your notification settings." });
+  }
+});
+
+// PUT /api/notifications/prefs { <key>: 0|1, rt: minutes, st: minutes, timeZone: "Asia/Karachi" } -> { prefs }
+router.put("/prefs", async (req, res) => {
+  try {
+    const NP = require("../services/notifPrefs");
+    const body = req.body || {};
+    if (!Object.keys(NP.clean(body)).length && typeof body.timeZone !== "string") return res.status(400).json({ message: "Nothing to change." });
+    res.json({ prefs: await NP.set(req.student._id, body, body.timeZone) });
+  } catch (error) {
+    req.log?.error?.(error);
+    res.status(500).json({ message: "Could not save your notification settings." });
+  }
+});
+
 // GET /api/notifications -> { notifications, unread }
 router.get("/", async (req, res) => {
   try {

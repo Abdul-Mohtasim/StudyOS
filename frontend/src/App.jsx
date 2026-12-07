@@ -4,7 +4,7 @@ import { flameInner, FLAME_PAL } from "./design/flameicon.js";
 import { GoogleSignIn } from "@capawesome/capacitor-google-sign-in";
 import { buildSmartState } from "./smartPlan.js";
 import { haptic, isHapticsEnabled, setHapticsEnabled } from "./haptics";
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { STUDYOS_LOGO_SVG, STUDYOS_LOGO_SRC } from "./brand";
 import { GoogleLogin } from "@react-oauth/google";
 import { flushSync } from "react-dom";
@@ -133,7 +133,8 @@ import { createBackHandler, showBackHint } from "./backNav";
 import { Contacts } from "@capacitor-community/contacts";
 import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
-import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, streakLeadOf, focusLive as focusLiveNative } from "./reminders";
+import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, streakLeadOf, focusLive as focusLiveNative, isRestDay, calendarStatus, calendarRequest, calendarSync, calendarClear, openAppSettings, sendTestReminder } from "./reminders";
+import { NDEF, cleanNf, hhmm, smartMinutes, calendarEvents, eventsSig } from "./notifySettings";
 import { loadProfile, reminderPrefsFor, blocksFor, loadStreakGoal, saveStreakGoal } from "./profile";
 import { learnTask } from "./brain";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -1262,6 +1263,15 @@ useEffect(() => {
   // The phone's Reminders page (design/engine.js) reads and changes the countdown settings through these two callbacks and always sees the latest values.
   const remLive = useRef(reminderPrefs);
   remLive.current = reminderPrefs;
+  // Notifications settings (Reminders, Friends, Leaderboards, Friend Nudges, Announcements, Calendar): kept on the phone and on the server, so the
+  // server (league, friends, announcements) and the phone (practice time, calendar) both follow the same switches.
+  const [nf, setNf] = useState(() => { try { return { ...NDEF, ...cleanNf(JSON.parse(localStorage.getItem("studyos.nf.v1") || "{}")) }; } catch { return { ...NDEF }; } });
+  const nfLive = useRef(nf);
+  nfLive.current = nf;
+  const [calInfo, setCalInfo] = useState({ granted: false, calendar: "", added: 0 });
+  const calLive = useRef(calInfo);
+  calLive.current = calInfo;
+  const smartLive = useRef({ weekday: NDEF.rt, weekend: NDEF.rt, n: 0, conf: 0 });
   // What the new-user questions told us about this student (null for accounts made before the questions existed).
   const [userProfile, setUserProfile] = useState(() => loadProfile());
 
@@ -3493,6 +3503,17 @@ useEffect(() => {
     const yesterday = dayKey(1);
     return !sessionDateKeys.has(yesterday) && sessionDateKeys.has(dayKey(2)) ? yesterday : null;
   })();
+  // Smart scheduling: when this student really starts studying (from their own finished sessions and tasks). The practice reminder comes 30 minutes before.
+  const smartT = useMemo(() => {
+    try {
+      const ev = [];
+      for (const x of focusSessions) { const t = new Date(x.completedAt).getTime(); if (Number.isFinite(t)) ev.push({ t, dur: Number(x.durationMinutes) || 0 }); }
+      for (const x of tasks) { if (x.completed && x.completedAt) { const t = new Date(x.completedAt).getTime(); if (Number.isFinite(t)) ev.push({ t, dur: 0 }); } }
+      return smartMinutes(ev, Date.now());
+    } catch { return { weekday: NDEF.rt, weekend: NDEF.rt, n: 0, conf: 0 }; }
+  }, [focusSessions, tasks]);
+  smartLive.current = smartT;
+  const cardsDueNow = (() => { try { const n = Date.now(); return (flashcards?.cards || []).filter((c) => c.dueAt && new Date(c.dueAt).getTime() <= n).length; } catch { return 0; } })();
   useEffect(() => {
     if (!authToken) return;
     saveReminderPrefs(reminderPrefs);
@@ -3500,8 +3521,57 @@ useEffect(() => {
     try {
       smart = buildSmartState({ tasks, cards: flashcards?.cards || [], sessions: focusSessions, goal: dailyGoalMinutes, todayMin: todayFocusMinutes, streak: studyStreak, exams, grades: gradeTracker?.grades || [], name: getGreetingName(student) });
     } catch { smart = null; }
-    syncReminders(reminderPrefs, { streak: studyStreak, studiedToday, smart, lastDoneAt: lastStreakAt, dataLoaded: !tasksLoading && !focusSessionsLoading });
-  }, [authToken, reminderPrefs, studyStreak, studiedToday, lastStreakAt, tasksLoading, focusSessionsLoading, tasks, flashcards?.cards, focusSessions, dailyGoalMinutes, Math.round(todayFocusMinutes / 5), exams]);
+    // The practice reminder time: learned from the student's own study times (smart scheduling) or the time they picked.
+    const eff = nf.smart ? { ...reminderPrefs, time: hhmm(smartT.weekday), timeWeekend: hhmm(smartT.weekend) } : { ...reminderPrefs, time: hhmm(nf.rt), timeWeekend: "" };
+    syncReminders(eff, { streak: studyStreak, studiedToday, smart, lastDoneAt: lastStreakAt, dataLoaded: !tasksLoading && !focusSessionsLoading });
+  }, [authToken, reminderPrefs, nf.smart, nf.rt, smartT.weekday, smartT.weekend, studyStreak, studiedToday, lastStreakAt, tasksLoading, focusSessionsLoading, tasks, flashcards?.cards, focusSessions, dailyGoalMinutes, Math.round(todayFocusMinutes / 5), exams]);
+
+  // The choices come from the server (they are shared with the league, friends and announcement notifications); the time zone goes up so night-time is quiet.
+  useEffect(() => {
+    if (!authToken || student?.guest) return undefined;
+    let dead = false;
+    (async () => {
+      const got = await nativeApi("/api/notifications/prefs");
+      if (!dead && got.ok && got.data && got.data.prefs) {
+        const c = cleanNf(got.data.prefs);
+        delete c.practice_p;                            // the practice push lives in the reminder settings of this phone
+        setNf((cur) => { const next = { ...cur, ...c }; try { localStorage.setItem("studyos.nf.v1", JSON.stringify(next)); } catch { /* ignore */ } return next; });
+      }
+      let tz = "";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { tz = ""; }
+      if (tz && !dead) nativeApi("/api/notifications/prefs", "PUT", { timeZone: tz });
+    })();
+    return () => { dead = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authToken]);
+
+  // Calendar integration: study time, exams and due tasks go into the phone's calendar (Google Calendar), a rolling two weeks, rewritten when something changes.
+  const calTimer = useRef(0);
+  useEffect(() => {
+    if (!IS_NATIVE || !authToken || student?.guest || !nf.cal) return undefined;
+    clearTimeout(calTimer.current);
+    calTimer.current = setTimeout(async () => {
+      try {
+        const events = calendarEvents({ now: Date.now(), st: nf.st, streak: studyStreak, studiedToday, goalMin: dailyGoalMinutes, tasks, exams, cardsDue: cardsDueNow, isRest: isRestDay });
+        const sig = `${eventsSig(events)}|${new Date().toDateString()}`;
+        let last = "";
+        try { last = localStorage.getItem("studyos.cal.sig") || ""; } catch { last = ""; }
+        if (last === sig) return;
+        const r = await calendarSync(events);
+        if (r && r.ok) {
+          try { localStorage.setItem("studyos.cal.sig", sig); } catch { /* ignore */ }
+          setCalInfo({ granted: true, calendar: r.calendar || "", added: r.added || 0 });
+        } else if (r && r.denied) {
+          setNf((cur) => ({ ...cur, cal: 0 }));            // the permission was taken away in the phone's settings
+        }
+      } catch { /* try again at the next change */ }
+    }, 1500);
+    return () => clearTimeout(calTimer.current);
+  }, [nf.cal, nf.st, authToken, studyStreak, studiedToday, tasks, exams, dailyGoalMinutes, cardsDueNow]);
+  useEffect(() => {
+    if (!IS_NATIVE || !authToken) return;
+    calendarStatus().then((st) => { if (st) setCalInfo((c) => ({ ...c, granted: !!st.granted, calendar: st.calendar || c.calendar })); });
+  }, [authToken]);
 
   // The best streak ever reached on this phone, so streak badges stay earned after a streak ends.
   useEffect(() => {
@@ -5612,6 +5682,47 @@ async function undoDeleteTask() {
       setReminderPrefs((cur) => ({ ...cur, ...clean }));
       return { ok: true };
     },
+    // Notifications settings (every page under Notifications). nfGet: the current choices plus what smart scheduling worked out. nfSet: change some.
+    nfGet: () => {
+      const n = nfLive.current, rp = remLive.current || {}, sm = smartLive.current;
+      return { ...n, practice_p: rp.daily ? 1 : 0, smartWeekday: sm.weekday, smartWeekend: sm.weekend, smartConf: sm.conf, smartN: sm.n, calGranted: !!calLive.current.granted, calName: calLive.current.calendar || "", calAdded: calLive.current.added || 0 };
+    },
+    nfSet: async (patch) => {
+      const c = cleanNf(patch);
+      if (!Object.keys(c).length) return { ok: false, message: "" };
+      if (c.practice_p === 1) {
+        try {
+          const res = await requestReminderPermission();
+          if (res && res.state && res.state !== "granted") return { ok: false, message: res.message || "Allow notifications for StudyOS first." };
+        } catch { /* saved below anyway */ }
+      }
+      if (c.cal === 1) {
+        const got = await calendarRequest();
+        if (got.unsupported) return { ok: false, message: "Calendar needs the phone app." };
+        if (!got.granted) return { ok: false, blocked: !!got.blocked, message: got.blocked ? "Calendar access is blocked. Allow it in the phone settings." : "Calendar access was not allowed." };
+        try { localStorage.removeItem("studyos.cal.sig"); } catch { /* ignore */ }   // write the calendar again
+      }
+      if (c.cal === 0) { calendarClear(); try { localStorage.removeItem("studyos.cal.sig"); } catch { /* ignore */ } setCalInfo((x) => ({ ...x, calendar: "", added: 0 })); }
+      const next = { ...nfLive.current, ...c };
+      nfLive.current = next;
+      setNf(next);
+      try { localStorage.setItem("studyos.nf.v1", JSON.stringify(next)); } catch { /* ignore */ }
+      if ("practice_p" in c) { remLive.current = { ...remLive.current, daily: !!c.practice_p }; setReminderPrefs((cur) => ({ ...cur, daily: !!c.practice_p })); }
+      let saved = !!student?.guest;
+      if (!student?.guest) { const r = await nativeApi("/api/notifications/prefs", "PUT", c); saved = !!r.ok; }
+      return { ok: true, saved };
+    },
+    // "Send a test": one on the phone itself and one through the server, and what happened.
+    nfTest: async () => {
+      const local = await sendTestReminder();
+      let server = null;
+      if (!student?.guest) { const r = await nativeApi("/api/push/test", "POST"); server = r.ok ? r.data : null; }
+      if (!local.ok) return { ok: false, message: local.message || "The phone could not show a notification." };
+      if (server && server.live === false) return { ok: true, message: "Shown on this phone. The server push is not set up yet." };
+      if (server && server.sent > 0) return { ok: true, message: "Sent. You should get two: one from this phone and one from the server." };
+      return { ok: true, message: "Shown on this phone." };
+    },
+    nfAppSettings: () => openAppSettings(),
     // Save the cards made from notes as real flashcards (the same cards the Flashcards page makes). Cards that already exist are skipped.
     cardsSave: async (list) => {
       const fc = fcLive.current;

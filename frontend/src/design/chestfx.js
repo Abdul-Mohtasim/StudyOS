@@ -398,15 +398,15 @@ export function createChestFx(env) {
     return () => { alive = false; clearInterval(keep); live.forEach((r) => { clearTimeout(r.t); r.remove(); }); };
   };
 
-  /* ---- the Double Gems page: still, faceted gems and a few slow sparkles on a deep ruby page (replaces the rising bubbles) ---- */
-  const GEMSHAPE = (a, b, c2) => `<svg viewBox="0 0 100 90" aria-hidden="true"><path d="M26 4h48l24 28-48 56L2 32z" fill="${a}"/><path d="M26 4 38 32H2zM74 4 62 32h36zM38 32h24L50 88z" fill="${b}"/><path d="M26 4h48L62 32H38z" fill="${c2}"/></svg>`;
+  /* ---- the Double Gems page: the app's OWN gem picture (the same art as the gem counter) scattered large and small on a deep wine page, with a few slow sparkles ---- */
   const SPARK4 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.9 6.200 3.800 9.100 12 12-8.200 2.900-11.100 5.800-12 12-.9-6.200-3.800-9.100-12-12 8.200-2.900 11.100-5.800 12-12z" fill="currentColor"/></svg>';
-  const gemDecor = (layer) => {
+  const gemDecor = (layer, gemArt) => {
     if (!layer) return;
-    const G = [[-6, 6, 78, -18, .5], [76, 3, 64, 14, .42], [84, 40, 46, -10, .34], [-4, 46, 52, 12, .3], [10, 74, 90, 16, .36], [72, 72, 110, -14, .4], [44, 86, 40, 6, .22]];
-    const S = [[18, 20, 14, 0], [66, 16, 11, 1.1], [86, 30, 9, 2.1], [10, 40, 10, 1.6], [30, 62, 12, .6], [78, 58, 13, 2.6], [56, 78, 9, 1.9], [24, 86, 10, .9]];
+    // [left %, top %, width px, rotation deg, opacity, blur px]: the big ones are dim and a little blurred, so they sit behind the prize
+    const G = [[-9, 3, 112, -18, .30, 1.5], [74, 1, 84, 16, .34, 1], [86, 34, 58, -12, .42, 0], [-5, 38, 70, 14, .38, .5], [6, 70, 118, 18, .28, 1.5], [70, 66, 130, -16, .30, 1.5], [44, 86, 52, 8, .30, 0], [30, 14, 34, -20, .5, 0], [58, 27, 30, 22, .5, 0], [20, 56, 36, 10, .45, 0]];
+    const S = [[18, 22, 14, 0], [66, 18, 11, 1.1], [88, 28, 9, 2.1], [10, 44, 10, 1.6], [30, 62, 12, .6], [80, 56, 13, 2.6], [56, 78, 9, 1.9], [24, 88, 10, .9]];
     layer.innerHTML = '<i class="gd-glow"></i><i class="gd-floor"></i>'
-      + G.map((g) => `<span class="gd-g" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}px;transform:rotate(${g[3]}deg);opacity:${g[4]}">${GEMSHAPE('#ff6b8a', '#d63a66', '#ffb0c2')}</span>`).join('')
+      + G.map((g) => `<span class="gd-g" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}px;transform:rotate(${g[3]}deg);opacity:${g[4]}${g[5] ? `;filter:blur(${g[5]}px)` : ''}">${gemArt}</span>`).join('')
       + S.map((s) => `<span class="gd-s" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}px;animation-delay:${s[3]}s">${SPARK4}</span>`).join('');
   };
 
@@ -1028,7 +1028,7 @@ export function createChestFx(env) {
     A(go, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 440 });
     go.style.pointerEvents = 'auto';
     let lastTick = 0;
-    if (rewardPage.gem) gemDecor(q('.cx-fb'));
+    if (rewardPage.gem) gemDecor(q('.cx-fb'), env.icons().gem);
     else if (!rewardPage.dark) stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
     go.onclick = () => { go.onclick = null; hap('light'); afterPrize(); };
   }

@@ -412,7 +412,7 @@ router.post("/nudge", async (req, res) => {
       if (!friendIds.has(id) || hidden.has(id) || done.has(id)) continue;
       await Notification.create({
         student: id,
-        type: "streak",
+        type: "nudge",
         title: `${displayOf(req.student)} nudged you`,
         body: "Study today to keep your streak alive.",
         from: me,
@@ -709,7 +709,7 @@ router.post("/:userId/streak-invite", async (req, res) => {
     const sent = await invitedToday(me);
     if (sent.includes(String(other))) return res.json({ ok: true, already: true, remaining: Math.max(0, STREAK_INVITES_PER_DAY - sent.length) });
     if (sent.length >= STREAK_INVITES_PER_DAY) return res.status(429).json({ message: "No invites left today. Try again tomorrow." });
-    await Notification.create({ student: other, type: "streak", from: me, title: `${displayOf(req.student)} invited you to a Friend Streak`.slice(0, 120), body: "Study on the same day to keep your Friend Streak going." });
+    await Notification.create({ student: other, type: "invite", from: me, title: `${displayOf(req.student)} invited you to a Friend Streak`.slice(0, 120), body: "Study on the same day to keep your Friend Streak going." });
     res.json({ ok: true, remaining: Math.max(0, STREAK_INVITES_PER_DAY - sent.length - 1) });
   } catch (error) {
     req.log?.error?.(error);

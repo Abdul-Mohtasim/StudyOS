@@ -12,6 +12,7 @@ import { coach as coachFor, recordCoach, generalTools, fmtMin as fmtMin2, active
 import { FLM, flameSvg, FLAME_PAL, flameInner, flameIconHtml } from './flameicon.js';
 import { TROPHIES, NAV_LEAGUE } from './trophies.js';
 import { createStreakFire } from './streakfire.js';
+import { PICKER_STEPS, stepAt, snap30, fmtMin as nfFmt } from '../notifySettings.js';
 import { rankTasks } from '../ml.js';
 import { createChestFx, chestCue as CUE } from './chestfx.js';
 import { STATUS, statusSvg, cleanStatus } from './status.js';
@@ -640,21 +641,88 @@ const CHN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#
 const BKS='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const NS={smart:1,cal:1,rt:17*60,st:20*60+30};
 const fm=m=>{const h=Math.floor(m/60),mm=m%60;return ((h+11)%12+1)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM')};
-const nic=(l,c)=>`<div class="nr"><b>${l}</b>${[...c].map(k=>{const id=l+k;if(NS[id]===undefined)NS[id]=1;return `<button class="nib${NS[id]?' on':''}" type="button" data-a="ic" data-k="${id}" aria-label="${k==='p'?'Push':'Email'} ${l}">${k==='p'?PHN:MLN}</button>`}).join('')}</div>`;
-const ntg=(l,k)=>`<div class="nr" data-a="tg" data-k="${k}"><b>${l}</b><div class="ptg${NS[k]?'':' off'}"><i></i></div></div>`;
-const ntm=(l,k,pl)=>`<div class="nr${(k==='rt'&&NS.smart)||(k==='st'&&!NS.cal)?' dim':''}${pl?'':' plain'}" data-a="tm" data-k="${k}"><b>${l}</b><span class="ntm" data-t="${k}">${fm(NS[k])}</span></div>`;
+/* Every switch on these pages is real: the phone app (CB.nfGet / CB.nfSet) keeps them, the server follows them (league, friends, announcements) and
+   the phone follows them (practice reminder time, Google Calendar). Without the phone app (the design preview) they only change on screen. */
+const NF=()=>{try{return CB.nfGet?CB.nfGet():null}catch(_){return null}};
+const NK={'Practice reminderp':'practice_p','Practice reminderm':'practice_m','Streak Freeze Usedp':'freeze_p','Streak Freeze Usedm':'freeze_m','Streak Saverp':'saver_p','Weekly progressm':'weekly_m',
+ 'New followerp':'follower_p','New followerm':'follower_m','Friend activityp':'activity_p','Friend activitym':'activity_m','Friend Streak invitesp':'invite_p','League statusp':'league_p',
+ 'Friend Streaksp':'nStreak_p','Study Questsp':'nQuest_p','Study Groupsp':'nGroup_p','News + promotionsp':'news_p','News + promotionsm':'news_m',
+ 'Product updates + learning tipsp':'product_p','Product updates + learning tipsm':'product_m','Research invitationsm':'research_m'};
+const isOn=id=>{const v=NF(),k=NK[id];if(v&&k&&v[k]!==undefined)return !!v[k];return !!NS[id]};
+const flagOn=k=>{const v=NF();return v&&v[k]!==undefined?!!v[k]:!!NS[k]};
+const timeOf=k=>{const v=NF();if(!v)return NS[k];if(k==='rt'&&v.smart)return v.smartWeekday;return v[k]!==undefined?v[k]:NS[k]};
+const nic=(l,c)=>`<div class="nr"><b>${l}</b>${[...c].map(k=>{const id=l+k;if(NS[id]===undefined)NS[id]=1;return `<button class="nib${isOn(id)?' on':''}" type="button" data-a="ic" data-k="${id}" aria-pressed="${isOn(id)}" aria-label="${k==='p'?'Push':'Email'} ${l}">${k==='p'?PHN:MLN}</button>`}).join('')}</div>`;
+const ntg=(l,k)=>`<div class="nr" data-a="tg" data-k="${k}" role="switch" aria-checked="${flagOn(k)}"><b>${l}</b><div class="ptg${flagOn(k)?'':' off'}"><i></i></div></div>`;
+const ntm=(l,k,pl)=>`<div class="nr${(k==='rt'&&flagOn('smart'))||(k==='st'&&!flagOn('cal'))?' dim':''}${pl?'':' plain'}" data-a="tm" data-k="${k}"><b>${l}</b><span class="ntm" data-t="${k}">${nfFmt(timeOf(k))}</span></div>`;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const calNote=()=>{const v=NF();if(!v)return '';const on=v.cal&&v.calGranted;return `<p class="ncn" data-calnote>${esc(on?(v.calName?tr('Added to your calendar: {0}. Google Calendar reminds you on every device.').replace('{0}',v.calName):tr('Study time, exams and due tasks are added to your calendar. Google Calendar reminds you on every device.')):tr('Adds your study time, exams and due tasks to your calendar. Google Calendar then reminds you on every device you use.'))}</p>`};
+const smartNote=()=>{const v=NF();if(!v||!v.smart)return '';const msg=v.smartConf>=.4?tr('Learned from when you really start studying: weekdays {0}, weekends {1}.').replace('{0}',nfFmt(v.smartWeekday)).replace('{1}',nfFmt(v.smartWeekend)):tr('Study a few more days and your reminder time will fit you. Until then: {0}.').replace('{0}',nfFmt(v.smartWeekday));return `<p class="ncn" data-smartnote>${esc(msg)}</p>`};
+const testRow=()=>CB.nfTest?`<div class="ngrp"><div class="nr" data-a="test"><div><b style="display:block">${tr('Send a test notification')}</b><small>${tr('Check that reminders reach this phone.')}</small></div><span class="ntm" data-testlbl>${tr('TEST')}</span></div></div>`:'';
 const grp=a=>`<div class="ngrp">${a.join('')}</div>`;
 const nsc=(t,body,hub)=>({t:hub?'Notifications':'Notifications · '+t,d:hub?'Reminders, friends, leaderboards, nudges, announcements':'Notification settings: '+t,g:'Settings pages',
  spec:{m:'Cards rise in one after another. Push and email buttons light up when switched on, toggles slide, and the time rows step in 30 minute jumps. Smart scheduling dims the reminder time and Calendar integration wakes the start time.',h:'Medium tap on every switch and button, light tap on rows and Back.',s:'No tap sounds.'},
  html:()=>`<div class="scr n nd nt" style="--pg:#181b22"><div class="ss"><div class="shd"><button class="sbk" type="button" data-a="back" aria-label="Back">${BKS}</button><b>${hub?'Notifications':t}</b></div><div class="ssc" style="padding-top:8px">${body()}</div></div></div>`,
  play(){S.mute=false;rise('.nt .ngrp',0,70);hap('light');
-  const refresh=()=>{const r=$('[data-k=rt]',R);if(r)r.classList.toggle('dim',!!NS.smart);const q=$('[data-k=st]',R);if(q)q.classList.toggle('dim',!NS.cal)};
-  R.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k;
+  const refresh=(o)=>{o=o||{};const sm='smart' in o?o.smart:flagOn('smart'),cl='cal' in o?o.cal:flagOn('cal');const r=$('[data-k=rt]',R);if(r)r.classList.toggle('dim',!!sm);const q=$('[data-k=st]',R);if(q)q.classList.toggle('dim',!cl)};
+  const setTimes=()=>{['rt','st'].forEach(k=>{const t=$('[data-t='+k+']',R);if(t)t.textContent=nfFmt(timeOf(k))});const sn=$('[data-smartnote]',R);if(sn){const t=document.createElement('div');t.innerHTML=smartNote();if(t.firstElementChild)sn.replaceWith(t.firstElementChild);else sn.remove()}else if(flagOn('smart')){const g=$('[data-k=rt]',R);const t=document.createElement('div');t.innerHTML=smartNote();if(g&&t.firstElementChild)g.closest('.ngrp').after(t.firstElementChild)}};
+  const setCalNote=()=>{const n=$('[data-calnote]',R);if(!n)return;const t=document.createElement('div');t.innerHTML=calNote();if(t.firstElementChild)n.replaceWith(t.firstElementChild)};
+  let busyN=false,calBlocked=false;
+  /* change one choice: the page moves first, the phone and server follow; if they say no, the page goes back and says why */
+  const change=async(patch,undo)=>{
+    if(!CB.nfSet)return true;
+    let r=null;try{r=await CB.nfSet(patch)}catch(_){r=null}
+    if(!r||!r.ok){undo();hap('buzz');toast((r&&r.message)||tr('Could not change this. Try again.'),true);return r||{ok:false}}
+    if(r.saved===false)toast(tr('Saved on this phone. It will reach the server when you are online.'));
+    return r};
+  const timePicker=(k,done)=>{
+    if(DZ.tpOpen)return;
+    const start=snap30(timeOf(k)),idx=PICKER_STEPS.indexOf(start),H=44;let sel=start,lastSel=start,raf=0;
+    const ov=document.createElement('div');ov.className='tpk-ov';
+    ov.innerHTML=`<div class="tpk" role="dialog" aria-label="${esc(k==='st'?tr('Start time'):tr('Reminder time'))}"><div class="tpk-w"><div class="tpk-l" data-tpl tabindex="0" role="listbox" aria-label="${esc(tr('Time'))}"><i class="tpk-s" style="height:${H}px"></i>${PICKER_STEPS.map(m=>`<div class="tpk-i${m===start?' on':''}" role="option" data-tpv="${m}" aria-selected="${m===start}" style="height:${H}px">${nfFmt(m)}</div>`).join('')}<i class="tpk-s" style="height:${H}px"></i></div><i class="tpk-a"></i><i class="tpk-b"></i></div><div class="tpk-bt"><button type="button" data-tpc>${tr('CANCEL')}</button><button type="button" data-tpo>${tr('OK')}</button></div></div>`;
+    R.appendChild(ov);DZ.tpOpen=ov;hap('light');
+    const l=ov.querySelector('[data-tpl]');
+    const mark=()=>l.querySelectorAll('.tpk-i').forEach(x=>{const on=+x.dataset.tpv===sel;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
+    l.scrollTop=idx*H;
+    if(!SOFT&&ov.animate){ov.animate([{opacity:0},{opacity:1}],{duration:160,fill:'both'});ov.firstElementChild.animate([{transform:'scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:200,easing:'cubic-bezier(.2,.9,.3,1)',fill:'both'})}
+    const pick=()=>{raf=0;const v=stepAt(l.scrollTop,H);if(v!==sel){sel=v;mark();if(sel!==lastSel){lastSel=sel;hap('tick')}}};
+    l.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(pick)});
+    const close=()=>{if(DZ.tpOpen!==ov)return;DZ.tpOpen=null;if(SOFT||!ov.animate){ov.remove();return}ov.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}).onfinish=()=>ov.remove()};
+    DZ.tpClose=()=>{if(!DZ.tpOpen)return false;close();return true};
+    const go2=v=>{const i=PICKER_STEPS.indexOf(v);if(i<0)return;sel=v;mark();l.scrollTo?l.scrollTo({top:i*H,behavior:SOFT?'auto':'smooth'}):(l.scrollTop=i*H)};
+    ov.addEventListener('click',e=>{
+      e.stopPropagation();
+      const it=e.target.closest('[data-tpv]');if(it){hap('tick');go2(+it.dataset.tpv);return}
+      if(e.target.closest('[data-tpc]')||e.target===ov){hap('light');close();return}
+      if(e.target.closest('[data-tpo]')){hap('medium');const v=sel;close();done(v)}});
+    l.addEventListener('keydown',e=>{const i=PICKER_STEPS.indexOf(sel);if(e.key==='ArrowDown'){e.preventDefault();go2(PICKER_STEPS[Math.min(47,i+1)])}else if(e.key==='ArrowUp'){e.preventDefault();go2(PICKER_STEPS[Math.max(0,i-1)])}else if(e.key==='Enter'){e.preventDefault();const v=sel;close();done(v)}else if(e.key==='Escape'){e.preventDefault();close()}});
+    setTimeout(()=>{try{l.focus({preventScroll:true})}catch(_){}},60)};
+  R.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k;
    if(a==='back'){hap('light');go(IDX(hub?'Settings':'Notifications'));return}
    if(a==='open'){hap('light');go(IDX(b.dataset.t));return}
-   if(a==='ic'){NS[k]=NS[k]?0:1;b.classList.toggle('on',!!NS[k]);hap('medium');b.animate([{transform:'scale(.84)'},{transform:'scale(1.08)'},{transform:'none'}],{duration:260})}
-   else if(a==='tg'){NS[k]=NS[k]?0:1;$('.ptg',b).classList.toggle('off',!NS[k]);hap('medium');refresh()}
-   else if(a==='tm'){if(b.classList.contains('dim')){hap('tick');return}NS[k]=(NS[k]+30)%1440;$('[data-t='+k+']',b).textContent=fm(NS[k]);hap('tick')}}}});
+   if(a==='ic'){
+     const key=NK[k];
+     if(NF()&&key&&CB.nfSet){if(busyN)return;const was=isOn(k),nv=was?0:1;b.classList.toggle('on',!!nv);b.setAttribute('aria-pressed',!!nv);hap('medium');b.animate([{transform:'scale(.84)'},{transform:'scale(1.08)'},{transform:'none'}],{duration:260});
+       busyN=true;await change({[key]:nv},()=>{b.classList.toggle('on',!!was);b.setAttribute('aria-pressed',!!was)});busyN=false}
+     else{NS[k]=NS[k]?0:1;b.classList.toggle('on',!!NS[k]);hap('medium');b.animate([{transform:'scale(.84)'},{transform:'scale(1.08)'},{transform:'none'}],{duration:260})}}
+   else if(a==='tg'){
+     if(NF()&&CB.nfSet){if(busyN)return;
+       if(k==='cal'&&calBlocked&&!flagOn('cal')){hap('light');if(CB.nfAppSettings)CB.nfAppSettings();toast(tr('Allow Calendar for StudyOS, then come back and switch this on.'));return}
+       const was=flagOn(k),nv=was?0:1,tg=$('.ptg',b);tg.classList.toggle('off',!nv);b.setAttribute('aria-checked',!!nv);hap('medium');refresh({[k]:nv});
+       busyN=true;
+       const r=await change({[k]:nv},()=>{tg.classList.toggle('off',!was);b.setAttribute('aria-checked',!!was);refresh({[k]:was})});
+       busyN=false;
+       if(r&&r.ok===false&&r.blocked)calBlocked=true;
+       if(r&&r.ok){refresh();if(k==='smart')setTimes();if(k==='cal'){setCalNote();if(nv){[1800,4500,9000].forEach(ms=>setTimeout(()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Notifications · Reminders')setCalNote()},ms));toast(tr('Added to your calendar.'))}}}}
+     else{NS[k]=NS[k]?0:1;$('.ptg',b).classList.toggle('off',!NS[k]);hap('medium');refresh()}}
+   else if(a==='tm'){
+     if(b.classList.contains('dim')){hap('tick');if(k==='rt')toast(tr('Smart scheduling picks this time. Switch it off to choose your own.'));return}
+     if(NF()&&CB.nfSet){timePicker(k,async v=>{const before=timeOf(k);const r=await change({[k]:v},()=>{});if(r&&r.ok!==false){setTimes()}else{setTimes()}void before})}
+     else{NS[k]=(NS[k]+30)%1440;$('[data-t='+k+']',b).textContent=fm(NS[k]);hap('tick')}}
+   else if(a==='test'){
+     if(busyN||!CB.nfTest)return;busyN=true;const lbl=$('[data-testlbl]',b);if(lbl)lbl.textContent='...';hap('medium');
+     let r=null;try{r=await CB.nfTest()}catch(_){r=null}
+     busyN=false;if(lbl)lbl.textContent=tr('TEST');
+     if(r&&r.ok){hap('success');toast(r.message||tr('Sent.'))}else{hap('buzz');toast((r&&r.message)||tr('Could not send a test.'),true)}}}}});
 /* "Save your streak" countdown: the only switches on this page that are real. They read and change the app's reminder settings (CB.remGet / CB.remSet).
    Shown only when the app provides them (the phone app does). */
 const scVal=()=>{try{return CB.remGet?CB.remGet():null}catch(_){return null}};
@@ -672,7 +740,7 @@ const scGrp=()=>{
 const hubRow=(t,d,to)=>`<div class="nr" data-a="open" data-t="Notifications · ${to}"><div><b style="display:block">${t}</b><small>${d}</small></div>${CHN}</div>`;
 const NSC=[
  nsc('',()=>grp([hubRow('Reminders','Daily practice and streak reminders','Reminders'),hubRow('Feed','Likes, comments and friend news on your Feed','Feed'),hubRow('Friends','Updates on new followers and your friends’ achievements','Friends'),hubRow('Leaderboards','Progress updates on your league','Leaderboards'),hubRow('Friend Nudges','Reminders from friends','Friend Nudges'),hubRow('Announcements','Updates on new features, promotions, and events','Announcements')]),true),
- nsc('Reminders',()=>grp([nic('Practice reminder','pm'),ntg('Smart scheduling','smart'),ntm('Reminder time','rt')])+scGrp()+grp([nic('Streak Freeze Used','pm'),...(scVal()?[]:[nic('Streak Saver','p')]),nic('Weekly progress','m')])+grp([ntg('Calendar integration','cal'),ntm('Start time','st',1)])),
+ nsc('Reminders',()=>grp([nic('Practice reminder','pm'),ntg('Smart scheduling','smart'),ntm('Reminder time','rt')])+smartNote()+scGrp()+grp([nic('Streak Freeze Used','pm'),...(scVal()?[]:[nic('Streak Saver','p')]),nic('Weekly progress','m')])+grp([ntg('Calendar integration','cal'),ntm('Start time','st',1)])+calNote()+testRow()),
  nsc('Feed',()=>`<div class="ngrp fnp" data-fnpage>${DZ.fnRows?DZ.fnRows():''}</div><p class="fnp-n">${tr('Turn off what you do not want to hear about. You still see everything inside the Feed.')}</p>`),
  nsc('Friends',()=>grp([nic('New follower','pm'),nic('Friend activity','pm'),nic('Friend Streak invites','p')])),
  nsc('Leaderboards',()=>grp([nic('League status','p')])),
@@ -6125,26 +6193,28 @@ const svCal=()=>{
   const lead=base.getDay(),dim=new Date(y,m+1,0).getDate(),today=svKey(now);
   const cells=[];for(let i=0;i<lead;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);while(cells.length%7)cells.push(null);
   let rows='';
-  // The streak calendar: studied days are orange with a little flame and smoke on top (the flames light up one after the other, from the day the streak started);
-  // days covered by a Streak Freeze show the blue freeze pin with the date; days that were missed show a red number on a dark red band.
-  const first=[...keys,...ice].sort()[0]||'';let pOn=false,pIdx=-1;
-  const FLAME='<u class="fc" aria-hidden="true"><i class="sm a"></i><i class="sm b"></i><i class="sm c"></i><svg class="fl" viewBox="0 0 20 28"><defs><linearGradient id="fcg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffd24a"/></linearGradient></defs><path d="M10 1c1 7 8 10 8 17a8 8 0 0 1-16 0c0-4 3-6 4-9 1 2 2 3 3 3 0-4 0-8 1-11z" fill="url(#fcg)"/><path d="M10 13c.6 3.500 4 4.500 4 8a4 4 0 0 1-8 0c0-2 1.500-3 2-4.500.7 1 1.500 1.500 2 1.500z" fill="#fff3b0" opacity=".92"/></svg></u>';
-  const PIN=n=>`<svg class="fp" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 1C10 1 2 9 2 19c0 8 5 13 9 19l2 6 3-4 4 5 4-5 3 4 2-6c4-6 9-11 9-19C38 9 30 1 20 1z" fill="#86cdf9"/><circle cx="20" cy="19" r="15" fill="#a4dafc"/><circle cx="20" cy="19" r="13" fill="#4cbcf6"/><path d="M31.500 9.500A13 13 0 0 1 9.500 28.500z" fill="#2aa7ef"/><text x="20" y="25" text-anchor="middle" font-family="Fredoka,Nunito,Arial" font-weight="800" font-size="16" fill="#10293a">${n}</text></svg>`;
+  // The streak calendar (like the reference): days studied in a row sit on one glossy orange-to-red capsule with small twinkling dark stars,
+  // days a Streak Freeze covered show the blue freeze pin with the date, days that were missed show a red number on a dark red band.
+  const first=[...keys,...ice].sort()[0]||'';
+  const PIN=n=>`<svg class="fp" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1C9.600 1 2 8.500 2 19c0 5.600 2.600 9.200 5.200 12.800 1.800 2.500 3.200 5.400 4.200 9.200.3 1.100 1.500 1.200 2 .2l1.600-3.300c.6-1.100 1.500-1.300 2.700-1.300h4.600c1.200 0 2 .3 2.600 1.300l1.500 2.500c.5.800 1.600.7 1.800-.3.7-2.900 1.800-5.500 3.600-7.800C35.600 28 38 24.800 38 19 38 8.500 30.400 1 20 1z" fill="#82cdfa"/><path d="M20 3.200C10.800 3.200 4.300 9.800 4.300 19c0 3.600 1.200 6 2.800 8.400C12 30 28 30 32.900 27.400 34.500 25 35.700 22.600 35.700 19 35.700 9.800 29.200 3.200 20 3.200z" fill="#a6dcfd" opacity=".55"/><circle cx="20" cy="18.500" r="14.200" fill="#7bc8f8"/><path d="M30.300 8.600A14.200 14.200 0 0 1 9.700 28.400z" fill="#25adf6"/><text x="20" y="24" text-anchor="middle" font-family="Fredoka,Nunito,Arial" font-weight="800" font-size="17" fill="#0d1f2d">${n}</text></svg>`;
+  const rnd=(seed)=>{let a=seed>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}};
+  const STAR='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6.300 3.700 10 5 6.300 6.300 5 10 3.700 6.300 0 5 3.700 3.700z" fill="currentColor"/></svg>';
   for(let r=0;r<cells.length/7;r++){
     const row=cells.slice(r*7,r*7+7);let caps='',run=null,lost=null;
-    const flush=()=>{run=null};   // studied days are single round days (no capsule)
-    const flushL=()=>{if(lost){caps+=`<i class="svband${lost.miss?' miss':''}" style="left:calc(${lost.s}*100%/7 + 2px);width:calc(${lost.e-lost.s+1}*100%/7 - 4px)"></i>`;lost=null}};
+    const flush=()=>{if(run){
+      const w=run.e-run.s+1,R_=rnd((y*372+m*31+r*7+run.s)*131+w),n=Math.min(4,1+Math.floor(w/2)),zs=[];
+      for(let q=0;q<n;q++){const x=(.08+R_()*.84),top=R_()<.5,sz=6+Math.round(R_()*4),dl=(R_()*3).toFixed(2),du=(2.4+R_()*2.2).toFixed(2),br=R_()<.3;zs.push(`<u class="stz${br?' br':''}" style="left:${(x*100).toFixed(1)}%;${top?'top:3px':'bottom:3px'};width:${sz}px;height:${sz}px;animation-duration:${du}s;animation-delay:-${dl}s">${STAR}</u>`)}
+      caps+=`<i class="svgl" style="left:calc(${run.s}*100%/7 + 1px);width:calc(${w}*100%/7 - 2px)"><b class="svgs"></b>${zs.join('')}</i>`;run=null}};
+    const flushL=()=>{if(lost){caps+=`<i class="svband miss" style="left:calc(${lost.s}*100%/7 + 1px);width:calc(${lost.e-lost.s+1}*100%/7 - 2px)"></i>`;lost=null}};
     const nums=row.map((d,c)=>{
-      if(!d){flush();flushL();pOn=false;pIdx=-1;return '<span></span>'}
+      if(!d){flush();flushL();return '<span></span>'}
       const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),ic=ice.has(k),st=keys.has(k)&&!ic,on=st||ic;
       const ms=!on&&!!first&&k>first&&k<today;
       if(st){if(run)run.e=c;else run={s:c,e:c}}else flush();
-      if(ic||ms){if(lost){lost.e=c;if(ms)lost.miss=true}else lost={s:c,e:c,miss:ms}}else flushL();
-      if(st){pIdx=pOn?pIdx+1:0;pOn=true}else{pOn=false;pIdx=-1}
+      if(ic||ms){if(lost)lost.e=c;else lost={s:c,e:c}}else flushL();
       const cls=(st?'on':'')+(ic?' ice':'')+(ms?' ms':'')+(k===today?' td':'')+(!on&&k>today?' fu':'');
-      const fd=((Math.max(0,pIdx)%7)*.2+.1).toFixed(2);
       if(ic)return `<span class="${cls.trim()}" style="--fd:${((c*.12)+.1).toFixed(2)}s" aria-label="${esc(tr('Streak Freeze used'))}, ${d}">${PIN(d)}</span>`;
-      return `<span class="${cls.trim()}"${st?` style="--fd:${fd}s"`:''}>${st?FLAME:''}${d}</span>`;
+      return `<span class="${cls.trim()}">${d}</span>`;
     }).join('');flush();flushL();
     rows+=`<div class="svrow simple">${caps}${nums}</div>`;
   }
@@ -8090,6 +8160,7 @@ function back(soft){
   if(DZ.fnClose&&DZ.fnClose())return true;
   if(DZ.stClose&&DZ.stClose())return true;
   if(DZ.chestClose&&DZ.chestClose())return true;
+  if(DZ.tpClose&&DZ.tpClose())return true;
   if(DZ.lqClose&&DZ.lqClose())return true;
   if(DZ.wmClose&&DZ.wmClose())return true;
   if(DZ.fdClose&&DZ.fdClose())return true;

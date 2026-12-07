@@ -30,7 +30,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 @CapacitorPlugin(
     name = "StudyNotify",
     permissions = {
-        @Permission(strings = {"android.permission.POST_NOTIFICATIONS"}, alias = "notifications")
+        @Permission(strings = {"android.permission.POST_NOTIFICATIONS"}, alias = "notifications"),
+        @Permission(strings = {"android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR"}, alias = "calendar")
     }
 )
 public class StudyNotifyPlugin extends Plugin {
@@ -159,6 +160,104 @@ public class StudyNotifyPlugin extends Plugin {
             call.getString("body", ""),
             call.getString("mood", "angry"),
             Boolean.TRUE.equals(call.getBoolean("quiet", false)));
+        call.resolve();
+    }
+
+    // ---- Google Calendar (the phone's calendar) --------------------------------------------------------
+
+    private boolean calendarGranted() {
+        return getPermissionState("calendar") == PermissionState.GRANTED;
+    }
+
+    @PluginMethod
+    public void calendarStatus(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean ok = calendarGranted();
+        r.put("granted", ok);
+        r.put("calendar", ok ? CalendarSync.lastName(getContext()) : "");
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void calendarRequest(PluginCall call) {
+        if (calendarGranted()) {
+            JSObject r = new JSObject();
+            r.put("granted", true);
+            call.resolve(r);
+            return;
+        }
+        requestPermissionForAlias("calendar", call, "calendarPermResult");
+    }
+
+    @PermissionCallback
+    private void calendarPermResult(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("granted", calendarGranted());
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void calendarSync(final PluginCall call) {
+        if (!calendarGranted()) {
+            JSObject r = new JSObject();
+            r.put("ok", false);
+            r.put("denied", true);
+            r.put("message", "Calendar access was not allowed.");
+            call.resolve(r);
+            return;
+        }
+        final JSArray events = call.getArray("events");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    org.json.JSONObject out = CalendarSync.sync(getContext(), events == null ? new JSArray() : events);
+                    call.resolve(new JSObject(out.toString()));
+                } catch (Throwable t) {
+                    JSObject r = new JSObject();
+                    r.put("ok", false);
+                    r.put("message", "Could not write to the calendar.");
+                    call.resolve(r);
+                }
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void calendarClear(final PluginCall call) {
+        if (!calendarGranted()) {
+            JSObject r = new JSObject();
+            r.put("ok", true);
+            r.put("removed", 0);
+            call.resolve(r);
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                JSObject r = new JSObject();
+                try {
+                    int n = CalendarSync.clear(getContext());
+                    r.put("ok", true);
+                    r.put("removed", n);
+                } catch (Throwable t) {
+                    r.put("ok", false);
+                    r.put("removed", 0);
+                }
+                call.resolve(r);
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Throwable ignored) {
+            // nothing to open
+        }
         call.resolve();
     }
 

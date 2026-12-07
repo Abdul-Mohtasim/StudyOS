@@ -413,7 +413,7 @@ function smartItems(prefs, state, push) {
 
 // Every reminder that should exist from now on: [{ id, at: Date, title, body }]
 // Days the student marked as rest days in Weekly target (Mon..Sun mask like "1111100"). No study nudges on those days.
-function isRestDay(at) {
+export function isRestDay(at) {
   try {
     const m = localStorage.getItem("studyos_wk_mask");
     if (!m || !/^[01]{7}$/.test(m)) return false;
@@ -429,10 +429,12 @@ function buildPlan(prefs, { streak, studiedToday, lastDoneAt, dataLoaded }) {
   const dayKey = (at) => `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
 
   if (prefs.daily) {
-    const t = parseTime(prefs.time, [18, 0]);
+    // Smart scheduling can give weekends their own time (prefs.timeWeekend), learned from when the student really studies.
+    const tWeek = parseTime(prefs.time, [18, 0]), tEnd = prefs.timeWeekend ? parseTime(prefs.timeWeekend, [18, 0]) : tWeek;
     for (let i = 0; i < DAYS_AHEAD; i += 1) {
       if (i === 0 && studiedToday) continue;
-      const at = atTime(i, t);
+      const wd = atTime(i, { hour: 12, minute: 0 }).getDay();
+      const at = atTime(i, wd === 0 || wd === 6 ? tEnd : tWeek);
       if (isRestDay(at)) continue;
       const [title, body] = pick(DAILY_POOL, `daily|${dayKey(at)}`);
       push(DAILY_ID + i, at, title, body);
@@ -777,4 +779,35 @@ export async function focusLive(state) {
       mood: state.running ? "motivated" : "sleeping",
     }), 4000);
   } catch { /* the in-app timer still works */ }
+}
+
+// ---------------------------------------------------------------- Google Calendar (the phone's calendar, which syncs with the student's Google account)
+// Needs the calendar permission. Everything the app adds is remembered by the phone, so it can be replaced or removed cleanly.
+// calendarStatus  -> { granted, calendar: "name (account)" | "" }
+export async function calendarStatus() {
+  if (!StudyNotify) return { granted: false, calendar: "", unsupported: true };
+  try { return await native(StudyNotify.calendarStatus(), 8000); } catch { return { granted: false, calendar: "", unsupported: true }; }
+}
+// Shows Android's "Allow StudyOS to access your calendar?" pop-up. -> { granted, blocked }
+export async function calendarRequest() {
+  if (!StudyNotify) return { granted: false, unsupported: true };
+  const started = Date.now();
+  try {
+    const res = await native(StudyNotify.calendarRequest(), 120000);
+    return { granted: !!res.granted, blocked: !res.granted && Date.now() - started < 600 };
+  } catch { return { granted: false, unsupported: true }; }
+}
+// Replaces everything StudyOS added before with these events. -> { ok, added, removed, calendar } or { ok: false, denied?, message }
+export async function calendarSync(events) {
+  if (!StudyNotify) return { ok: false, message: "Calendar needs the phone app." };
+  try { return await native(StudyNotify.calendarSync({ events }), 30000); } catch (err) { return { ok: false, message: (err && err.message) || "The calendar did not answer." }; }
+}
+// Removes every event StudyOS added.
+export async function calendarClear() {
+  if (!StudyNotify) return { ok: true, removed: 0 };
+  try { return await native(StudyNotify.calendarClear(), 30000); } catch { return { ok: false, removed: 0 }; }
+}
+// Opens the app's own permission screen (used when the calendar permission was refused for good).
+export async function openAppSettings() {
+  try { await native(StudyNotify.openAppSettings(), 5000); } catch { /* older build */ }
 }
