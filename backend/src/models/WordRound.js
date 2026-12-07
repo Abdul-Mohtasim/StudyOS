@@ -10,13 +10,15 @@ const wordRoundSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     idem: { type: String, required: true, maxlength: 60 },
-    mode: { type: String, enum: ["en", "ur", "sub", "game", "daily"], required: true },
+    mode: { type: String, enum: ["en", "ur", "sub", "game", "daily", "quiz"], required: true },
     subject: { type: String, default: "", maxlength: 16 },   // for mode "sub": which subject the pairs come from
     kind: { type: String, required: true, maxlength: 12 },
     level: { type: Number, min: 1, max: 9, required: true },
     pairs: [{ _id: false, i: Number, a: String, b: String, k: String }],   // k = question type for the word games (u / m / t)
     startedAt: { type: Date, required: true },
     durationMs: { type: Number, required: true },
+    diff: { type: String, default: "", maxlength: 8 },    // Exam Quiz level: easy | normal | hard (kind holds the quiz type)
+    answers: [{ _id: false, q: Number, c: Number }],       // Exam Quiz: the option chosen for each answered question
     blaster: { type: Boolean, default: false },            // a Row Blaster was used: the first row of tiles is already matched when the round begins
     extendIdems: [{ type: String, maxlength: 60 }],        // one entry per extra minute taken with a Timer Boost (asking twice with the same id costs nothing more)
     status: { type: String, enum: ["live", "done", "expired"], default: "live" },

@@ -1,0 +1,26 @@
+// Games from the student's own flashcards and notes.
+// Row: [English, Hindi, Urdu, Arabic, Spanish, French]
+export const ROWS35 = [
+  ["Play with", "इनसे खेलें", "اس کے ساتھ کھیلیں", "العب باستخدام", "Jugar con", "Jouer avec"],
+  ["Word bank", "शब्द भंडार", "الفاظ کا ذخیرہ", "بنك الكلمات", "Banco de palabras", "Banque de mots"],
+  ["My flashcards", "मेरे फ़्लैशकार्ड", "میرے فلیش کارڈز", "بطاقاتي التعليمية", "Mis tarjetas", "Mes cartes mémoire"],
+  ["My notes", "मेरे नोट्स", "میرے نوٹس", "ملاحظاتي", "Mis notas", "Mes notes"],
+  ["CARDS", "कार्ड", "کارڈز", "بطاقات", "TARJETAS", "CARTES"],
+  ["START PRACTICE", "अभ्यास शुरू करें", "مشق شروع کریں", "ابدأ التدريب", "EMPEZAR PRÁCTICA", "COMMENCER L'ENTRAÎNEMENT"],
+  ["Practice round", "अभ्यास राउंड", "مشق کا راؤنڈ", "جولة تدريب", "Ronda de práctica", "Manche d'entraînement"],
+  ["Practise with your own flashcards and notes!", "अपने फ़्लैशकार्ड और नोट्स से अभ्यास करें!", "اپنے فلیش کارڈز اور نوٹس سے مشق کریں!", "تدرّب باستخدام بطاقاتك وملاحظاتك!", "¡Practica con tus propias tarjetas y notas!", "Entraîne-toi avec tes propres cartes et notes !"],
+  ["{0} cards ready. Cards you need most come first.", "{0} कार्ड तैयार। जिनकी आपको सबसे ज़्यादा ज़रूरत है वे पहले आएँगे।", "{0} کارڈز تیار۔ جن کی آپ کو سب سے زیادہ ضرورت ہے وہ پہلے آئیں گے۔", "{0} بطاقة جاهزة. البطاقات التي تحتاجها أكثر تأتي أولًا.", "{0} tarjetas listas. Primero salen las que más necesitas.", "{0} cartes prêtes. Celles dont tu as le plus besoin viennent d'abord."],
+  ["No cards found in your notes. Write \"Term: meaning\" lines in a note.", "आपके नोट्स में कोई कार्ड नहीं मिला। नोट में \"शब्द: अर्थ\" की पंक्तियाँ लिखें।", "آپ کے نوٹس میں کوئی کارڈ نہیں ملا۔ نوٹ میں \"لفظ: مطلب\" کی لائنیں لکھیں۔", "لم نجد بطاقات في ملاحظاتك. اكتب أسطرًا بصيغة \"المصطلح: المعنى\" في ملاحظة.", "No hay tarjetas en tus notas. Escribe líneas \"Término: significado\" en una nota.", "Aucune carte dans tes notes. Écris des lignes « Terme : sens » dans une note."],
+  ["You have no flashcards yet. Add some in Flashcards, then come back.", "अभी आपके पास कोई फ़्लैशकार्ड नहीं है। फ़्लैशकार्ड में जोड़ें, फिर वापस आएँ।", "ابھی آپ کے پاس کوئی فلیش کارڈ نہیں۔ فلیش کارڈز میں شامل کریں، پھر واپس آئیں۔", "ليس لديك بطاقات بعد. أضف بعضها في البطاقات ثم عد.", "Aún no tienes tarjetas. Añade algunas en Tarjetas y vuelve.", "Tu n'as pas encore de cartes. Ajoutes-en dans Cartes mémoire, puis reviens."],
+  ["Update my card schedule", "मेरे कार्ड का शेड्यूल अपडेट करें", "میرے کارڈ کا شیڈول اپ ڈیٹ کریں", "تحديث جدول بطاقاتي", "Actualizar mi calendario de tarjetas", "Mettre à jour mon planning de cartes"],
+  ["ON", "चालू", "آن", "تشغيل", "SÍ", "OUI"],
+  ["OFF", "बंद", "آف", "إيقاف", "NO", "NON"],
+  ["{0} needs at least 4 suitable cards, and you have {1}. Try another game.", "{0} के लिए कम से कम 4 उपयुक्त कार्ड चाहिए, और आपके पास {1} हैं। कोई और गेम आज़माएँ।", "{0} کے لیے کم از کم 4 مناسب کارڈ چاہییں، اور آپ کے پاس {1} ہیں۔ کوئی اور گیم آزمائیں۔", "{0} يحتاج إلى 4 بطاقات مناسبة على الأقل، ولديك {1}. جرّب لعبة أخرى.", "{0} necesita al menos 4 tarjetas adecuadas y tienes {1}. Prueba otro juego.", "{0} nécessite au moins 4 cartes adaptées, et tu en as {1}. Essaie un autre jeu."],
+  ["Card Match", "कार्ड मैच", "کارڈ میچ", "مطابقة البطاقات", "Emparejar tarjetas", "Associer les cartes"],
+  ["Unscramble", "अक्षर सजाएँ", "حروف ترتیب دیں", "رتّب الحروف", "Ordenar letras", "Remettre en ordre"],
+  ["Missing Letter", "छूटा अक्षर", "غائب حرف", "الحرف الناقص", "Letra que falta", "Lettre manquante"],
+  ["True / False", "सही / गलत", "درست / غلط", "صح / خطأ", "Verdadero / Falso", "Vrai / Faux"],
+  ["Match each card with its answer", "हर कार्ड को उसके उत्तर से मिलाएँ", "ہر کارڈ کو اس کے جواب سے ملائیں", "طابق كل بطاقة مع إجابتها", "Une cada tarjeta con su respuesta", "Associe chaque carte à sa réponse"],
+  ["Updated the schedule of {0} cards.", "{0} कार्डों का शेड्यूल अपडेट किया गया।", "{0} کارڈز کا شیڈول اپ ڈیٹ کر دیا گیا۔", "تم تحديث جدول {0} بطاقة.", "Se actualizó el calendario de {0} tarjetas.", "Planning de {0} cartes mis à jour."],
+  ["The cards you matched still count.", "जो कार्ड आपने मिलाए वे अब भी गिने जाएँगे।", "جو کارڈ آپ نے ملائے وہ پھر بھی شمار ہوں گے۔", "البطاقات التي طابقتها لا تزال محسوبة.", "Las tarjetas que emparejaste siguen contando.", "Les cartes associées comptent toujours."],
+];

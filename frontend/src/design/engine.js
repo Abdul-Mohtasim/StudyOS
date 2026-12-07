@@ -352,7 +352,7 @@ const QI={
  remind:`<svg viewBox="0 0 48 48"><path d="M13 5h22a3 3 0 013 3v36l-14-9-14 9V8a3 3 0 013-3z" fill="${M}"/><path d="M13 5h22a3 3 0 013 3v4H10V8a3 3 0 013-3z" fill="#a898ee"/></svg>`,
  upload:`<svg viewBox="0 0 48 48"><path d="M12 4h18l10 10v28a3 3 0 01-3 3H12a3 3 0 01-3-3V7a3 3 0 013-3z" fill="#3b7df0"/><path d="M30 4v8a2 2 0 002 2h8z" fill="#9cc0fb"/><path d="M16 25h16M16 31h16M16 37h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`
 };DZ.QI=QI;
-const TILES=[['note','Note','Add note'],['plan','Planner','Planner'],['subject','Subject','Add subject'],['quiz','Quiz','Quiz'],['progress','Progress','Progress'],['ach','Achievement','Achievement'],['remind','Reminder','Reminder'],['upload','Upload File','Upload file']];
+const TILES=[['note','Note','Add note'],['plan','Planner','Planner'],['subject','Subject','Add subject'],['quiz','Quiz','Exam Quiz'],['progress','Progress','Progress'],['ach','Achievement','Achievement'],['remind','Reminder','Reminder'],['upload','Upload File','Upload file']];
 const CHAR=`<svg class="qchar" viewBox="0 0 120 80"><path d="M6 80c0-18 14-25 34-25s30 7 30 25z" fill="#a99be2" stroke="#1b1e25" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 58c4 7 20 7 24 0" fill="none" stroke="#1b1e25" stroke-width="2.4" stroke-linecap="round"/><path d="M62 72c10-2 18-8 21-26" fill="none" stroke="#1b1e25" stroke-width="15" stroke-linecap="round"/><path d="M62 72c10-2 18-8 21-26" fill="none" stroke="#a99be2" stroke-width="10.500" stroke-linecap="round"/><path d="M84 44V30" stroke="#1b1e25" stroke-width="9" stroke-linecap="round"/><path d="M84 44V30" stroke="#fffaf5" stroke-width="5" stroke-linecap="round"/><circle cx="84" cy="46" r="6.500" fill="#fffaf5" stroke="#1b1e25" stroke-width="2.4"/><circle cx="38" cy="34" r="21" fill="#fffaf5" stroke="#1b1e25" stroke-width="2.6"/><path d="M17 37C11 8 46 -2 60 26c-8-8-17-8-25-3-7 5-14 6-18 14z" fill="#1b1e25"/><path d="M52 14c6 2 9 6 10 11-4-4-8-6-12-6z" fill="#1b1e25"/><circle cx="30" cy="37" r="2.500" fill="#1b1e25"/><circle cx="46" cy="37" r="2.500" fill="#1b1e25"/><path d="M34 44q5 5 10 0" fill="none" stroke="#1b1e25" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="43" r="3.600" fill="#f6b8c4" opacity=".7"/><circle cx="51" cy="43" r="3.600" fill="#f6b8c4" opacity=".7"/><g stroke="#1b1e25" stroke-width="2.200" stroke-linecap="round"><path d="M92 27l3-6M98 33l6-3M86 18l1-6"/></g></svg>`;
 const SPARK=`<svg class="qsp" viewBox="0 0 24 24"><path d="M5 4l5 7M10 14l-6 4M16 9l-3 8" fill="none" stroke="#7a67d8" stroke-width="2.600" stroke-linecap="round"/></svg>`;
 
@@ -364,7 +364,7 @@ const qaPlay=()=>{
  S.mute=false;const ov=$('.ov',R),sh=$('.qsheet',R);
  R.onclick=e=>{
   if(e.target.closest('[data-close],.ov')){hap('light');go(HOMEI());return}
-  const t=e.target.closest('[data-open]');if(t){hap('medium');t.animate&&t.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220});const i=SCREENS.findIndex(s=>s.t===t.dataset.open);at(160,()=>go(i))}
+  const t=e.target.closest('[data-open]');if(t){if(t.dataset.open==='Exam Quiz')DZ.qzFrom='Quick add';hap('medium');t.animate&&t.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220});const i=SCREENS.findIndex(s=>s.t===t.dataset.open);at(160,()=>go(i))}
  };
  ov.animate([{opacity:0},{opacity:1}],{duration:260,fill:'backwards'});
  sh.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:440,easing:'cubic-bezier(.2,.9,.3,1)',fill:'backwards'});
@@ -374,7 +374,7 @@ const qaPlay=()=>{
  sfx.whoosh(.4);at(320,()=>{sfx.pop();hap('light')});
  R.onclick=e=>{
   if(e.target.closest('[data-close]')){sfx.tick();hap('light');go(HOMEI());return}
-  const t=e.target.closest('[data-open]');if(t){sfx.check();hap('medium');t.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220});const i=SCREENS.findIndex(s=>s.t===t.dataset.open);at(160,()=>go(i))}
+  const t=e.target.closest('[data-open]');if(t){if(t.dataset.open==='Exam Quiz')DZ.qzFrom='Quick add';sfx.check();hap('medium');t.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220});const i=SCREENS.findIndex(s=>s.t===t.dataset.open);at(160,()=>go(i))}
  };
 };
 const qs=SCREENS.find(s=>s.t==='Quick add');
@@ -847,17 +847,19 @@ const hxDue=t=>{
 };
 const PRI={high:3,medium:2,low:1};
 // Smart order: a small model that learns from the student's own task history ranks the open tasks (see ml.js). It falls back to the plain rules if anything is missing.
-const HR={ref:null,min:0,pos:new Map(),by:new Map(),status:null};
+const HR={ref:null,min:0,q:'',pos:new Map(),by:new Map(),status:null};
+const qzRead=()=>{try{const raw=localStorage.getItem('studyos.quiz.v1')||'';return {raw,obj:raw?(JSON.parse(raw)||{}):{}}}catch(_){return {raw:'',obj:{}}}};
 const hxRank=()=>{
   const min=Math.floor(Date.now()/60000);
-  if(HR.ref===D.tasks&&HR.min===min)return HR;
-  HR.ref=D.tasks;HR.min=min;HR.pos=new Map();HR.by=new Map();HR.status=null;
-  try{const r=rankTasks(D);HR.status=r.status;r.list.forEach((x,i)=>{HR.pos.set(x.id,i);HR.by.set(x.id,x)})}catch(_){}
+  const qz=qzRead();
+  if(HR.ref===D.tasks&&HR.min===min&&HR.q===qz.raw)return HR;
+  HR.ref=D.tasks;HR.min=min;HR.q=qz.raw;HR.pos=new Map();HR.by=new Map();HR.status=null;
+  try{const r=rankTasks(Object.assign({},D,{quiz:qz.obj}));HR.status=r.status;r.list.forEach((x,i)=>{HR.pos.set(x.id,i);HR.by.set(x.id,x)})}catch(_){}
   return HR;
 };
 const hxWhy=(r)=>{
   if(!r||!r.reasons||!r.reasons.length)return '';
-  return r.reasons.map(x=>x.k==='overdue'?tr('It is overdue.'):x.k==='exam'?hxTr('Exam in {0} days.',x.n):x.k==='today'?tr('Due today.'):x.k==='late'?hxTr('Likely to be late ({0}%).',x.p):x.k==='weak'?hxTr('Your average here is {0}%.',x.avg):x.k==='habit'?hxTr('{0} tasks often finish late.',x.subject):x.k==='quick'?hxTr('A quick win: {0} min.',x.min):'').filter(Boolean).join(' ');
+  return r.reasons.map(x=>x.k==='overdue'?tr('It is overdue.'):x.k==='exam'?hxTr('Exam in {0} days.',x.n):x.k==='today'?tr('Due today.'):x.k==='late'?hxTr('Likely to be late ({0}%).',x.p):x.k==='weak'?(x.q?hxTr('Your quiz score here is {0}%.',x.avg):hxTr('Your average here is {0}%.',x.avg)):x.k==='habit'?hxTr('{0} tasks often finish late.',x.subject):x.k==='quick'?hxTr('A quick win: {0} min.',x.min):'').filter(Boolean).join(' ');
 };
 const hxModelNote=(st)=>!st?'':st.trained?(st.accuracy!==null?hxTr('Learned from your last {0} tasks · right {1}% of the time on your newest ones',st.n,st.accuracy):hxTr('Learned from your last {0} tasks',st.n)):hxTr('Learning your habits… {0} of 8 tasks',Math.min(st.n,8));
 const hxSmartRule=(a,b)=>((a.done?1:0)-(b.done?1:0))||(((b.when==='overdue')?1:0)-((a.when==='overdue')?1:0))||((PRI[b.priority]||2)-(PRI[a.priority]||2))||((a.minutes||25)-(b.minutes||25));
@@ -3733,22 +3735,117 @@ host.addEventListener('click',e=>{
   const WM_SUBS=[['bio','Biology','🌱'],['chem','Chemistry','🧪'],['phy','Physics','⚡'],['math','Maths','➗'],['cs','Computer','💻'],['geo','Geography','🌍'],['gk','Countries','🏙️'],['pak','Pakistan Studies','🇵🇰'],['isl','Islamiat','🕌'],['gram','Grammar','✍️']];
   const wmSubList=()=>{const s=WM.info&&Array.isArray(WM.info.subjects)&&WM.info.subjects.length?WM.info.subjects.map(x=>[x.key,x.title,x.icon]):WM_SUBS;return [['mix','Smart mix','🎯']].concat(s)};
   const wmSubHtml=()=>`<div class="wms-subs" role="group" aria-label="${esc(tr('Subjects'))}">${wmSubList().map(([k,t,i])=>`<button type="button" class="wms-sb${WM.subject===k?' on':''}" data-wmsub="${k}" aria-pressed="${WM.subject===k}"><span aria-hidden="true">${i}</span>${esc(k==='mix'?tr(t):t)}</button>`).join('')}</div>${WM.subject==='mix'?`<p class="wms-note wms-mixnote">${esc(tr('Smart mix picks the subjects you need most.'))}</p>`:''}`;
+
+  /* ---------- Games from the student's own flashcards and notes ----------
+     Practice rounds: they give no XP (the words come from the phone, so the server cannot check them), but they can update the card's review schedule.
+     Cards are picked by need: a card that is due, new or often forgotten is more likely to be chosen. */
+  const LF={autoRev:(()=>{try{return localStorage.getItem('studyos.lf.rev')!=='0'}catch(_){return true}})()};
+  WM.src=(()=>{try{const s=localStorage.getItem('studyos.wm.src');return s==='cards'||s==='notes'?s:'bank'}catch(_){return 'bank'}})();WM.csub='';
+  const lfAll=()=>{let l=[];try{l=WM.src==='notes'?(CB.noteCardsGet?CB.noteCardsGet():[]):(CB.cardsGet?CB.cardsGet():[])}catch(_){l=[]}return (Array.isArray(l)?l:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim())};
+  const lfSubs=l=>[...new Set(l.map(c=>String(c.subject||'').trim()).filter(Boolean))].slice(0,12);
+  const lfPool=()=>{const a=lfAll();return WM.csub?a.filter(c=>String(c.subject||'').trim()===WM.csub):a};
+  const lfClean=s=>String(s||'').replace(/\*+/g,'').replace(/^[•\-\s]+/,'').replace(/([.!?:;,])?[ \t]*\n+[ \t]*[•\-]?[ \t]*/g,(m,p)=>p?p+' ':'; ').replace(/\s+/g,' ').trim();
+  const lfShort=(s,n)=>{s=lfClean(s);if(s.length<=n)return s;const cut=s.slice(0,n),k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('; '),cut.lastIndexOf(', ')),sp=cut.lastIndexOf(' ');return (k>n*.5?cut.slice(0,k):cut.slice(0,sp>n*.5?sp:n)).replace(/[\s,;:.]+$/,'')+'…'};
+  const lfNeed=c=>{const due=!c.dueAt||new Date(c.dueAt).getTime()<=Date.now();return 1+(c.lapses|0)*1.5+(due?2:0)+((c.reps|0)===0?1:0)+1/(1+(c.reps|0))};
+  const lfPick=(list,n)=>{const a=list.map(c=>({c,w:lfNeed(c)})),out=[];while(a.length&&out.length<n){const t=a.reduce((s,x)=>s+x.w,0);let r=Math.random()*t,i=0;for(;i<a.length-1;i++){r-=a[i].w;if(r<0)break}out.push(a.splice(i,1)[0].c)}return out};
+  const lfWordU=c=>{const w=lfClean(c.front);return /^[A-Za-z]{4,12}$/.test(w)&&!lfClean(c.back).toLowerCase().includes(w.toLowerCase())};
+  const lfWordM=c=>{const w=lfClean(c.front);return /^[A-Za-z][A-Za-z \-']{3,19}$/.test(w)&&(w.match(/[A-Za-z]/g)||[]).length>=4&&!lfClean(c.back).toLowerCase().includes(w.toLowerCase())};
+  const lfQ={
+    u:(c,i)=>({i,k:'u',a:lfClean(c.front),b:lfShort(c.back,90),cid:c.id||''}),
+    m:(c,i)=>{
+      const w=lfClean(c.front),ix=[];for(let j=1;j<w.length;j++)if(/[A-Za-z]/.test(w[j]))ix.push(j);
+      if(!ix.length)return null;
+      const idx=ix[Math.floor(Math.random()*ix.length)],ch=w[idx].toLowerCase();
+      const pool=('aeiou'.includes(ch)?'aeiou':'bcdfghjklmnprstvwy').split('').filter(x=>x!==ch);
+      const opts=wgM.shuf([ch].concat(wgM.shuf(pool,Math.random).slice(0,3)),Math.random).join('');
+      return {i,k:'m',a:w,b:`${idx}|${opts}|${lfShort(c.back,90)}`,cid:c.id||''};
+    },
+    t:(c,i,pool)=>{
+      let truth=Math.random()<.5,right=lfShort(c.back,60);
+      if(!truth){
+        const o=pool.filter(x=>x!==c&&lfShort(x.back,60)!==right),same=o.filter(x=>String(x.subject||'')===String(c.subject||'')),p=same.length?same:o;
+        if(p.length)right=lfShort(p[Math.floor(Math.random()*p.length)].back,60);else truth=true;
+      }
+      return {i,k:'t',a:lfShort(c.front,60),b:`${truth?1:0}|${right}`,cid:c.id||''};
+    }
+  };
+  const lfBuild=(game,list)=>{
+    const seen=new Set(),uniq=[];
+    for(const c of list){const k=lfClean(c.front).toLowerCase();if(!k||seen.has(k))continue;seen.add(k);uniq.push(c)}
+    const fail=(n,what)=>({err:hxTr('{0} needs at least 4 suitable cards, and you have {1}. Try another game.',what,n)});
+    if(game==='card'){
+      const used=new Set(),pairs=[];
+      for(const c of lfPick(uniq,uniq.length)){
+        if(pairs.length>=24)break;
+        const a=lfShort(c.front,40),b=lfShort(c.back,55),ka='a'+a.toLowerCase(),kb='b'+b.toLowerCase();
+        if(used.has(ka)||used.has(kb)||a.toLowerCase()===b.toLowerCase())continue;
+        used.add(ka);used.add(kb);pairs.push({i:pairs.length,a,b,cid:c.id||''});
+      }
+      if(pairs.length<4)return fail(pairs.length,tr('Card Match'));
+      return {round:{id:'local',local:true,title:tr('Match each card with its answer'),mode:'en',seconds:105,pairs,blaster:false}};
+    }
+    const ok=game==='unscramble'?uniq.filter(lfWordU):game==='missing'?uniq.filter(lfWordM):uniq;
+    const qs=[];
+    for(const c of lfPick(ok,game==='unscramble'?22:game==='missing'?26:34)){
+      const q=game==='unscramble'?lfQ.u(c,qs.length):game==='missing'?lfQ.m(c,qs.length):lfQ.t(c,qs.length,uniq);
+      if(q)qs.push(q);
+    }
+    if(qs.length<4)return fail(qs.length,tr(game==='unscramble'?'Unscramble':game==='missing'?'Missing Letter':'True / False'));
+    const secs=game==='unscramble'?90:game==='missing'?75:45;
+    return {round:{id:'local',local:true,game,daily:false,subject:'',seconds:secs,leftMs:secs*1000,target:Math.min(15,qs.length),milestones:[],questions:qs}};
+  };
+  // Update the review schedule of the cards that were really tested: a card missed on the first try is "Again" (back in 10 minutes);
+  // a card answered right on the first try counts as "Good" only when it was due. Cards that are not due are left alone. Notes have no saved cards.
+  const lfReview=items=>{
+    if(!LF.autoRev||WM.src!=='cards'||!CB.cardReview||!CB.cardsGet)return 0;
+    let by;try{by=new Map(CB.cardsGet().map(c=>[c.id,c]))}catch(_){return 0}
+    const done=new Set();let n=0;
+    for(const it of items){
+      if(!it.id||done.has(it.id)||n>=30)continue;done.add(it.id);
+      const c=by.get(it.id);if(!c)continue;
+      const due=!c.dueAt||new Date(c.dueAt).getTime()<=Date.now();
+      if(!it.ok){try{CB.cardReview(it.id,0);n++}catch(_){}}
+      else if(due){try{CB.cardReview(it.id,2);n++}catch(_){}}
+    }
+    return n;
+  };
+  const wgTarget=()=>WG.round&&WG.round.local?Math.max(1,Math.min(20,WG.round.pairs.length)):20;
+  const lfStart=btn=>{
+    if(WM.busy||GM.busy)return;
+    const res=lfBuild(WM.game,lfPool());
+    if(res.err){hap('buzz');toast(res.err,true);return}
+    hap('press');void btn;
+    if(WM.game==='card'){wgBegin(res.round);go('Word Match round')}
+    else{GM.opts={local:true,game:WM.game};gmBegin(res.round);go('Word Game')}
+  };
+  const lfSrcHtml=()=>{
+    const S=[['bank','Word bank'],['cards','My flashcards'],['notes','My notes']];
+    let h=`<div class="wms-subs wms-src" role="group" aria-label="${esc(tr('Play with'))}">${S.map(([k,t])=>`<button type="button" class="wms-sb${WM.src===k?' on':''}" data-wmsrc="${k}" aria-pressed="${WM.src===k}">${esc(tr(t))}</button>`).join('')}</div>`;
+    if(WM.src!=='bank'){
+      const all=lfAll(),subs=lfSubs(all),n=lfPool().length;
+      if(subs.length>1)h+=`<div class="wms-subs"><button type="button" class="wms-sb${WM.csub?'':' on'}" data-wmcsub="">${esc(tr('All'))}</button>${subs.map(s=>`<button type="button" class="wms-sb${WM.csub===s?' on':''}" data-wmcsub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+      h+=n?`<p class="wms-note wms-lfnote">${esc(hxTr('{0} cards ready. Cards you need most come first.',n))}</p>`:`<p class="wms-note wms-lfnote">${esc(WM.src==='notes'?tr('No cards found in your notes. Write "Term: meaning" lines in a note.'):tr('You have no flashcards yet. Add some in Flashcards, then come back.'))}</p>`;
+      if(WM.src==='cards')h+=`<button type="button" class="wms-sb wms-rev${LF.autoRev?' on':''}" data-wmrev aria-pressed="${LF.autoRev}">${esc(tr('Update my card schedule'))}: ${esc(LF.autoRev?tr('ON'):tr('OFF'))}</button>`;
+    }
+    return h;
+  };
+
   // the game picker, and the Daily Challenge / My progress buttons
   const WM_GAMES=[['card','Card Match','🃏'],['unscramble','Unscramble','🔤'],['missing','Missing Letter','✏️'],['tf','True / False','✅']];
   const wmGameHtml=()=>`<div class="wms-subs wms-games" role="group" aria-label="${esc(tr('Game'))}">${WM_GAMES.map(([k,t,i])=>`<button type="button" class="wms-sb${WM.game===k?' on':''}" data-wmgame="${k}" aria-pressed="${WM.game===k}"><span aria-hidden="true">${i}</span>${esc(tr(t))}</button>`).join('')}</div>`;
   const wmExtraHtml=()=>{const d=WM.daily,st=d&&d.status,fire=d&&d.streak>0?`<i class="wms-st">🔥${d.streak}</i>`:'';
-    return `<div class="wms-subs wms-extra"><button type="button" class="wms-sb dly${st==='done'?' dn':''}" data-wmdaily><span aria-hidden="true">${st==='done'?'✅':'📅'}</span>${esc(st==='done'?tr('Daily done'):tr('Daily Challenge'))}${d&&d.subject&&st!=='done'?' '+esc(d.subject.icon):''}${fire}</button><button type="button" class="wms-sb" data-wmprog><span aria-hidden="true">📊</span>${esc(tr('My progress'))}</button></div>`};
+    return `<div class="wms-subs wms-extra"><button type="button" class="wms-sb dly${st==='done'?' dn':''}" data-wmdaily><span aria-hidden="true">${st==='done'?'✅':'📅'}</span>${esc(st==='done'?tr('Daily done'):tr('Daily Challenge'))}${d&&d.subject&&st!=='done'?' '+esc(d.subject.icon):''}${fire}</button><button type="button" class="wms-sb" data-wmquiz><span aria-hidden="true">📝</span>${esc(tr('Exam Quiz'))}</button><button type="button" class="wms-sb" data-wmprog><span aria-hidden="true">📊</span>${esc(tr('My progress'))}</button></div>`};
   const wmHtml=()=>{
     const n=wmN(),guest=!!D.guest,lv=(WM.info&&WM.info.level)||1,capped=!!(WM.info&&WM.info.dayXp>=WM.info.dayCap);
-    const gcard=WM.game==='card',mxp=gcard?20:15;
+    const gcard=WM.game==='card',mxp=gcard?20:15,loc=!guest&&WM.src!=='bank';
     const seg=[['en','English'],['ur','Urdu'],['sub','Subjects']].filter(x=>x[0]!=='ur'||gcard).map(([k,t])=>`<button type="button" class="wms-md${WM.mode===k?' on':''}" data-wmmode="${k}">${esc(tr(t))}</button>`).join('');
-    const head=esc(tr('Earn up to {0} and move up the leaderboard!')).replace('{0}','<em>'+mxp+' XP</em>');
+    const head=loc?esc(tr('Practise with your own flashcards and notes!')):esc(tr('Earn up to {0} and move up the leaderboard!')).replace('{0}','<em>'+mxp+' XP</em>');
     const btn=guest?`<button type="button" class="wms-go" data-wmback>${esc(tr('CREATE YOUR PROFILE'))}</button>`
-      :n>0||!gcard?`<button type="button" class="wms-go" data-wmgo>${esc(capped?tr('START FOR PRACTICE'):tr('START +20 XP').replace('20',mxp))}</button>`
+      :n>0||!gcard||loc?`<button type="button" class="wms-go" data-wmgo>${esc(loc?tr('START PRACTICE'):capped?tr('START FOR PRACTICE'):tr('START +20 XP').replace('20',mxp))}</button>`
       :`<button type="button" class="wms-go" data-wmbuy>${esc(tr('GET TIMER BOOST'))}</button>`;
-    const note=!guest&&gcard&&n<1?`<p class="wms-note">${esc(tr('You need a Timer Boost to play. One is used for each round.'))}</p>`:capped?`<p class="wms-note">${esc(tr('Today\'s Word Match XP limit is reached. You can still play for practice.'))}</p>`:'';
+    const note=!guest&&gcard&&!loc&&n<1?`<p class="wms-note">${esc(tr('You need a Timer Boost to play. One is used for each round.'))}</p>`:capped?`<p class="wms-note">${esc(tr('Today\'s Word Match XP limit is reached. You can still play for practice.'))}</p>`:'';
     return `<div class="scr n nd fx3 wms" style="--pg:#ee5655"><div class="wms-pg"><div class="wms-top"><button type="button" class="wms-x" data-wmback aria-label="${esc(tr('Close'))}"><i></i></button><b class="wms-tt">${esc(tr('Word Match'))}</b><button type="button" class="wms-bst" data-wmbuy aria-label="${esc(tr('Timer Boosts'))}"><img src="/icons/wm-timer-w.png" alt="" draggable="false"><b data-wmn>${n}</b></button></div>
-<div class="wms-mid${!guest&&WM.mode==='sub'?' sc':''}"><img class="wms-cards" src="/icons/wm-cards-big.png" alt="" draggable="false"><h1 class="wms-h">${head}</h1><div class="wms-box"><div><small>${esc(tr('LEVEL'))}</small><b>${esc(tr('{0} of 9').replace('{0}',lv))}</b></div><div><small>${esc(tr('EARN'))}</small><b>${mxp} XP</b></div></div>${guest?'':wmGameHtml()}${guest?'':`<div class="wms-mds">${seg}</div>`}${!guest&&WM.mode==='sub'?wmSubHtml():''}${guest?'':wmExtraHtml()}${note}</div>${btn}</div>${WM.sheet?wmSheet():''}</div>`;
+<div class="wms-mid${!guest&&!loc&&WM.mode==='sub'?' sc':''}"><img class="wms-cards" src="/icons/wm-cards-big.png" alt="" draggable="false"><h1 class="wms-h">${head}</h1><div class="wms-box"><div><small>${esc(tr('LEVEL'))}</small><b>${esc(tr('{0} of 9').replace('{0}',lv))}</b></div>${loc?`<div><small>${esc(tr('CARDS'))}</small><b>${lfPool().length}</b></div>`:`<div><small>${esc(tr('EARN'))}</small><b>${mxp} XP</b></div>`}</div>${guest?'':wmGameHtml()}${guest?'':lfSrcHtml()}${guest||loc?'':`<div class="wms-mds">${seg}</div>`}${!guest&&!loc&&WM.mode==='sub'?wmSubHtml():''}${guest||loc?'':wmExtraHtml()}${note}</div>${btn}</div>${WM.sheet?wmSheet():''}</div>`;
   };
   DZ.wmClose=()=>{
     const t=SCREENS[CUR]&&SCREENS[CUR].t;
@@ -3758,6 +3855,12 @@ host.addEventListener('click',e=>{
       return true;
     }
     if(t==='Word Progress'){go('Word Match');return true}
+    if(t==='Exam Quiz'){go(DZ.qzFrom||'Word Match');return true}
+    if(t==='Exam Quiz Round'){
+      if(QZ.phase==='play'){if(QZ.quit)qzResume();else qzAskQuit();return true}
+      if(QZ.phase==='result'&&!QZ.saving)go('Exam Quiz');
+      return true;
+    }
     if(t==='Word Match round'){
       if(WG.phase==='ready'){if(WG.sheet){WG.sheet=false;go('Word Match round',true)}else if(!WM.busy)go('Word Match');return true}
       if(WG.phase==='play'){
@@ -3804,8 +3907,12 @@ host.addEventListener('click',e=>{
       if(b=q('[data-wmsub]')){const k=b.dataset.wmsub;if(k===WM.subject)return;hap('light');WM.subject=k;try{localStorage.setItem('studyos.wm.sub',k)}catch(_){}R.querySelectorAll('[data-wmsub]').forEach(x=>{const on=x.dataset.wmsub===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});const mn=R.querySelector('.wms-mixnote');if(mn)mn.style.display=k==='mix'?'':'none';else if(k==='mix')go('Word Match',true);return}
       if(b=q('[data-wmgame]')){const k=b.dataset.wmgame;if(k===WM.game)return;hap('light');WM.game=k;try{localStorage.setItem('studyos.wm.game',k)}catch(_){}if(k!=='card'&&WM.mode==='ur'){WM.mode='en';try{localStorage.setItem('studyos.wm.mode','en')}catch(_){}}go('Word Match',true);return}
       if(b=q('[data-wmdaily]')){hap('light');if(WM.daily&&WM.daily.status==='done'){toast(tr('You already played today\'s Daily Challenge. Come back tomorrow!'),true);return}gmStart(b,{daily:true});return}
+      if(q('[data-wmquiz]')){hap('light');DZ.qzFrom='Word Match';QZ.fresh=true;go('Exam Quiz');return}
       if(q('[data-wmprog]')){hap('light');WP.fresh=true;go('Word Progress');return}
-      if(b=q('[data-wmgo]')){if(WM.game!=='card'){gmStart(b,{game:WM.game,mode:WM.mode==='sub'?'sub':'en',subject:WM.subject});return}wmStart(b);return}
+      if(b=q('[data-wmsrc]')){const k=b.dataset.wmsrc;if(k===WM.src)return;hap('light');WM.src=k;WM.csub='';try{localStorage.setItem('studyos.wm.src',k)}catch(_){}go('Word Match',true);return}
+      if(b=q('[data-wmcsub]')){hap('light');WM.csub=b.dataset.wmcsub||'';go('Word Match',true);return}
+      if(q('[data-wmrev]')){hap('light');LF.autoRev=!LF.autoRev;try{localStorage.setItem('studyos.lf.rev',LF.autoRev?'1':'0')}catch(_){}go('Word Match',true);return}
+      if(b=q('[data-wmgo]')){if(WM.src!=='bank'){lfStart(b);return}if(WM.game!=='card'){gmStart(b,{game:WM.game,mode:WM.mode==='sub'?'sub':'en',subject:WM.subject});return}wmStart(b);return}
     };
   };
   SCREENS.push({t:'Word Match',d:'Match English words against the clock',g:'League',spec:{m:'The Word Match start page: your Timer Boosts at the top right, how to match, and START.',h:'Light taps; success when a Timer Boost is bought.',s:'No sounds yet.'},html:wmHtml,play:wmPlay});
@@ -3857,7 +3964,7 @@ host.addEventListener('click',e=>{
   const wgBegin=rd=>{
     WG.round=rd;WG.S=wgM.init(rd.pairs.length,Math.random,!!rd.blaster);WG.left=(rd.seconds||105)*1000;WG.active=0;WG.paused=false;WG.res=null;
     WG.popup=0;WG.quit=false;WG.ending=false;WG.saving=false;WG.err='';WG.chestOpened=false;WG.why='';WG.phase='play';
-    WG.sheet=false;WG.rows3=false;WG.intro=false;WG.pstage='';WG.extBusy=false;WG.extIdem='';
+    WG.sheet=false;WG.rows3=false;WG.intro=false;WG.pstage='';WG.extBusy=false;WG.extIdem='';WG.bad=new Set();
   };
   const wgTile=(side,idx)=>{
     const pid=WG.S.slots[side][idx];
@@ -3871,8 +3978,8 @@ host.addEventListener('click',e=>{
   const wgBarHtml=(xa,live,mm,left)=>{
     xa=xa===undefined?'data-wgx':xa;live=live===undefined?true:live;
     const m=mm!==undefined?mm:(WG.S?WG.S.matched.length:0),lf=left!==undefined?left:WG.left;
-    const ms=[[5,25],[10,50],[20,100]].map(([n,p])=>`<b class="wg-ms${m>=n?' on':''}" style="left:${p}%"><u>${n}</u></b>`).join('');
-    return `<div class="wg-bar"><button type="button" class="wg-x" ${xa} aria-label="${esc(tr('Quit'))}">${DZ.BKX||''}</button><div class="wg-prog"><i${live?' data-wgbar':''} style="width:${Math.min(100,m/20*100)}%"></i>${ms}</div><span class="wg-time${lf<=10000&&lf>0?' low':''}"${live?' data-wgtime':''}>${wmTi}<b${live?' data-wgtm':''}>${wgFmt(lf)}</b></span></div>`;
+    const tg=wgTarget(),ms=WG.round&&WG.round.local?'':[[5,25],[10,50],[20,100]].map(([n,p])=>`<b class="wg-ms${m>=n?' on':''}" style="left:${p}%"><u>${n}</u></b>`).join('');
+    return `<div class="wg-bar"><button type="button" class="wg-x" ${xa} aria-label="${esc(tr('Quit'))}">${DZ.BKX||''}</button><div class="wg-prog"><i${live?' data-wgbar':''} style="width:${Math.min(100,m/tg*100)}%"></i>${ms}</div><span class="wg-time${lf<=10000&&lf>0?' low':''}"${live?' data-wgtime':''}>${wmTi}<b${live?' data-wgtm':''}>${wgFmt(lf)}</b></span></div>`;
   };
 
   /* ---------- Row Blaster, the flame story pages (flame beside a speech bubble), and the out-of-time sheets ---------- */
@@ -3915,15 +4022,15 @@ host.addEventListener('click',e=>{
   const wgResultHtml=()=>{
     const r=WG.res,S=WG.S,cur=r?r.result:{matches:S.matched.length,maxCombo:S.maxCombo,xp:wgM.xp(S.matched.length),xpPaid:wgM.xp(S.matched.length),complete:S.matched.length>=20,levelUp:false,newRecord:false,expired:false};
     const done=cur.complete,head=cur.expired?tr('This round ran out of time'):done?tr('Round complete!'):WG.why==='quit'?tr('Round ended'):tr('Time is up!');
-    const xp=cur.xpPaid|0;
+    const xp=cur.xpPaid|0,loc=!!(WG.round&&WG.round.local);
     const saveBox=WG.saving?`<p class="wg-note">${esc(tr('Saving your round…'))}</p>`:WG.err?`<div class="wg-err"><b>${esc(WG.err)}</b><button type="button" class="wm-go buy" data-wgretry>${esc(tr('TRY AGAIN'))}</button></div>`:'';
     const capNote=r&&cur.xp>cur.xpPaid?`<p class="wg-note">${esc(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'))}</p>`:'';
     const lvl=r&&cur.levelUp?`<div class="wg-lv"><b>${esc(tr('Level {0} unlocked!').replace('{0}',r.level))}</b></div>`:'';
     const chest=r&&r.chest&&!WG.chestOpened?`<button type="button" class="wm-go gold" data-wgchest>${esc(tr('OPEN YOUR CHEST'))}</button>`:'';
-    const can=wmN()>0;
+    const can=wmN()>0||loc;
     const again=WG.saving||WG.err?'':`<button type="button" class="wm-go${can?'':' buy'}" data-wgagain>${esc(can?tr('PLAY AGAIN'):tr('GET TIMER BOOST'))}</button><button type="button" class="wg-done" data-wgdone>${esc(tr('DONE'))}</button>`;
     return `<div class="wg-pg wg-res"><div class="wg-resb"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
-<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-wgxp="${xp}">${WG.saving?'…':'0'}</b><span>XP</span></div>${lvl}
+${loc?`<div class="wg-xpbig"><span>${esc(tr('Practice round'))}</span></div>${r&&r.reviewed?`<p class="wg-note">${esc(hxTr('Updated the schedule of {0} cards.',r.reviewed))}</p>`:''}`:`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-wgxp="${xp}">${WG.saving?'…':'0'}</b><span>XP</span></div>`}${lvl}
 <div class="wg-stats"><div class="wg-st"><small>${esc(tr('Matches made'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b>${cur.newRecord?`<em>${esc(tr('NEW RECORD'))}</em>`:''}</div></div>
 ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
   };
@@ -3939,9 +4046,20 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
   function wgAskQuit(){
     if(WG.phase!=='play'||WG.popup||WG.quit||WG.ending)return;
     WG.quit=true;WG.paused=true;hap('light');
-    wgPop(`<div class="wg-pc"><h2>${esc(tr('Leave this round?'))}</h2><p>${esc(tr('Your Timer Boost is already used. The pairs you matched still count.'))}</p><button type="button" class="wm-go" data-wgkeep>${esc(tr('KEEP PLAYING'))}</button><button type="button" class="wg-done" data-wgquit>${esc(tr('LEAVE'))}</button></div>`);
+    wgPop(`<div class="wg-pc"><h2>${esc(tr('Leave this round?'))}</h2><p>${esc(WG.round&&WG.round.local?tr('The cards you matched still count.'):tr('Your Timer Boost is already used. The pairs you matched still count.'))}</p><button type="button" class="wm-go" data-wgkeep>${esc(tr('KEEP PLAYING'))}</button><button type="button" class="wg-done" data-wgquit>${esc(tr('LEAVE'))}</button></div>`);
   }
+  const wgLocalDone=()=>{
+    const S=WG.S,bad=WG.bad||new Set(),items=[],P=WG.round.pairs;
+    S.matched.forEach(pid=>{const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:!bad.has(pid)})});
+    bad.forEach(pid=>{if(!S.matched.includes(pid)){const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:false})}});
+    const n=lfReview(items),m=S.matched.length;
+    WG.saving=false;WG.err='';
+    WG.res={ok:true,result:{matches:m,wrong:S.wrong|0,maxCombo:S.maxCombo|0,xp:0,xpPaid:0,complete:m>=wgTarget(),levelUp:false,newRecord:false,expired:false},chest:null,local:true,reviewed:n};
+    hap(WG.res.result.complete?'success':'light');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round'&&WG.phase==='result')go('Word Match round',true);
+  };
   const wgSave=async()=>{
+    if(WG.round&&WG.round.local){wgLocalDone();return}
     WG.saving=true;WG.err='';
     let r=null;try{r=CB.wordApi?await CB.wordApi('/finish','POST',{id:WG.round.id,matched:WG.S.matched.slice(),wrong:WG.S.wrong,maxCombo:WG.S.maxCombo,activeMs:Math.round(WG.active)}):null}catch(_){r=null}
     WG.saving=false;
@@ -4031,7 +4149,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
         const q=s=>e.target.closest(s);let b;
         if(q('[data-wgretry]')){hap('light');wgSave();go('Word Match round',true);return}
         if(b=q('[data-wgchest]')){const c=WG.res&&WG.res.chest;if(c&&c.id){hap('light');WG.chestOpened=true;b.remove();DZ.openRewardChest({id:c.id},c.chest||'common');setTimeout(()=>{try{DZ.chestSync&&DZ.chestSync()}catch(_){}},4000)}return}
-        if(b=q('[data-wgagain]')){wmStart(b);return}
+        if(b=q('[data-wgagain]')){if(WG.round&&WG.round.local){lfStart(b);return}wmStart(b);return}
         if(q('[data-wgdone]')){hap('light');go('Word Match');return}
       };
       return;
@@ -4040,7 +4158,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     const S0=WG.S;
     const tile=(side,idx)=>R.querySelector(`[data-wgt="${side}${idx}"]`);
     const setCombo=n=>{const el=R.querySelector('[data-wgcombo]');if(!el)return;if(n>=2){el.textContent=tr('COMBO')+' x'+n;el.classList.add('on');if(!SOFT&&el.animate)el.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:220})}else{el.classList.remove('on');el.textContent=''}};
-    const setBar=()=>{const m=S0.matched.length,bar=R.querySelector('[data-wgbar]');if(bar)bar.style.width=Math.min(100,m/20*100)+'%';R.querySelectorAll('.wg-ms').forEach((x,i)=>x.classList.toggle('on',m>=[5,10,20][i]))};
+    const setBar=()=>{const m=S0.matched.length,bar=R.querySelector('[data-wgbar]');if(bar)bar.style.width=Math.min(100,m/wgTarget()*100)+'%';R.querySelectorAll('.wg-ms').forEach((x,i)=>x.classList.toggle('on',m>=[5,10,20][i]))};
     const swap=(side,idx)=>{const old=tile(side,idx)||R.querySelectorAll(`[data-wgcol="${side}"] .wg-t`)[WG.rows3?idx-1:idx];if(!old)return;const t=document.createElement('template');t.innerHTML=wgTile(side,idx).trim();const el=t.content.firstChild;el.classList.add('in');old.replaceWith(el)};
     setCombo(S0.combo);
 
@@ -4058,6 +4176,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     const startTimer=()=>{clearInterval(tm);WG.lastT=performance.now();tm=setInterval(tick,100)};
     const setOv=html=>{const ov=R.querySelector('[data-wgpop]');if(ov)ov.innerHTML=html;return ov};
     const wgTimeUp=()=>{
+      if(WG.round&&WG.round.local){wgEnd('time');return}
       const t=R.querySelector('[data-wgtm]');if(t)t.textContent=wgFmt(0);
       WG.paused=true;WG.popup='time';WG.pstage='out';WG.extIdem='';wgCue('ping');hap('buzz');
       const ov=wgOverlay(wgOutInner(),'wms-sheet in wgo');if(ov)setTimeout(()=>ov.classList.remove('in'),460);
@@ -4165,6 +4284,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
       else if(ev.t==='switch'){const f=tile(ev.from.side,ev.from.idx);if(f)f.classList.remove('sel');b.classList.add('sel');hap('light')}
       else if(ev.t==='bad'){
         const x=tile(ev.first.side,ev.first.idx),y=tile(ev.second.side,ev.second.idx);
+        if(WG.round.local&&WG.bad){const pa=S0.slots[ev.first.side][ev.first.idx],pb=S0.slots[ev.second.side][ev.second.idx];if(pa!==null&&pa!==undefined)WG.bad.add(pa);if(pb!==null&&pb!==undefined)WG.bad.add(pb)}
         [x,y].forEach(el=>{if(el){el.classList.remove('sel');el.classList.add('bad')}});hap('buzz');setCombo(0);
         setTimeout(()=>[x,y].forEach(el=>el&&el.classList.remove('bad')),430);
       }
@@ -4177,8 +4297,8 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
           if(!here())return;
           wgM.fill(S0,ev.slotA,ev.slotB);swap('a',ev.slotA);swap('b',ev.slotB);
         },300);
-        if(m>=20){setTimeout(()=>{if(here())wgEnd('done')},520)}
-        else if(m===5||m===10){
+        if(m>=wgTarget()){setTimeout(()=>{if(here())wgEnd('done')},520)}
+        else if((m===5||m===10)&&!WG.round.local){
           // 5 XP and 10 XP: a full page with the flame on the left edge, the same bubble style, and CONTINUE
           setTimeout(()=>{
             if(!here()||WG.ending)return;
@@ -4199,7 +4319,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
   const gmPrep=()=>{const q=gmQ();GM.ans=[];GM.tiles=q&&q.k==='u'?gmShuffle(q.a):[]};
   const gmBegin=rd=>{
     GM.round=rd;GM.i=0;GM.done=[];GM.wrong=0;GM.combo=0;GM.maxCombo=0;GM.left=Math.max(1000,(rd.leftMs!=null?rd.leftMs:(rd.seconds||60)*1000));GM.active=0;
-    GM.paused=false;GM.quit=false;GM.ending=false;GM.saving=false;GM.err='';GM.res=null;GM.why='';GM.chestOpened=false;GM.phase='play';gmPrep();
+    GM.paused=false;GM.quit=false;GM.ending=false;GM.saving=false;GM.err='';GM.res=null;GM.why='';GM.chestOpened=false;GM.phase='play';GM.bad=new Set();GM.okc=new Set();gmPrep();
   };
   const gmBar=()=>{
     const r=GM.round,m=GM.done.length,t=r.target||15,lf=GM.left;
@@ -4227,7 +4347,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     const r=GM.res,rd=GM.round||{};
     const cur=r?r.result:{matches:GM.done.length,maxCombo:GM.maxCombo,xpPaid:0,xp:0,complete:false,expired:false,accuracy:null};
     const head=cur.expired?tr('This round ran out of time'):cur.complete?(rd.daily?tr('Daily Challenge complete!'):tr('Round complete!')):GM.why==='quit'?tr('Round ended'):tr('Time is up!');
-    const xp=cur.xpPaid|0;
+    const xp=cur.xpPaid|0,loc=!!rd.local;
     const saveBox=GM.saving?`<p class="wg-note">${esc(tr('Saving your round…'))}</p>`:GM.err?`<div class="wg-err"><b>${esc(GM.err)}</b><button type="button" class="wm-go buy" data-gmretry>${esc(tr('TRY AGAIN'))}</button></div>`:'';
     const capNote=r&&cur.xp>cur.xpPaid?`<p class="wg-note">${esc(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'))}</p>`:'';
     const adapt=r&&r.adapt==='up'?`<p class="wg-note">${esc(tr('Great accuracy! The next round gets a little harder.'))}</p>`:r&&r.adapt==='down'?`<p class="wg-note">${esc(tr('The next round will be a little easier.'))}</p>`:'';
@@ -4235,7 +4355,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     const chest=r&&r.chest&&!GM.chestOpened?`<button type="button" class="wm-go gold" data-gmchest>${esc(tr('OPEN YOUR CHEST'))}</button>`:'';
     const again=GM.saving||GM.err?'':`${rd.daily?'':`<button type="button" class="wm-go" data-gmagain>${esc(tr('PLAY AGAIN'))}</button>`}<button type="button" class="wg-done" data-gmdone>${esc(tr('DONE'))}</button>`;
     return `<div class="wg-pg wg-res"><div class="wg-resb"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
-<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-gmxp="${xp}">${GM.saving?'…':'0'}</b><span>XP</span></div>
+${loc?`<div class="wg-xpbig"><span>${esc(tr('Practice round'))}</span></div>${r&&r.reviewed?`<p class="wg-note">${esc(hxTr('Updated the schedule of {0} cards.',r.reviewed))}</p>`:''}`:`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-gmxp="${xp}">${GM.saving?'…':'0'}</b><span>XP</span></div>`}
 <div class="wg-stats"><div class="wg-st"><small>${esc(tr('Correct'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b></div></div>
 ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</div></div>`;
   };
@@ -4253,7 +4373,16 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
     pg.appendChild(d);
   };
   const gmResume=()=>{const p=R&&R.querySelector('[data-gmpop]');if(p)p.remove();GM.quit=false;GM.paused=false;GM.lastT=performance.now()};
+  const gmLocalDone=()=>{
+    const items=[...GM.okc].map(id=>({id,ok:true})).concat([...GM.bad].map(id=>({id,ok:false})));
+    const n=lfReview(items),m=GM.done.length,w=GM.wrong,tot=m+w;
+    GM.saving=false;GM.err='';
+    GM.res={ok:true,result:{matches:m,wrong:w,maxCombo:GM.maxCombo,xp:0,xpPaid:0,complete:m>=(GM.round.target||15),levelUp:false,newRecord:false,expired:false,accuracy:tot?Math.round(m/tot*100):null},daily:false,adapt:'',chest:null,local:true,reviewed:n};
+    hap(GM.res.result.complete?'success':'light');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Game'&&GM.phase==='result')go('Word Game',true);
+  };
   const gmSave=async()=>{
+    if(GM.round&&GM.round.local){gmLocalDone();return}
     GM.saving=true;GM.err='';
     let r=null;try{r=CB.wordApi?await CB.wordApi('/game/finish','POST',{id:GM.round.id,done:GM.done.slice(),wrong:GM.wrong,maxCombo:GM.maxCombo,activeMs:Math.round(GM.active)}):null}catch(_){r=null}
     GM.saving=false;
@@ -4273,6 +4402,7 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
   };
   // Start a game (opts: {game, mode, subject}) or today's Daily Challenge (opts: {daily:true}). Games cost no Timer Boost.
   const gmStart=async(btn,opts)=>{
+    if(opts&&opts.local){lfStart(btn);return}
     if(WM.busy||GM.busy)return;
     GM.busy=true;WM.busy=true;if(btn)btn.classList.add('busy');hap('press');
     GM.opts=opts;
@@ -4319,12 +4449,12 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
     const show=anim=>{const box=$('[data-gmq]');if(!box)return;box.innerHTML=gmQHtml(gmQ());if(anim&&!SOFT&&box.animate)box.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});lock=false};
     const next=()=>{if(!here()||GM.ending)return;GM.i++;if(GM.i>=GM.round.questions.length){gmEnd('done');return}gmPrep();show(true)};
     const good=el=>{
-      lock=true;GM.done.push(gmQ().i);GM.combo++;GM.maxCombo=Math.max(GM.maxCombo,GM.combo);
+      lock=true;{const q0=gmQ();if(q0&&q0.cid&&!GM.bad.has(q0.cid))GM.okc.add(q0.cid)}GM.done.push(gmQ().i);GM.combo++;GM.maxCombo=Math.max(GM.maxCombo,GM.combo);
       wgCue('pop');hap('light');setCombo(GM.combo);setBar();if(el)el.classList.add('ok');
       if(GM.done.length>=(GM.round.target||15)){setTimeout(()=>{if(here())gmEnd('done')},420);return}
       setTimeout(next,380);
     };
-    const bad=els=>{GM.wrong++;GM.combo=0;setCombo(0);hap('buzz');(els||[]).forEach(el=>{if(el){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),430)}})};
+    const bad=els=>{{const q0=gmQ();if(q0&&q0.cid){GM.bad.add(q0.cid);GM.okc.delete(q0.cid)}}GM.wrong++;GM.combo=0;setCombo(0);hap('buzz');(els||[]).forEach(el=>{if(el){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),430)}})};
     const checkU=()=>{
       const q=gmQ();if(!q||GM.ans.length<q.a.length)return;
       const guess=GM.ans.map(i=>GM.tiles[i]).join('').toLowerCase();
@@ -4414,6 +4544,263 @@ ${weak?`<button type="button" class="wm-go" data-wpprac="${esc(weak.key)}">${esc
     };
   };
   SCREENS.push({t:'Word Progress',d:'Word Match progress',g:'League',spec:{m:'Your level, best combo, daily streak, rounds per game and accuracy per subject, with a button to practise your weakest subject.',h:'Light taps.',s:'No sounds.'},html:wpHtml,play:wpPlay});
+
+  /* ---------- Exam Quiz: seven quiz types at three levels, timed, with a weak-topic review. The scores also teach the planner (see ml.js). ---------- */
+  // What the quiz picker shows. The server decides everything real (the questions, the clock, the XP); these numbers only describe it.
+  const QZT=[['mcq','🔘','Multiple choice','Terms and meanings, both ways'],['term','📖','What does it mean?','Read the term, pick its meaning'],['name','🏷️','Name it','Read the meaning, pick the term'],['tf','✅','True or false','Quick statements, two choices'],['spell','🔤','Spot the spelling','Pick the correct spelling'],['speed','⚡','Speed round','15 questions, short clock'],['mixed','🎲','Mixed exam','Every type in one quiz']];
+  const QZL=[['easy','Easy','Simpler words, more time'],['normal','Normal','A balanced quiz'],['hard','Hard','Tougher words, less time']];
+  const QZN={mcq:[10,[240,180,120]],term:[10,[240,180,120]],name:[10,[240,180,120]],tf:[15,[120,90,60]],spell:[10,[240,180,120]],speed:[15,[90,75,60]],mixed:[10,[240,180,120]]};
+  const QZX={easy:10,normal:15,hard:20};
+  const QZW={easy:[.6,1.2],normal:[1,1],hard:[1.2,.7]};      // what a right and a wrong answer are worth to the planner at each level
+  const qzTLabel=k=>{const t=QZT.find(x=>x[0]===k);return t?t[2]:''};
+  const qzLLabel=k=>{const t=QZL.find(x=>x[0]===k);return t?t[1]:''};
+  const qzPick=(key,list,def)=>{try{const v=localStorage.getItem(key);return list.includes(v)?v:def}catch(_){return def}};
+  const QZ={fresh:true,home:null,homeAt:0,loading:false,subject:(()=>{try{return localStorage.getItem('studyos.qz.sub')||'mix'}catch(_){return 'mix'}})(),
+    type:qzPick('studyos.qz.type',QZT.map(x=>x[0]),'mcq'),diff:qzPick('studyos.qz.diff',QZL.map(x=>x[0]),'normal'),rType:'mcq',rDiff:'normal',
+    phase:'',round:null,qs:[],i:0,ans:[],pick:-1,locked:false,combo:0,maxCombo:0,left:0,active:0,lastT:0,quit:false,ending:false,saving:false,err:'',res:null,busy:false,why:'',saved:false,note:''};
+  const qzSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+  // the best score of each type and level, kept on this phone
+  const qzBestGet=(t,d)=>{try{const o=JSON.parse(localStorage.getItem('studyos.qz.best')||'{}')||{},v=o[t+'|'+d];return v&&v.n?v:null}catch(_){return null}};
+  const qzBestPut=(t,d,r,n)=>{try{const o=JSON.parse(localStorage.getItem('studyos.qz.best')||'{}')||{},k=t+'|'+d,c=o[k];if(!n)return;if(!c||r/n>c.r/c.n||(r/n===c.r/c.n&&r>c.r))o[k]={r,n};localStorage.setItem('studyos.qz.best',JSON.stringify(o))}catch(_){}};
+  // the quiz scores kept on this phone for the planner: { "Biology": { r, w } }. A right answer on Easy counts a little less and a wrong one a little more
+  // (and the other way round on Hard), so the planner reads the score fairly. Halved past 80 answers so recent work counts more.
+  const qzSaveStats=(per,diff)=>{
+    try{
+      const o=JSON.parse(localStorage.getItem('studyos.quiz.v1')||'{}')||{},weak=[],wt=QZW[diff]||QZW.normal;
+      for(const p of per||[]){
+        if(!p||!p.title)continue;
+        const c=o[p.title]&&typeof o[p.title]==='object'?o[p.title]:{r:0,w:0};
+        c.r=Math.round(((+c.r||0)+(p.right|0)*wt[0])*10)/10;c.w=Math.round(((+c.w||0)+(p.wrong|0)*wt[1])*10)/10;
+        if(c.r+c.w>80){c.r=Math.round(c.r*5)/10;c.w=Math.round(c.w*5)/10}
+        c.at=Date.now();o[p.title]=c;
+        if(c.r+c.w>=10&&c.r/(c.r+c.w)<.7)weak.push(p.title);
+      }
+      localStorage.setItem('studyos.quiz.v1',JSON.stringify(o));
+      return weak;
+    }catch(_){return []}
+  };
+  const qzLoad=async()=>{
+    QZ.loading=true;QZ.homeAt=Date.now();QZ.fresh=false;
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/quiz/weak'):null}catch(_){r=null}
+    QZ.loading=false;
+    if(r&&r.ok&&r.data&&Array.isArray(r.data.subjects))QZ.home=r.data;
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Exam Quiz')go('Exam Quiz',true);
+  };
+  const qzList=()=>{const base=wmSubList();return base.slice(0,1).concat([['vocab','English Vocabulary','📖']],base.slice(1))};
+  const qzChips=()=>{
+    const miss=QZ.home?QZ.home.missed|0:0;
+    return (miss>0?[['weak','📌',tr('Weak topics')+' ('+miss+')']]:[]).concat(qzList().map(([k,t,i])=>[k,i,k==='mix'||k==='vocab'?tr(t):t]));
+  };
+  const qzSubLabel=k=>{if(k==='weak')return tr('Weak topics');const f=qzList().find(x=>x[0]===k);return f?(k==='mix'||k==='vocab'?tr(f[1]):f[1]):''};
+  const qzInfo=()=>{const c=QZN[QZ.type]||QZN.mcq,ix=Math.max(0,QZL.findIndex(x=>x[0]===QZ.diff));return hxTr('{0} questions · {1} · up to {2} XP',c[0],wgFmt(c[1][ix]*1000),QZX[QZ.diff]||15)};
+  const qzSummary=()=>`${tr(qzTLabel(QZ.type))} · ${tr(qzLLabel(QZ.diff))} · ${qzSubLabel(QZ.subject)}`;
+  const qzBestTxt=()=>{const b=qzBestGet(QZ.type,QZ.diff);return b?hxTr('Best: {0} / {1}',b.r,b.n):''};
+  // update the picker in place (no redraw, so the page keeps its scroll position)
+  const qzSyncHome=()=>{
+    if(!R)return;
+    const tg=(sel,key,val)=>R.querySelectorAll(sel).forEach(x=>{const on=x.dataset[key]===val;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
+    tg('[data-qztype]','qztype',QZ.type);tg('[data-qzlvl]','qzlvl',QZ.diff);tg('.qz-chip[data-qzsub]','qzsub',QZ.subject);
+    const a=R.querySelector('[data-qzinfo]');if(a)a.textContent=qzInfo();
+    const b=R.querySelector('[data-qzbest]');if(b){const t=qzBestTxt();b.textContent=t;b.style.display=t?'':'none'}
+    const c=R.querySelector('[data-qzsum]');if(c)c.textContent=qzSummary();
+  };
+  const qzHomeHtml=()=>{
+    const h=QZ.home,miss=h?h.missed|0:0;
+    if(QZ.subject==='weak'&&h&&!miss)QZ.subject='mix';
+    const types=QZT.map(([k,i,t,d])=>`<button type="button" class="qz-t${QZ.type===k?' on':''}" data-qztype="${k}" aria-pressed="${QZ.type===k}"><span class="qz-ti" aria-hidden="true">${i}</span><b>${esc(tr(t))}</b><small>${esc(tr(d))}</small></button>`).join('');
+    const lvls=QZL.map(([k,t,d])=>`<button type="button" class="qz-l ${k}${QZ.diff===k?' on':''}" data-qzlvl="${k}" aria-pressed="${QZ.diff===k}"><b>${esc(tr(t))}</b><small>${esc(tr(d))}</small></button>`).join('');
+    const chips=qzChips().map(([k,i,t])=>`<button type="button" class="qz-chip${k==='weak'?' wk':''}${QZ.subject===k?' on':''}" data-qzsub="${k}" aria-pressed="${QZ.subject===k}"><span aria-hidden="true">${i}</span>${esc(t)}</button>`).join('');
+    const weak=h&&h.subjects&&h.subjects.length?`<h3 class="wp-h">${esc(tr('Your weakest subjects'))}</h3><div class="wp-list">${h.subjects.map(s=>`<button type="button" class="wp-row qz-wr" data-qzsub="${esc(s.key)}"><span class="wp-ic">${s.icon}</span><div><b>${esc(s.title)}</b><div class="wp-bar"><i style="width:${s.accuracy}%" class="${s.accuracy>=50?'o':'r'}"></i></div><small>${s.accuracy}% · ${esc(tr('Tap to practise'))}</small></div></button>`).join('')}</div>`:(h?`<p class="wg-note">${esc(tr('Take a few quizzes and your weakest subjects will show up here.'))}</p>`:`<p class="wg-note">${esc(tr('Loading…'))}</p>`);
+    const bt=qzBestTxt();
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg qz"><div class="wp-top"><button type="button" class="wg-x" data-qzx aria-label="${esc(tr('Close'))}">${DZ.BKX||''}</button><b>${esc(tr('Exam Quiz'))}</b><span class="wp-sp"></span></div>
+<div class="qz-sc"><div class="qz-hero"><span aria-hidden="true">📝</span><h1>${esc(tr('Test yourself like in an exam'))}</h1></div>
+<h3 class="qz-h">${esc(tr('Quiz type'))}</h3><div class="qz-types" role="group" aria-label="${esc(tr('Quiz type'))}">${types}</div>
+<h3 class="qz-h">${esc(tr('Level'))}</h3><div class="qz-lv" role="group" aria-label="${esc(tr('Level'))}">${lvls}</div>
+<p class="qz-info" data-qzinfo>${esc(qzInfo())}</p><p class="qz-best" data-qzbest${bt?'':' style="display:none"'}>${esc(bt)}</p>
+<h3 class="qz-h">${esc(tr('Subject'))}</h3><div class="qz-chips" role="group" aria-label="${esc(tr('Subjects'))}">${chips}</div>${weak}<p class="wg-note">${esc(tr('Questions you get wrong come back in the Weak topics quiz. Your scores also help your planner.'))}</p></div>
+<div class="qz-ft"><p class="qz-sum" data-qzsum>${esc(qzSummary())}</p><button type="button" class="wm-go" data-qzgo>${esc(tr('START QUIZ'))}</button><button type="button" class="wg-done" data-qzfc>${esc(tr('Review my flashcards'))}</button></div></div></div>`;
+  };
+  const qzQHtml=q=>{
+    if(!q)return '';
+    if(q.k==='f')return `<div class="qz-card tf"><small>${esc(tr('Is this statement true or false?'))}</small><p>${esc(q.prompt)}</p></div><div class="qz-tfb"><button type="button" class="qz-tfo t" data-qzo="0">${esc(tr('TRUE'))}</button><button type="button" class="qz-tfo f" data-qzo="1">${esc(tr('FALSE'))}</button></div>`;
+    return `<div class="qz-card"><p>${esc(q.prompt)}</p></div><div class="qz-opts${q.k==='s'?' sp':''}">${q.opts.map((o,i)=>`<button type="button" class="qz-o" data-qzo="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+  };
+  const qzRoundHtml=()=>{
+    const n=QZ.qs.length,lf=QZ.left;
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg qz"><div class="wg-bar"><button type="button" class="wg-x" data-qzq aria-label="${esc(tr('Quit'))}">${DZ.BKX||''}</button><div class="wg-prog"><i data-qzbar style="width:${Math.min(100,QZ.ans.length/n*100)}%"></i></div><span class="wg-time${lf<=10000&&lf>0?' low':''}" data-qztime>${wmTi}<b data-qztm>${wgFmt(lf)}</b></span></div>
+<p class="qz-tt">${esc(tr(qzTLabel(QZ.rType)))} · ${esc(tr(qzLLabel(QZ.rDiff)))}</p>
+<div class="qz-meta"><span data-qzn>${esc(hxTr('Question {0} of {1}',Math.min(QZ.i+1,n),n))}</span><i class="qz-cb" data-qzcb></i></div><div class="qz-body" data-qzbody>${qzQHtml(QZ.qs[QZ.i])}</div></div></div>`;
+  };
+  // after a quiz: a harder level when it went very well, an easier one when it went badly (only when enough questions were answered)
+  const qzSuggest=(cur,n)=>{
+    const acc=cur.accuracy,ans=cur.answered|0,d=QZ.rDiff;
+    if(acc===null||acc===undefined||ans<Math.ceil(n*.5))return null;
+    if(acc>=85&&d!=='hard')return {to:d==='easy'?'normal':'hard',up:true};
+    if(acc<45&&d!=='easy')return {to:d==='hard'?'normal':'easy',up:false};
+    return null;
+  };
+  const qzResultHtml=()=>{
+    const r=QZ.res,n=QZ.qs.length;
+    const loc=QZ.ans.filter(a=>QZ.qs[a[0]]&&a[1]===QZ.qs[a[0]].ci).length;
+    const cur=r?r.result:{matches:loc,wrong:QZ.ans.length-loc,maxCombo:QZ.maxCombo,xpPaid:0,xp:0,answered:QZ.ans.length,total:n,accuracy:null,expired:false};
+    const m=cur.matches|0,pct=n?m/n:0;
+    const head=cur.expired?tr('This quiz ran out of time'):pct>=.9?tr('Excellent work!'):pct>=.7?tr('Good job!'):pct>=.5?tr('Keep practising!'):tr('Let\'s review and try again.');
+    const saveBox=QZ.saving?`<p class="wg-note">${esc(tr('Saving your quiz…'))}</p>`:QZ.err?`<div class="wg-err"><b>${esc(QZ.err)}</b><button type="button" class="wm-go buy" data-qzretry>${esc(tr('TRY AGAIN'))}</button></div>`:'';
+    const capNote=r&&cur.xp>cur.xpPaid?`<p class="wg-note">${esc(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'))}</p>`:'';
+    const un=n-(cur.answered|0);
+    const unNote=r&&un>0?`<p class="wg-note">${esc(hxTr('{0} questions were not answered.',un))}</p>`:'';
+    const rv=r&&r.review&&r.review.length?`<h3 class="wp-h">${esc(tr('Review your mistakes'))}</h3><div class="wp-list">${r.review.map(x=>`<div class="qz-rv"><b>${esc(x.prompt)}</b><p class="no">${esc(tr('Your answer'))}: ${esc(x.yours||'—')}</p><p class="yes">${esc(tr('Correct answer'))}: ${esc(x.correct)}</p></div>`).join('')}</div>`:'';
+    const note=QZ.note?`<p class="wg-note qz-pl">${esc(QZ.note)}</p>`:'';
+    const sg=r&&!QZ.err?qzSuggest(cur,n):null;
+    const sug=sg?`<div class="qz-sg"><p>${esc(sg.up?tr('Great score! Ready for a harder level?'):tr('This one was tough. An easier level may help.'))}</p><button type="button" class="qz-sgb ${sg.to}" data-qzsug="${sg.to}">${esc(hxTr('TRY {0} LEVEL',tr(qzLLabel(sg.to)).toUpperCase()))}</button></div>`:'';
+    const miss=r?r.missed|0:0;
+    const btns=QZ.saving||QZ.err?'':`${miss>0?`<button type="button" class="wm-go gold" data-qzweak>${esc(tr('PRACTISE WEAK TOPICS'))}</button>`:''}<button type="button" class="wm-go${miss>0?' buy':''}" data-qzagain>${esc(tr('PLAY AGAIN'))}</button><button type="button" class="wg-done" data-qznew>${esc(tr('NEW QUIZ'))}</button><button type="button" class="wg-done" data-qzdone>${esc(tr('DONE'))}</button>`;
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg wg-res"><div class="wg-resb qz-rb"><div class="wg-rh"><h1>${esc(head)}</h1><p class="qz-pill">${esc(tr(qzTLabel(QZ.rType)))} · ${esc(tr(qzLLabel(QZ.rDiff)))}</p></div>
+<div class="qz-score"><b>${m}</b><span>/ ${n}</span></div>
+<div class="wg-stats"><div class="wg-st"><small>${esc(tr('XP earned'))}</small><b>${QZ.saving?'…':(cur.xpPaid|0)}</b></div><div class="wg-st"><small>${esc(tr('Accuracy'))}</small><b>${cur.accuracy!==null&&cur.accuracy!==undefined?cur.accuracy+'%':'—'}</b></div></div>
+${saveBox}${capNote}${unNote}${note}${sug}${rv}</div><div class="wg-resa">${btns}</div></div></div>`;
+  };
+  const qzHtml=()=>{
+    if(QZ.phase==='result')return qzResultHtml();
+    if(QZ.phase==='play'&&QZ.qs.length)return qzRoundHtml();
+    return `<div class="scr n nd fx3 ff wg"><div class="wg-pg"><div class="wm-need"><b>${esc(tr('No quiz is running'))}</b></div><button type="button" class="wm-go" data-qzdone>${esc(tr('BACK'))}</button></div></div>`;
+  };
+  const qzAskQuit=()=>{
+    if(QZ.phase!=='play'||QZ.quit||QZ.ending)return;
+    const pg=R&&R.querySelector('.wg-pg');if(!pg)return;
+    QZ.quit=true;hap('light');
+    const d=document.createElement('div');d.className='wg-pop';d.setAttribute('data-qzpop','');
+    d.innerHTML=`<div class="wg-pc"><h2>${esc(tr('Leave this quiz?'))}</h2><p>${esc(tr('The questions you answered still count.'))}</p><button type="button" class="wm-go" data-qzkeep>${esc(tr('KEEP GOING'))}</button><button type="button" class="wg-done" data-qzleave>${esc(tr('LEAVE'))}</button></div>`;
+    pg.appendChild(d);
+  };
+  const qzResume=()=>{const p=R&&R.querySelector('[data-qzpop]');if(p)p.remove();QZ.quit=false;QZ.lastT=performance.now()};
+  const qzSave=async()=>{
+    QZ.saving=true;QZ.err='';
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/quiz/finish','POST',{id:QZ.round.id,ans:QZ.ans.map(a=>[a[0],a[1]]),activeMs:Math.round(QZ.active)}):null}catch(_){r=null}
+    QZ.saving=false;
+    if(r&&r.ok&&r.data&&r.data.result){
+      QZ.res=r.data;
+      if(!QZ.saved){
+        QZ.saved=true;
+        const weak=qzSaveStats(r.data.per,QZ.rDiff);
+        qzBestPut(QZ.rType,QZ.rDiff,r.data.result.matches|0,QZ.qs.length);
+        const mine=(r.data.per||[]).map(p=>p.title).filter(t=>weak.includes(t)).slice(0,2);
+        QZ.note=mine.length?hxTr('Your planner now gives more weight to: {0}.',mine.join(', ')):'';
+        if(QZ.home)QZ.home=Object.assign({},QZ.home,{missed:r.data.missed|0});
+        QZ.homeAt=0;
+      }
+      if((r.data.result.xpPaid|0)>0){try{lgLoad(true)}catch(_){}}
+      hap((r.data.result.matches|0)>=Math.ceil(QZ.qs.length*.7)?'success':'light');
+    }else QZ.err=(r&&r.data&&r.data.message)||tr('Could not save the quiz. Check your connection and try again.');
+    if(SCREENS[CUR]&&SCREENS[CUR].t==='Exam Quiz Round'&&QZ.phase==='result')go('Exam Quiz Round',true);
+  };
+  const qzEnd=why=>{
+    if(QZ.ending)return;QZ.ending=true;QZ.why=why;QZ.phase='result';
+    wgCue(why==='done'?'reveal':'ping');
+    go('Exam Quiz Round',true);
+    qzSave();
+  };
+  const qzBegin=rd=>{
+    // a question is "k|correct option|prompt|option|option..." (two options for true or false, four for the others)
+    const qs=(rd.questions||[]).map(q=>{const p=String(q.b).split('|');return {i:q.i,k:q.k||'q',kind:p[0],ci:+p[1],prompt:p[2]||'',opts:p.slice(3),term:q.a}}).filter(q=>q.opts.length>=2&&q.opts.length<=4&&q.ci>=0&&q.ci<q.opts.length);
+    QZ.round=rd;QZ.qs=qs;QZ.i=0;QZ.ans=[];QZ.pick=-1;QZ.locked=false;QZ.combo=0;QZ.maxCombo=0;
+    QZ.rType=rd.type||QZ.type;QZ.rDiff=rd.diff||QZ.diff;
+    QZ.left=Math.max(1000,rd.leftMs!=null?rd.leftMs:(rd.seconds||180)*1000);QZ.active=0;QZ.quit=false;QZ.ending=false;QZ.saving=false;QZ.err='';QZ.res=null;QZ.why='';QZ.saved=false;QZ.note='';
+    QZ.phase=qs.length?'play':'';
+  };
+  const qzStart=async btn=>{
+    if(QZ.busy)return;
+    QZ.busy=true;if(btn)btn.classList.add('busy');hap('press');
+    const idem='wq'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/quiz/start','POST',{subject:QZ.subject,type:QZ.type,diff:QZ.diff,idem}):null}catch(_){r=null}
+    QZ.busy=false;if(btn)btn.classList.remove('busy');
+    const rd=r&&r.ok&&r.data&&r.data.round;
+    if(!rd){
+      hap('buzz');
+      if(r&&r.status===404)toast(tr('Exam Quiz is not on your server yet. Deploy the latest backend, then try again.'),true);
+      else toast((r&&r.data&&r.data.message)||tr('Could not start. Check your connection and try again.'),true);
+      return;
+    }
+    qzBegin(rd);
+    if(!QZ.phase){toast(tr('Could not make a quiz. Try another subject.'),true);return}
+    go('Exam Quiz Round');
+  };
+  const qzPlay=()=>{
+    enter();
+    const run=RUN,here=()=>run===RUN&&R&&R.isConnected&&SCREENS[CUR]&&SCREENS[CUR].t==='Exam Quiz Round';
+    if(QZ.phase==='result'){
+      R.onclick=e=>{
+        const q=s=>e.target.closest(s);let b;
+        if(q('[data-qzretry]')){hap('light');qzSave();go('Exam Quiz Round',true);return}
+        if(b=q('[data-qzweak]')){hap('light');QZ.subject='weak';qzSet('studyos.qz.sub','weak');qzStart(b);return}
+        if(b=q('[data-qzsug]')){hap('light');QZ.diff=b.dataset.qzsug;qzSet('studyos.qz.diff',QZ.diff);qzStart(b);return}
+        if(b=q('[data-qzagain]')){hap('light');qzStart(b);return}
+        if(q('[data-qznew]')){hap('light');go('Exam Quiz');return}
+        if(q('[data-qzdone]')){hap('light');go(DZ.qzFrom==='Quick add'?'Home':'Word Match');return}
+      };
+      return;
+    }
+    if(QZ.phase!=='play'||!QZ.qs.length){R.onclick=e=>{if(e.target.closest('[data-qzdone]'))go('Exam Quiz')};return}
+    let tm=0;
+    const $=s=>R.querySelector(s);
+    const fast=QZ.rType==='tf'||QZ.rType==='speed';        // quick quizzes move on sooner after an answer
+    const tick=()=>{
+      if(!here()){clearInterval(tm);return}
+      const now=performance.now(),dt=Math.min(now-QZ.lastT,500);QZ.lastT=now;
+      if(QZ.quit||document.hidden||QZ.ending)return;
+      QZ.left-=dt;QZ.active+=dt;
+      const t=$('[data-qztm]');if(t)t.textContent=wgFmt(QZ.left);
+      const w=$('[data-qztime]');if(w)w.classList.toggle('low',QZ.left<=10000);
+      if(QZ.left<=0){clearInterval(tm);QZ.left=0;qzEnd('time')}
+    };
+    QZ.lastT=performance.now();tm=setInterval(tick,100);
+    const setCombo=n=>{const el=$('[data-qzcb]');if(!el)return;el.textContent=n>=2?tr('COMBO')+' x'+n:'';el.classList.toggle('on',n>=2)};
+    setCombo(QZ.combo);
+    const next=()=>{
+      if(!here()||QZ.ending)return;
+      QZ.i++;QZ.pick=-1;QZ.locked=false;
+      if(QZ.i>=QZ.qs.length){qzEnd('done');return}
+      const box=$('[data-qzbody]'),n=$('[data-qzn]'),bar=$('[data-qzbar]');
+      if(box){box.innerHTML=qzQHtml(QZ.qs[QZ.i]);if(!SOFT&&box.animate)box.animate([{opacity:0,transform:'translateX(24px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})}
+      if(n)n.textContent=hxTr('Question {0} of {1}',QZ.i+1,QZ.qs.length);
+      if(bar)bar.style.width=Math.min(100,QZ.ans.length/QZ.qs.length*100)+'%';
+    };
+    R.onclick=e=>{
+      const c=s=>e.target.closest(s);let b;
+      if(QZ.quit){
+        if(c('[data-qzkeep]')){hap('light');qzResume()}
+        else if(c('[data-qzleave]')){hap('light');qzResume();qzEnd('quit')}
+        return;
+      }
+      if(QZ.ending)return;
+      if(c('[data-qzq]')){qzAskQuit();return}
+      if(QZ.locked||!(b=c('[data-qzo]')))return;
+      const q=QZ.qs[QZ.i];if(!q)return;
+      const pick=+b.dataset.qzo,ok=pick===q.ci;
+      QZ.locked=true;QZ.pick=pick;QZ.ans.push([q.i,pick]);
+      R.querySelectorAll('[data-qzo]').forEach((x,i)=>{x.classList.add(i===q.ci?'ok':(i===pick?'bad':'dim'));x.disabled=true});
+      if(ok){QZ.combo++;QZ.maxCombo=Math.max(QZ.maxCombo,QZ.combo);wgCue('pop');hap('light')}
+      else{QZ.combo=0;hap('buzz')}
+      setCombo(QZ.combo);
+      const bar=$('[data-qzbar]');if(bar)bar.style.width=Math.min(100,QZ.ans.length/QZ.qs.length*100)+'%';
+      setTimeout(next,ok?(fast?450:800):(fast?1100:1700));
+    };
+  };
+  const qzHomePlay=()=>{
+    enter();
+    if(!D.guest&&CB.wordApi&&!QZ.loading&&(QZ.fresh||Date.now()-QZ.homeAt>20000))qzLoad();
+    R.onclick=e=>{
+      const q=s=>e.target.closest(s);let b;
+      if(q('[data-qzx]')){hap('light');go(DZ.qzFrom||'Word Match');return}
+      if(q('[data-qzfc]')){hap('light');if(CB.open)CB.open('flashcards');return}
+      if(b=q('[data-qztype]')){const k=b.dataset.qztype;if(k!==QZ.type){hap('light');QZ.type=k;qzSet('studyos.qz.type',k);qzSyncHome()}return}
+      if(b=q('[data-qzlvl]')){const k=b.dataset.qzlvl;if(k!==QZ.diff){hap('light');QZ.diff=k;qzSet('studyos.qz.diff',k);qzSyncHome()}return}
+      if(b=q('[data-qzsub]')){const k=b.dataset.qzsub;hap('light');if(k!==QZ.subject){QZ.subject=k;qzSet('studyos.qz.sub',k);qzSyncHome()}return}
+      if(b=q('[data-qzgo]')){qzStart(b);return}
+    };
+  };
+  SCREENS.push({t:'Exam Quiz',d:'Exam Quiz',g:'League',spec:{m:'Pick a subject (or Weak topics) and start a 10-question multiple-choice quiz.',h:'Light taps.',s:'No sounds.'},html:qzHomeHtml,play:qzHomePlay});
+  SCREENS.push({t:'Exam Quiz Round',d:'An Exam Quiz round',g:'League',spec:{m:'Ten multiple-choice questions against a three-minute clock, then your score and a review of what you got wrong.',h:'Light tap on every answer, a buzz for a wrong one, success for a good score.',s:'Small sounds for right answers and the end.'},html:qzHtml,play:qzPlay});
 
 }
 
@@ -7563,6 +7950,8 @@ function backDest(t,commit){
   else if(t==='League week')to='League';
   else if(t==='Word Match')to=DZ.wmFrom||'League';
   else if(t==='Word Match round'||t==='Word Game'||t==='Word Progress')to='Word Match';
+  else if(t==='Exam Quiz')to=DZ.qzFrom||'Word Match';
+  else if(t==='Exam Quiz Round')to='Exam Quiz';
   return to;
 }
 DZ.backDest=backDest;

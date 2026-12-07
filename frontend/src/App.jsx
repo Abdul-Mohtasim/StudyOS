@@ -103,6 +103,7 @@ import {
   useFlashcards,
   useGrades,
 } from "./StudyTools";
+import { generateCardsFromNote } from "./srs";
 import { fetchAuth, flushOfflineQueue, readCachedMe, readCachedApi, useOfflineStatus, getOfflineInfo, clearSavedCopy } from "./offline";
 import {
   forgetOfflineAccounts,
@@ -1250,6 +1251,10 @@ useEffect(() => {
 
   // ---------- Flashcards, grades, reminders, offline sync ----------
   const flashcards = useFlashcards(authToken, API_BASE_URL);
+  // The Word Match games read the student's cards and notes through these holders, so they always see the latest ones.
+  const fcLive = useRef(flashcards);
+  fcLive.current = flashcards;
+  const notesLive = useRef([]);
   const gradeTracker = useGrades(authToken, API_BASE_URL);
   const [flashcardNoteId, setFlashcardNoteId] = useState("");
   const [reminderPrefs, setReminderPrefs] = useState(loadReminderPrefs);
@@ -5535,6 +5540,7 @@ async function undoDeleteTask() {
     };
   })() : null;
 
+  notesLive.current = subjectNotes;
   const designActions = IS_NATIVE ? {
     shopBuy,
     shopGift,
@@ -5560,6 +5566,19 @@ async function undoDeleteTask() {
     rewardChestOpen,
     intelApi,
     wordApi,
+    // Games from the student's own flashcards and notes (practice rounds, see design/engine.js).
+    cardsGet: () => (fcLive.current?.cards || []).map((c) => ({ id: c.id, front: c.front, back: c.back, subject: c.subject || "", reps: c.reps || 0, lapses: c.lapses || 0, dueAt: c.dueAt || "" })),
+    noteCardsGet: () => {
+      const out = [];
+      for (const n of notesLive.current || []) {
+        let list = [];
+        try { list = generateCardsFromNote(n); } catch { list = []; }
+        for (const c of list) out.push({ id: "", front: c.front, back: c.back, subject: n.subject && n.subject !== "Personal" ? n.subject : "", reps: 0, lapses: 0, dueAt: "" });
+        if (out.length > 600) break;
+      }
+      return out;
+    },
+    cardReview: (id, grade) => { if (id && [0, 1, 2, 3].includes(grade) && fcLive.current) fcLive.current.review(id, grade); },
     leagueLoad,
     achievementsLoad,
     sendCongrats,

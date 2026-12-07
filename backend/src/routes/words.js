@@ -4,6 +4,7 @@ const express = require("express");
 const requireAuth = require("../middleware/auth");
 const words = require("../services/wordMatch");
 const games = require("../services/wordGames");
+const quiz = require("../services/wordQuiz");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -55,6 +56,22 @@ router.post("/game/start", async (req, res) => {
 router.post("/game/finish", async (req, res) => {
   try { send(res, await games.finishGame(req.student._id, req.body || {})); }
   catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not save the round. Try again." }); }
+});
+// Exam Quiz (see services/wordQuiz.js)
+// GET  /api/words/quiz/weak                   -> { missed, subjects: [weakest subjects] }
+// POST /api/words/quiz/start { subject: key | "vocab" | "mix" | "weak", type: mcq | term | name | tf | spell | speed | mixed, diff: easy | normal | hard, idem } -> { round }
+// POST /api/words/quiz/finish { id, ans: [[question id, chosen option], ...], activeMs } -> { result, review, per, missed }
+router.get("/quiz/weak", async (req, res) => {
+  try { send(res, await quiz.weak(req.student._id)); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not load your weak topics." }); }
+});
+router.post("/quiz/start", async (req, res) => {
+  try { send(res, await quiz.startQuiz(req.student._id, req.body || {})); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not start the quiz." }); }
+});
+router.post("/quiz/finish", async (req, res) => {
+  try { send(res, await quiz.finishQuiz(req.student._id, req.body || {})); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not save the quiz. Try again." }); }
 });
 router.get("/progress", async (req, res) => {
   try { send(res, await games.progress(req.student._id)); }

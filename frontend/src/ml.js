@@ -101,11 +101,29 @@ export function lateRisk(model, t, today = dayOfDate(new Date())) {
   return { p: sig(z), left };
 }
 
-const gradeWeak = (grades, subject) => {
+// Exam Quiz scores per subject name: { "Biology": { r: right, w: wrong } }. A quiz subject and a task subject match when they start alike
+// ("Maths" and "Mathematics", "Computer" and "Computer Science"); History is matched by the word itself.
+const key4 = (s) => { const t = lc(s); return t.includes("history") ? "hist" : t.replace(/[^a-z]/g, "").slice(0, 4); };
+const quizOf = (quiz, subject) => {
+  if (!quiz || typeof quiz !== "object") return null;
+  const k = key4(subject);
+  if (k.length < 3) return null;
+  let r = 0, w = 0;
+  for (const [name, v] of Object.entries(quiz)) if (v && key4(name) === k) { r += Number(v.r) || 0; w += Number(v.w) || 0; }
+  const n = r + w;
+  return n >= 10 ? { acc: (100 * r) / n, n } : null;                       // fewer than 10 answers say too little
+};
+// "weak" 0..1 from the grade tracker and the quiz scores. Both are shrunk toward 70 so one score cannot decide.
+const gradeWeak = (grades, subject, quiz) => {
   const g = (grades || []).filter((x) => lc(x.subject) === lc(subject) && Number.isFinite(Number(x.percent)));
-  if (!g.length) return { weak: 0, avg: null };
-  const avg = (g.reduce((s, x) => s + Number(x.percent), 0) + 70 * 2) / (g.length + 2);     // shrunk toward 70 so one score cannot decide
-  return { weak: clamp((75 - avg) / 50, 0, 1), avg: Math.round(avg) };
+  let avg = g.length ? (g.reduce((s, x) => s + Number(x.percent), 0) + 70 * 2) / (g.length + 2) : null;
+  const qz = quizOf(quiz, subject);
+  if (qz) {
+    const k = Math.min(4, qz.n / 5), qAvg = (qz.acc * k + 70 * 2) / (k + 2);
+    avg = avg === null ? qAvg : avg * 0.6 + qAvg * 0.4;
+  }
+  if (avg === null) return { weak: 0, avg: null, quiz: false };
+  return { weak: clamp((75 - avg) / 50, 0, 1), avg: Math.round(avg), quiz: !!qz };
 };
 
 // Rank the open tasks. Returns { list: [{ id, score, risk, reasons }], status }
@@ -122,7 +140,7 @@ export function rankTasks(D = {}, today = dayOfDate(new Date())) {
     const left = r === null ? null : r === 1 ? -1 : r.left;
     const urg = left === null ? 0.1 : left < 0 ? 1.1 : left === 0 ? 0.95 : Math.max(0.12, Math.exp(-left / 4));
     const ed = exams.get(lc(t.subject)), exam = ed !== undefined && ed <= 14 ? ((14 - ed) / 14) * 0.9 : 0;
-    const gw = gradeWeak(D.grades, t.subject);
+    const gw = gradeWeak(D.grades, t.subject, D.quiz);
     const mins = Number(t.minutes) > 0 ? Number(t.minutes) : 25;
     const quick = 1 - Math.min(mins, 90) / 90, pri = t.priority === "high" ? 1 : t.priority === "low" ? 0 : 0.5;
     const c = { risk: 0.38 * risk, urg: 0.27 * urg, exam: 0.15 * exam, weak: 0.10 * gw.weak, pri: 0.05 * pri, quick: 0.05 * quick };
@@ -132,7 +150,7 @@ export function rankTasks(D = {}, today = dayOfDate(new Date())) {
     if (ed !== undefined && ed <= 14) reasons.push({ k: "exam", n: ed, w: c.exam * 4 });
     if (left === 0) reasons.push({ k: "today", w: 1.2 });
     if (r && r !== 1 && r.p >= 0.55) reasons.push({ k: "late", p: Math.round(r.p * 100), w: c.risk * 2.2 });
-    if (gw.avg !== null && gw.weak >= 0.2) reasons.push({ k: "weak", avg: gw.avg, w: c.weak * 4 });
+    if (gw.avg !== null && gw.weak >= 0.2) reasons.push({ k: "weak", avg: gw.avg, q: gw.quiz ? 1 : 0, w: c.weak * 4 });
     const sc = model.counts.get(lc(t.subject) || "_");
     if (model.status.trained && sc && sc.n >= 3 && rateOf(sc, 0) >= 0.55) reasons.push({ k: "habit", subject: t.subject, w: 0.5 });
     if (mins <= 15 && !reasons.length) reasons.push({ k: "quick", min: mins, w: 0.2 });

@@ -241,7 +241,7 @@ async function finish(studentId, body) {
   const id = body && typeof body.id === "string" && /^[a-f0-9]{24}$/i.test(body.id) ? body.id : "";
   if (!id) return fail(400, "Unknown round.");
   const round = await WordRound.findOne({ _id: id, student: studentId }).lean();
-  if (!round || round.mode === "game" || round.mode === "daily") return fail(404, "Unknown round.");   // word games are judged in wordGames.js
+  if (!round || ["game", "daily", "quiz"].includes(round.mode)) return fail(404, "Unknown round.");   // word games and quizzes are judged in wordGames.js / wordQuiz.js
   if (round.status !== "live") return after(studentId, round);       // already finished: show the same result again
 
   const now = Date.now();
@@ -275,7 +275,7 @@ async function extend(studentId, body) {
   if (!id) return fail(400, "Unknown round.");
   if (!IDEM.test(idem)) return fail(400, "Could not add the extra minute. Try again.");
   const round = await WordRound.findOne({ _id: id, student: studentId }).lean();
-  if (!round || round.mode === "game" || round.mode === "daily") return fail(404, "Unknown round.");
+  if (!round || ["game", "daily", "quiz"].includes(round.mode)) return fail(404, "Unknown round.");
   const fresh = async () => { const d = await Student.findById(studentId).select("timerBoosts").lean(); return (d && d.timerBoosts) || 0; };
   if (round.status !== "live") return fail(409, "This round is already over.", { timerBoosts: await fresh() });
   const view = (r, n) => ({ ok: true, seconds: BOOST_SECONDS, durationMs: r.durationMs, timerBoosts: n });
