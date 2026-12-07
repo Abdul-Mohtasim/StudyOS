@@ -16,8 +16,18 @@ public class ReminderReceiver extends BroadcastReceiver {
             ReminderScheduler.snooze(context, id, title, body, mood);
             return;
         }
+        if (ReminderScheduler.ACTION_STREAK_KEEP.equals(intent.getAction())) {
+            ReminderScheduler.streakKeep(context);
+            return;
+        }
+        if ("streakalert".equals(intent.getStringExtra("kind"))) {
+            // "1 hour left" / "15 minutes left": the same notification again with a sound
+            ReminderScheduler.streakAlert(context, intent.getLongExtra("endAt", 0L), body);
+            return;
+        }
         if ("streakrisk".equals(intent.getStringExtra("kind"))) {
-            ReminderScheduler.showStreakRisk(context, id, intent.getLongExtra("endAt", 0L), body, mood);
+            // always the same notification (STREAK_RISK_ID), whatever day this alarm was set for, so studying can remove it
+            ReminderScheduler.showStreakRisk(context, ReminderScheduler.STREAK_RISK_ID, intent.getLongExtra("endAt", 0L), body, mood);
             return;
         }
         ReminderScheduler.show(context, id, title, body, mood);

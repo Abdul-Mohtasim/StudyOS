@@ -309,10 +309,10 @@ async function progress(studentId) {
   const stats = doc.wordStats && typeof doc.wordStats === "object" ? doc.wordStats : {};
   const rows = await WordRound.find({ student: studentId, status: "done" }).select("mode kind matches xpPaid").limit(800).lean();
   const mk = () => ({ rounds: 0, right: 0, xp: 0 });
-  const games = { card: mk(), unscramble: mk(), missing: mk(), tf: mk(), daily: mk(), quiz: mk() };
+  const games = { card: mk(), unscramble: mk(), missing: mk(), tf: mk(), daily: mk(), quiz: mk(), practice: mk() };
   let rounds = 0, xp = 0;
   for (const r of rows) {
-    const key = r.mode === "daily" ? "daily" : r.mode === "quiz" ? "quiz" : r.mode === "game" ? r.kind : "card";
+    const key = r.mode === "daily" ? "daily" : r.mode === "quiz" ? "quiz" : r.mode === "practice" ? "practice" : r.mode === "game" ? r.kind : "card";
     if (!games[key]) continue;
     games[key].rounds++; games[key].right += r.matches | 0; games[key].xp += r.xpPaid | 0;
     rounds++; xp += r.xpPaid | 0;

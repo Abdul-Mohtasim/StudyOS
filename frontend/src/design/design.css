@@ -6725,3 +6725,98 @@ textarea.ic-ta{min-height:72px}
 .dz .qz-ft .qz-sum+.wm-go{margin-top:0}
 @media (max-width:340px){.dz .qz-types{grid-template-columns:1fr}.dz .qz-l small{display:none}}
 @media (prefers-reduced-motion:reduce){.dz .qz-tfo.bad{animation:none}}
+
+/* ==================== Card practice XP and Save as flashcards ==================== */
+.dz .wms-tgs{margin-top:calc(2*var(--u))}
+.dz .wms-save{margin-top:calc(2.4*var(--u));border-color:#fff;background:rgba(255,255,255,.14)}
+.dz .wms-save.busy{opacity:.6;pointer-events:none}
+.dz .wg-res .wg-done[data-wgxpretry],.dz .wg-res .wg-done[data-gmxpretry]{margin-top:6px}
+
+/* ==================== Notifications > Reminders: the "Save your streak" countdown group ==================== */
+.dz .nt .ngrp.ncd .nr[data-scx]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dz .nt .ngrp.ncd .nr[data-scx]:active{background:rgba(255,255,255,.04)}
+.dz .nt .ngrp.ncd .ncr{flex-direction:column;align-items:stretch;gap:10px;cursor:default}
+.dz .nt .ngrp.ncd .ncr>b{flex:none}
+.dz .nt .ngrp.ncd .ncr>small{margin:0;padding:0;color:#aab2b9}
+.dz .nt .ncl-w{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dz .nt .ncl{height:44px;padding:0 6px;border:2px solid #3a4651;border-radius:12px;background:none;color:#cfd4d9;font:700 14px/1 var(--body);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.dz .nt .ncl.on{border-color:#ff5b4d;background:rgba(255,91,77,.16);color:#ffb3aa}
+.dz .nt .ncl:active:not(:disabled){transform:scale(.97)}
+.dz .nt .ncl:disabled{opacity:.4;cursor:default}
+.dz .nt .nr.dim small{color:#5c6872}
+.dz .nt .nr.dim .ptg{opacity:.5}
+.dz .scr.nd.lt.nt .ncl{border-color:var(--track);color:var(--ink)}
+.dz .scr.nd.lt.nt .ncl.on{border-color:#e0453a;background:rgba(224,69,58,.12);color:#b3261e}
+.dz .scr.nd.lt.nt .ngrp.ncd .ncr>small{color:var(--mut)}
+@media (max-width:340px){.dz .nt .ncl{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.dz .nt .ncl{transition:none}}
+
+/* ==== v262: League week result: the trophy row, the break and the slide ==== */
+.dz .lw{--stH:clamp(190px,32vh,270px)}
+.dz .lw-st{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));height:var(--stH);overflow:hidden;overflow-x:clip;overflow-y:visible;z-index:2}
+.dz .lw-cl{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;box-sizing:border-box;will-change:transform}
+.dz .lw-tb{position:relative;flex:none;width:clamp(100px,min(34vw,21vh),150px);aspect-ratio:128/160}
+.dz .lw-tb>*{pointer-events:none}
+.dz .lw-whole,.dz .lw-bs,.dz .lw-pc{position:absolute;inset:0;background:var(--ti) center/100% 100% no-repeat;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
+.dz .lw-bs{clip-path:inset(64% 0 0 0);display:none}
+.dz .lw-pc{display:none;will-change:transform}
+.dz .lw-tb.brk .lw-whole,.dz .lw-tb.brk .lw-ck{display:none}
+.dz .lw-tb.brk .lw-bs,.dz .lw-tb.brk .lw-pc{display:block}
+.dz .lw-nw{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
+.dz .lw-pk{position:absolute;left:-165%;bottom:0;width:100%;height:100%;object-fit:contain;opacity:.92}
+.dz .lw-ck{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dz .lw-ck path{opacity:0;filter:drop-shadow(0 0 3px rgba(255,255,255,.9))}
+.dz .lw-fl{position:absolute;left:50%;top:30%;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(190,240,255,.8) 35%,transparent 70%);opacity:0}
+.dz .lw-db{position:absolute;left:50%;top:30%;border-radius:2px;will-change:transform,opacity}
+.dz .lw-sp{position:absolute;left:50%;top:30%;width:14px;height:3px;border-radius:2px;background:#fff;opacity:0}
+.dz .lw-tw{position:absolute;width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0}
+.dz .lw-a,.dz .lw-b{inset:auto;left:0;right:0;bottom:0;top:calc(var(--stH) + 56px + env(safe-area-inset-top,0px));padding:0 20px calc(22px + env(safe-area-inset-bottom,0px))}
+.dz .lw-t,.dz .lw-t2{margin-top:clamp(8px,2vh,18px)}
+.dz .lw-card{margin-top:clamp(10px,2.4vh,20px)}
+
+/* ==== v263: Double Gems prize page: a deep ruby page with still faceted gems (no bubbles) ==== */
+.dz .cx.gemd .cx-fin{background:linear-gradient(to bottom,#4a1038 0,#3a0f33 40%,#26102c 78%,#1a0e22 100%)}
+.dz .cx.gemd .cx-fb{overflow:hidden}
+.dz .gd-glow{position:absolute;left:50%;top:30%;width:92%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,92,128,.34) 0,rgba(255,92,128,.12) 42%,transparent 70%)}
+.dz .gd-floor{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(to top,rgba(255,92,128,.14),transparent)}
+.dz .gd-g{position:absolute;display:block;filter:saturate(.8) drop-shadow(0 6px 10px rgba(0,0,0,.35));pointer-events:none}
+.dz .gd-g svg,.dz .gd-s svg{display:block;width:100%;height:auto}
+.dz .gd-s{position:absolute;display:block;color:#ffd9e2;opacity:.2;animation:gdTw 3.4s ease-in-out infinite;pointer-events:none}
+@keyframes gdTw{0%,100%{opacity:.14;transform:scale(.8)}50%{opacity:.85;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.dz .gd-s{animation:none;opacity:.5}}
+
+/* ==== v263: Edit profile: Save changes slides in only when something changed ==== */
+.ss .spw{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(12px) scale(.9);pointer-events:none;transition:grid-template-rows .34s cubic-bezier(.2,.9,.3,1),opacity .24s ease,transform .34s cubic-bezier(.2,.9,.3,1)}
+.ss .spw.on{grid-template-rows:1fr;opacity:1;transform:none;pointer-events:auto}
+.ss .spw .spi{min-height:0;overflow:hidden;padding:0 8px 8px}
+@media (prefers-reduced-motion:reduce){.ss .spw{transition:none}}
+
+/* ==== v263: Streak calendar: flame + smoke on studied days, the blue Streak Freeze pin, red missed days ==== */
+.dz .svrow.simple span.on{overflow:visible}
+.dz .svrow.simple .fc{position:absolute;left:50%;bottom:calc(100% - 9px);width:14px;height:19px;margin-left:-7px;display:block;pointer-events:none;z-index:2}
+.dz .svrow.simple .fc .fl{position:absolute;left:0;bottom:0;width:100%;height:100%;display:block;transform-origin:50% 100%;filter:drop-shadow(0 0 4px rgba(255,140,30,.65));animation:fcIgnite .55s cubic-bezier(.3,1.5,.5,1) var(--fd,.1s) backwards,fcFlick 1.35s ease-in-out calc(var(--fd,.1s) + .55s) infinite}
+.dz .svrow.simple .fc .sm{position:absolute;left:50%;bottom:55%;width:11px;height:11px;margin-left:-5.500px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,170,.6) 0,rgba(150,120,110,.34) 45%,rgba(120,100,100,0) 72%);opacity:0;animation:fcSmoke 2.8s ease-out infinite;animation-delay:calc(var(--fd,.1s) + .5s)}
+.dz .svrow.simple .fc .sm.b{animation-delay:calc(var(--fd,.1s) + 1.4s);--sx:-7px}
+.dz .svrow.simple .fc .sm.c{animation-delay:calc(var(--fd,.1s) + 2.1s);--sx:5px;width:9px;height:9px}
+@keyframes fcIgnite{0%{transform:scale(0) translateY(6px);opacity:0}60%{transform:scale(1.3) translateY(0);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes fcFlick{0%,100%{transform:scale(1,1) skewX(0)}25%{transform:scale(.94,1.08) skewX(3deg)}55%{transform:scale(1.05,.93) skewX(-3deg)}80%{transform:scale(.97,1.05) skewX(2deg)}}
+@keyframes fcSmoke{0%{transform:translate(0,4px) scale(.4);opacity:0}15%{opacity:.6}100%{transform:translate(var(--sx,6px),-30px) scale(1.9);opacity:0}}
+.dz .svrow.simple span.ice{border:0!important;background:none!important;box-shadow:none!important;width:34px;height:40px;overflow:visible;border-radius:0}
+.dz .svrow.simple span.ice .fp{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28));transform-origin:50% 0;animation:fcPin .5s cubic-bezier(.3,1.5,.5,1) var(--fd,.1s) backwards}
+@keyframes fcPin{0%{transform:translateY(-14px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.dz .svband{position:absolute;top:3px;height:40px;border-radius:20px;background:#1f3a4a;z-index:0;animation:fcBand .4s ease-out backwards}
+.dz .svband.miss{background:#47262d}
+@keyframes fcBand{from{opacity:0;transform:scaleX(.6)}to{opacity:1;transform:none}}
+.dz .svrow.simple span.ms{color:#ff4455!important;font-weight:800}
+@media (prefers-reduced-motion:reduce){.dz .svrow.simple .fc .fl,.dz .svrow.simple .fc .sm,.dz .svrow.simple span.ice .fp,.dz .svband{animation:none}.dz .svrow.simple .fc .sm{display:none}}
+/* ==== v263: Settings sign out: smaller, outlined, coral ==== */
+.dz .sout,.dz .scr .sout{height:44px!important;gap:9px!important;border:2px solid rgba(255,112,132,.5)!important;border-radius:14px!important;background:rgba(255,112,132,.08)!important;color:#ff8a9c!important;font:800 13px var(--body)!important;letter-spacing:.09em!important;box-shadow:none!important}
+.dz .sout:active{transform:scale(.98)!important;background:rgba(255,112,132,.16)!important;box-shadow:none!important}
+.dz .sout img.soimg{width:20px!important;height:20px!important}
+.dz .scr.lt .sout,.dz .lt .sout{color:#c2334f!important;border-color:rgba(194,51,79,.45)!important;background:rgba(194,51,79,.07)!important}
+/* ==== v263: friend celebration sheet: smaller picture, badge, title and buttons ==== */
+.dz .fnw .fn-pt{width:clamp(92px,26vw,124px)!important}
+.dz .fnw .fn-bd{width:34px!important;height:34px!important;padding:7px!important;right:-4px!important}
+.dz .fnw .fn-t{font-size:clamp(16px,4.6vw,20px)!important;margin-top:clamp(10px,2.4vh,18px)!important}
+.dz .fnw .fn-go{height:46px!important;font-size:13.5px!important;margin-top:clamp(12px,3vh,22px)!important;border-radius:14px!important}
+.dz .fnw .fn-ds{height:42px!important;font-size:13px!important}

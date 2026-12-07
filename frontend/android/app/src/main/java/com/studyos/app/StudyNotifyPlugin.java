@@ -157,14 +157,27 @@ public class StudyNotifyPlugin extends Plugin {
             ReminderScheduler.STREAK_RISK_ID,
             end == null ? 0L : end.longValue(),
             call.getString("body", ""),
-            call.getString("mood", "worried"));
+            call.getString("mood", "angry"),
+            Boolean.TRUE.equals(call.getBoolean("quiet", false)));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void streakDeadline(PluginCall call) {
+        Double end = call.getDouble("endAt", 0.0);
+        ReminderScheduler.streakDeadline(getContext(), end == null ? 0L : end.longValue());
         call.resolve();
     }
 
     @PluginMethod
     public void cancelOne(PluginCall call) {
         Integer id = call.getInt("id", ReminderScheduler.STREAK_RISK_ID);
-        ReminderScheduler.cancelOne(getContext(), id == null ? ReminderScheduler.STREAK_RISK_ID : id);
+        int which = id == null ? ReminderScheduler.STREAK_RISK_ID : id;
+        if (which == ReminderScheduler.STREAK_RISK_ID && Boolean.TRUE.equals(call.getBoolean("keep", false))) {
+            ReminderScheduler.streakHide(getContext());   // switched off in the settings: away, but the day is not "saved"
+        } else {
+            ReminderScheduler.cancelOne(getContext(), which);
+        }
         call.resolve();
     }
 

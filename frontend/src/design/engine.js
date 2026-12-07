@@ -655,16 +655,49 @@ const nsc=(t,body,hub)=>({t:hub?'Notifications':'Notifications · '+t,d:hub?'Rem
    if(a==='ic'){NS[k]=NS[k]?0:1;b.classList.toggle('on',!!NS[k]);hap('medium');b.animate([{transform:'scale(.84)'},{transform:'scale(1.08)'},{transform:'none'}],{duration:260})}
    else if(a==='tg'){NS[k]=NS[k]?0:1;$('.ptg',b).classList.toggle('off',!NS[k]);hap('medium');refresh()}
    else if(a==='tm'){if(b.classList.contains('dim')){hap('tick');return}NS[k]=(NS[k]+30)%1440;$('[data-t='+k+']',b).textContent=fm(NS[k]);hap('tick')}}}});
+/* "Save your streak" countdown: the only switches on this page that are real. They read and change the app's reminder settings (CB.remGet / CB.remSet).
+   Shown only when the app provides them (the phone app does). */
+const scVal=()=>{try{return CB.remGet?CB.remGet():null}catch(_){return null}};
+const scTg=(on,k,title,note,dim)=>`<div class="nr${dim?' dim':''}" data-scx="${k}" role="switch" aria-checked="${on?'true':'false'}" tabindex="0"><div><b style="display:block">${tr(title)}</b><small>${note}</small></div><div class="ptg${on?'':' off'}"><i></i></div></div>`;
+const scGrp=()=>{
+  const v=scVal();if(!v)return '';
+  const on=v.streakLive,h=v.streakLead;
+  const lead=[4,3,2].map(n=>`<button type="button" class="ncl${h===n?' on':''}" data-scx="lead" data-v="${n}" aria-pressed="${h===n}"${on?'':' disabled'}>${tr('{0} h left').replace('{0}',n)}</button>`).join('');
+  return `<div class="ngrp ncd" data-scgrp>`
+   +scTg(on,'live','Save your streak countdown',tr('A red countdown with the angry flame, until you study.'),false)
+   +`<div class="nr plain ncr${on?'':' dim'}"><b>${tr('Start the countdown when')}</b><div class="ncl-w" role="group" aria-label="${tr('Start the countdown when')}">${lead}</div><small>${tr('Counted from the last time you studied: it starts {0} hours before your 24 hours are up.').replace('{0}',h)}</small></div>`
+   +scTg(on&&v.lastHour,'last','Last-hour alerts',tr('Alerts when 1 hour and 15 minutes are left.'),!on)
+   +`</div>`;
+};
 const hubRow=(t,d,to)=>`<div class="nr" data-a="open" data-t="Notifications · ${to}"><div><b style="display:block">${t}</b><small>${d}</small></div>${CHN}</div>`;
 const NSC=[
  nsc('',()=>grp([hubRow('Reminders','Daily practice and streak reminders','Reminders'),hubRow('Feed','Likes, comments and friend news on your Feed','Feed'),hubRow('Friends','Updates on new followers and your friends’ achievements','Friends'),hubRow('Leaderboards','Progress updates on your league','Leaderboards'),hubRow('Friend Nudges','Reminders from friends','Friend Nudges'),hubRow('Announcements','Updates on new features, promotions, and events','Announcements')]),true),
- nsc('Reminders',()=>grp([nic('Practice reminder','pm'),ntg('Smart scheduling','smart'),ntm('Reminder time','rt')])+grp([nic('Streak Freeze Used','pm'),nic('Streak Saver','p'),nic('Weekly progress','m')])+grp([ntg('Calendar integration','cal'),ntm('Start time','st',1)])),
+ nsc('Reminders',()=>grp([nic('Practice reminder','pm'),ntg('Smart scheduling','smart'),ntm('Reminder time','rt')])+scGrp()+grp([nic('Streak Freeze Used','pm'),...(scVal()?[]:[nic('Streak Saver','p')]),nic('Weekly progress','m')])+grp([ntg('Calendar integration','cal'),ntm('Start time','st',1)])),
  nsc('Feed',()=>`<div class="ngrp fnp" data-fnpage>${DZ.fnRows?DZ.fnRows():''}</div><p class="fnp-n">${tr('Turn off what you do not want to hear about. You still see everything inside the Feed.')}</p>`),
  nsc('Friends',()=>grp([nic('New follower','pm'),nic('Friend activity','pm'),nic('Friend Streak invites','p')])),
  nsc('Leaderboards',()=>grp([nic('League status','p')])),
  nsc('Friend Nudges',()=>grp([nic('Friend Streaks','p'),nic('Study Quests','p'),nic('Study Groups','p')])),
  nsc('Announcements',()=>grp([nic('News + promotions','pm'),nic('Product updates + learning tips','pm'),nic('Research invitations','m')]))
 ];
+{const f=NSC.find(x=>x.t==='Notifications · Reminders');if(f){const op=f.play;f.play=function(){op.call(this);const old=R.onclick;let busy=false;
+  const redraw=()=>{const g=$('[data-scgrp]',R);if(!g)return;const t=document.createElement('div');t.innerHTML=scGrp();if(t.firstElementChild)g.replaceWith(t.firstElementChild)};
+  const press=async b=>{
+   const k=b.dataset.scx,v=scVal();if(!v||!CB.remSet)return;
+   if(b.disabled||b.classList.contains('dim')){hap('tick');return}
+   let patch=null;
+   if(k==='live')patch={streakLive:!v.streakLive};
+   else if(k==='last')patch={lastHour:!v.lastHour};
+   else if(k==='lead'){const n=+b.dataset.v;if(n===v.streakLead)return;patch={streakLead:n}}
+   if(!patch)return;
+   busy=true;hap('medium');
+   let r=null;try{r=await CB.remSet(patch)}catch(_){r=null}
+   busy=false;
+   if(!r||!r.ok){hap('buzz');toast((r&&r.message)||tr('Could not change this. Try again.'),true)}
+   redraw();
+  };
+  R.onclick=e=>{const b=e.target.closest('[data-scx]');if(!b){if(old)old(e);return}if(busy)return;press(b)};
+  R.onkeydown=e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-scx]');if(!b||b.tagName==='BUTTON'||busy)return;e.preventDefault();press(b)};
+ }}}
 {const f=NSC.find(x=>x.t==='Notifications · Feed');if(f){const op=f.play;f.play=function(){op.call(this);const old=R.onclick;R.onclick=e=>{const g=e.target.closest('[data-fntg]');if(g){if(DZ.fnToggle)DZ.fnToggle(g.dataset.fntg);return}if(old)old(e)};if(DZ.fnFetch)DZ.fnFetch()}}}
 {const k=IDX('Privacy settings');SCREENS.splice(k>=0?k+1:SCREENS.length,0,...NSC)}
 })();
@@ -1773,10 +1806,16 @@ if(!DZ.__pfBound){
   SCREENS[k].html=()=>{
     const first=esc(D.first||''),last=esc(D.last||''),user=esc(D.username||''),mail=esc(D.email||'');
     return eh().replace('<div class="sfl">First name</div>',pfRowHtml()+'<div class="sfl">First name</div>').replace('value="Aisha"','value="'+first+'" data-f="first" maxlength="30"').replace('value="Rahman"','value="'+last+'" data-f="last" maxlength="30"').replace('value="aisha_rahman"','value="'+user+'" data-f="username" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false"').replace('<div class="sfl">Password</div><input class="sin" type="password" value="studyos8">','<div class="sfl">Current password</div><div class="pwr"><input class="sin" type="password" data-f="curpw" placeholder="Only to change it" autocomplete="current-password" maxlength="128"><button type="button" class="pwe" data-eye aria-label="Show password"></button></div><div class="sfl">New password</div><div class="pwr"><input class="sin" type="password" data-f="newpw" placeholder="Leave empty to keep it" autocomplete="new-password" maxlength="128"><button type="button" class="pwe" data-eye aria-label="Show password"></button></div>').replace('value="aisha.rahman@gmail.com"','value="'+mail+'" readonly style="opacity:.6"')
-      .replace('<button class="sbtn red" type="button" data-del','<button class="spsave" type="button" data-savep>Save changes</button><button class="sbtn red" type="button" data-del');
+      .replace('<button class="sbtn red" type="button" data-del','<div class="spw" data-spw aria-hidden="true"><div class="spi"><button class="spsave" type="button" data-savep tabindex="-1">Save changes</button></div></div><button class="sbtn red" type="button" data-del');
   };
-  SCREENS[k].play=()=>{ep();const old=R.onclick;R.onclick=async e=>{
-    if(e.target.closest('[data-savep]')){const f=$('[data-f=first]',R).value.trim(),l=$('[data-f=last]',R).value.trim();const name=(f+' '+l).trim();if(name.length<2){toast('Enter your name (2 to 40 letters)');return}hap('press');const un=($('[data-f=username]',R).value||'').trim().toLowerCase(),cp=$('[data-f=curpw]',R).value,np=$('[data-f=newpw]',R).value;if(un&&!/^[a-z0-9_.]{3,30}$/.test(un)){toast('Username: 3 to 30 letters, numbers, . or _');return}if(np&&!cp){toast('Enter your current password to change it');return}if(np&&(np.length<8||!/\d/.test(np))){toast('New password needs 8+ characters and a number');return}const sb=e.target.closest('[data-savep]');sb.disabled=true;const ok=CB.saveProfile?await CB.saveProfile(name,un,cp,np):false;sb.disabled=false;if(ok){$('[data-f=curpw]',R).value='';$('[data-f=newpw]',R).value=''}toast(ok?'Profile saved':'Could not save. Try again.');if(ok)hap('success');return}
+  SCREENS[k].play=()=>{ep();
+    // The Save changes button is only there while something has been changed. It slides in at its place, and slides away again after a save.
+    const FS=['first','last','username','curpw','newpw'],snap=()=>FS.map(f=>{const x=$('[data-f='+f+']',R);return x?x.value.trim():''}).join('\u0001');
+    let base=snap();const spw=$('[data-spw]',R),spb=spw&&$('[data-savep]',R);
+    const spSync=()=>{if(!spw)return;const on=snap()!==base;if(spw.classList.contains('on')===on)return;spw.classList.toggle('on',on);spw.setAttribute('aria-hidden',on?'false':'true');if(spb)spb.tabIndex=on?0:-1;if(on)hap('tick')};
+    R.addEventListener('input',spSync);R.addEventListener('change',spSync);
+    const old=R.onclick;R.onclick=async e=>{
+    if(e.target.closest('[data-savep]')){const f=$('[data-f=first]',R).value.trim(),l=$('[data-f=last]',R).value.trim();const name=(f+' '+l).trim();if(name.length<2){toast('Enter your name (2 to 40 letters)');return}hap('press');const un=($('[data-f=username]',R).value||'').trim().toLowerCase(),cp=$('[data-f=curpw]',R).value,np=$('[data-f=newpw]',R).value;if(un&&!/^[a-z0-9_.]{3,30}$/.test(un)){toast('Username: 3 to 30 letters, numbers, . or _');return}if(np&&!cp){toast('Enter your current password to change it');return}if(np&&(np.length<8||!/\d/.test(np))){toast('New password needs 8+ characters and a number');return}const sb=e.target.closest('[data-savep]');sb.disabled=true;const ok=CB.saveProfile?await CB.saveProfile(name,un,cp,np):false;sb.disabled=false;if(ok){$('[data-f=curpw]',R).value='';$('[data-f=newpw]',R).value='';base=snap();spSync()}toast(ok?'Profile saved':'Could not save. Try again.');if(ok)hap('success');return}
     const eye=e.target.closest('[data-eye]');if(eye){const inp=eye.parentNode.querySelector('input'),on=inp.type==='password';inp.type=on?'text':'password';eye.classList.toggle('on',on);eye.setAttribute('aria-label',on?'Hide password':'Show password');return}
     if(e.target.closest('[data-av]')){hap('light');DZ.openAvatar();return}
     if(e.target.closest('[data-del]')){hap('light');toast('To delete your account, contact support.');return}
@@ -3739,7 +3778,8 @@ host.addEventListener('click',e=>{
   /* ---------- Games from the student's own flashcards and notes ----------
      Practice rounds: they give no XP (the words come from the phone, so the server cannot check them), but they can update the card's review schedule.
      Cards are picked by need: a card that is due, new or often forgotten is more likely to be chosen. */
-  const LF={autoRev:(()=>{try{return localStorage.getItem('studyos.lf.rev')!=='0'}catch(_){return true}})()};
+  const LF={autoRev:(()=>{try{return localStorage.getItem('studyos.lf.rev')!=='0'}catch(_){return true}})(),xpOn:(()=>{try{return localStorage.getItem('studyos.lf.xp')!=='0'}catch(_){return true}})()};
+  const LF_CAP=10;   // XP a day from card practice (the server enforces it)
   WM.src=(()=>{try{const s=localStorage.getItem('studyos.wm.src');return s==='cards'||s==='notes'?s:'bank'}catch(_){return 'bank'}})();WM.csub='';
   const lfAll=()=>{let l=[];try{l=WM.src==='notes'?(CB.noteCardsGet?CB.noteCardsGet():[]):(CB.cardsGet?CB.cardsGet():[])}catch(_){l=[]}return (Array.isArray(l)?l:[]).filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim())};
   const lfSubs=l=>[...new Set(l.map(c=>String(c.subject||'').trim()).filter(Boolean))].slice(0,12);
@@ -3809,6 +3849,35 @@ host.addEventListener('click',e=>{
     }
     return n;
   };
+  // Ask the server for XP for a card round. It sends back what it counted and why some cards did not count.
+  const lfClaim=async(ld,st)=>{
+    const ids=[...new Set(ld.items.filter(x=>x.ok&&x.id).map(x=>x.id))].slice(0,40);
+    if(!ids.length)return {skip:true};
+    let r=null;try{r=CB.wordApi?await CB.wordApi('/practice/claim','POST',{idem:ld.idem,ids,game:st.game,wrong:st.wrong|0,maxCombo:st.combo|0,activeMs:Math.round(st.active)}):null}catch(_){r=null}
+    if(r&&r.ok&&r.data&&r.data.result)return {xpInfo:r.data.result};
+    if(r&&r.status===404)return {err:tr('Card XP is not on your server yet. Deploy the latest backend, then try again.')};
+    return {err:(r&&r.data&&r.data.message)||tr('Could not add XP. Check your connection and try again.')};
+  };
+  // The top of a practice result: the XP earned (counted up like every other round) or a plain "Practice round", with the reasons below.
+  const lfResHtml=(r,attr,saving,xerr,retry)=>{
+    const x=r&&r.xpInfo,paid=x?x.xpPaid|0:0,notes=[];
+    if(r&&r.reviewed)notes.push(hxTr('Updated the schedule of {0} cards.',r.reviewed));
+    if(x){
+      if(x.xp>paid)notes.push(tr('Today\'s Word Match XP limit is reached, so some XP was not counted.'));
+      if(paid<=0&&x.xp<=0){
+        if(x.capBefore<=0)notes.push(hxTr('You reached today\'s card practice limit ({0} XP).',x.dayCap));
+        else if(x.counted<=0&&x.skippedUsed>0)notes.push(tr('Cards already counted today do not earn XP again.'));
+        else if(x.counted<=0&&x.skippedNew>0)notes.push(tr('Cards you added in the last 24 hours cannot earn XP yet.'));
+        else if(x.counted<x.perXp)notes.push(hxTr('Get {0} different cards right to earn 1 XP.',x.perXp));
+      }else{
+        if(x.capBefore-x.xp<=0)notes.push(hxTr('You reached today\'s card practice limit ({0} XP).',x.dayCap));
+        if(x.skippedNew>0)notes.push(hxTr('Cards added in the last 24 hours did not count yet ({0}).',x.skippedNew));
+      }
+    }
+    const top=paid>0?`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b ${attr}="${paid}">${saving?'…':'0'}</b><span>XP</span></div>`:`<div class="wg-xpbig"><span>${esc(tr('Practice round'))}</span></div>`;
+    const err=xerr&&!saving?`<p class="wg-note">${esc(xerr)}</p><button type="button" class="wg-done" ${retry}>${esc(tr('TRY AGAIN'))}</button>`:'';
+    return top+notes.map(t=>`<p class="wg-note">${esc(t)}</p>`).join('')+err;
+  };
   const wgTarget=()=>WG.round&&WG.round.local?Math.max(1,Math.min(20,WG.round.pairs.length)):20;
   const lfStart=btn=>{
     if(WM.busy||GM.busy)return;
@@ -3818,6 +3887,15 @@ host.addEventListener('click',e=>{
     if(WM.game==='card'){wgBegin(res.round);go('Word Match round')}
     else{GM.opts={local:true,game:WM.game};gmBegin(res.round);go('Word Game')}
   };
+  // cards that can earn XP: saved flashcards that are at least a day old (the server checks this again)
+  const lfEligible=()=>{let l=[];try{l=WM.src==='cards'?lfPool():[]}catch(_){l=[]}const now=Date.now();return l.filter(c=>c.id&&c.createdAt&&now-new Date(c.createdAt).getTime()>=864e5).length};
+  // note cards that are not saved as flashcards yet
+  const lfNewFromNotes=()=>{
+    let have=new Set();try{have=new Set((CB.cardsGet?CB.cardsGet():[]).map(c=>lfClean(c.front).toLowerCase()))}catch(_){}
+    const seen=new Set(),out=[];
+    for(const c of lfPool()){const k=lfClean(c.front).toLowerCase();if(!k||have.has(k)||seen.has(k))continue;seen.add(k);out.push(c)}
+    return out;
+  };
   const lfSrcHtml=()=>{
     const S=[['bank','Word bank'],['cards','My flashcards'],['notes','My notes']];
     let h=`<div class="wms-subs wms-src" role="group" aria-label="${esc(tr('Play with'))}">${S.map(([k,t])=>`<button type="button" class="wms-sb${WM.src===k?' on':''}" data-wmsrc="${k}" aria-pressed="${WM.src===k}">${esc(tr(t))}</button>`).join('')}</div>`;
@@ -3825,7 +3903,8 @@ host.addEventListener('click',e=>{
       const all=lfAll(),subs=lfSubs(all),n=lfPool().length;
       if(subs.length>1)h+=`<div class="wms-subs"><button type="button" class="wms-sb${WM.csub?'':' on'}" data-wmcsub="">${esc(tr('All'))}</button>${subs.map(s=>`<button type="button" class="wms-sb${WM.csub===s?' on':''}" data-wmcsub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
       h+=n?`<p class="wms-note wms-lfnote">${esc(hxTr('{0} cards ready. Cards you need most come first.',n))}</p>`:`<p class="wms-note wms-lfnote">${esc(WM.src==='notes'?tr('No cards found in your notes. Write "Term: meaning" lines in a note.'):tr('You have no flashcards yet. Add some in Flashcards, then come back.'))}</p>`;
-      if(WM.src==='cards')h+=`<button type="button" class="wms-sb wms-rev${LF.autoRev?' on':''}" data-wmrev aria-pressed="${LF.autoRev}">${esc(tr('Update my card schedule'))}: ${esc(LF.autoRev?tr('ON'):tr('OFF'))}</button>`;
+      if(WM.src==='cards'){const k=lfEligible();h+=`<p class="wms-note wms-lfnote">${esc(k?hxTr('{0} of your cards can earn XP (a card must be a day old). Up to {1} XP a day.',k,LF_CAP):tr('None of your cards can earn XP yet. A card must be a day old.'))}</p><div class="wms-subs wms-tgs"><button type="button" class="wms-sb${LF.autoRev?' on':''}" data-wmrev aria-pressed="${LF.autoRev}">${esc(tr('Update my card schedule'))}: ${esc(LF.autoRev?tr('ON'):tr('OFF'))}</button><button type="button" class="wms-sb${LF.xpOn?' on':''}" data-wmxp aria-pressed="${LF.xpOn}">${esc(tr('Earn XP'))}: ${esc(LF.xpOn?tr('ON'):tr('OFF'))}</button></div>`}
+      else if(n){const nn=lfNewFromNotes().length;h+=nn?`<button type="button" class="wms-sb wms-save" data-wmsave><span aria-hidden="true">🗂️</span>${esc(hxTr('Save {0} as flashcards',nn))}</button>`:`<p class="wms-note wms-lfnote">${esc(tr('All of these are already in your flashcards.'))}</p>`}
     }
     return h;
   };
@@ -3909,6 +3988,16 @@ host.addEventListener('click',e=>{
       if(b=q('[data-wmdaily]')){hap('light');if(WM.daily&&WM.daily.status==='done'){toast(tr('You already played today\'s Daily Challenge. Come back tomorrow!'),true);return}gmStart(b,{daily:true});return}
       if(q('[data-wmquiz]')){hap('light');DZ.qzFrom='Word Match';QZ.fresh=true;go('Exam Quiz');return}
       if(q('[data-wmprog]')){hap('light');WP.fresh=true;go('Word Progress');return}
+      if(q('[data-wmxp]')){hap('light');LF.xpOn=!LF.xpOn;try{localStorage.setItem('studyos.lf.xp',LF.xpOn?'1':'0')}catch(_){}go('Word Match',true);return}
+      if(b=q('[data-wmsave]')){
+        if(WM.busy||!CB.cardsSave)return;
+        const list=lfNewFromNotes().slice(0,200);if(!list.length)return;
+        hap('press');WM.busy=true;b.classList.add('busy');
+        let r=null;try{r=await CB.cardsSave(list)}catch(_){r=null}
+        if(r&&r.ok&&r.saved>0){hap('success');toast(hxTr('Saved {0} flashcards. They can earn XP in games from tomorrow.',r.saved))}
+        else{hap('buzz');toast((r&&r.message)||tr('Could not save the flashcards. Check your connection and try again.'),true)}
+        setTimeout(()=>{WM.busy=false;if(here())go('Word Match',true)},400);     // give the app a moment to show the new cards
+        return}
       if(b=q('[data-wmsrc]')){const k=b.dataset.wmsrc;if(k===WM.src)return;hap('light');WM.src=k;WM.csub='';try{localStorage.setItem('studyos.wm.src',k)}catch(_){}go('Word Match',true);return}
       if(b=q('[data-wmcsub]')){hap('light');WM.csub=b.dataset.wmcsub||'';go('Word Match',true);return}
       if(q('[data-wmrev]')){hap('light');LF.autoRev=!LF.autoRev;try{localStorage.setItem('studyos.lf.rev',LF.autoRev?'1':'0')}catch(_){}go('Word Match',true);return}
@@ -3964,7 +4053,7 @@ host.addEventListener('click',e=>{
   const wgBegin=rd=>{
     WG.round=rd;WG.S=wgM.init(rd.pairs.length,Math.random,!!rd.blaster);WG.left=(rd.seconds||105)*1000;WG.active=0;WG.paused=false;WG.res=null;
     WG.popup=0;WG.quit=false;WG.ending=false;WG.saving=false;WG.err='';WG.chestOpened=false;WG.why='';WG.phase='play';
-    WG.sheet=false;WG.rows3=false;WG.intro=false;WG.pstage='';WG.extBusy=false;WG.extIdem='';WG.bad=new Set();
+    WG.sheet=false;WG.rows3=false;WG.intro=false;WG.pstage='';WG.extBusy=false;WG.extIdem='';WG.bad=new Set();WG.ld=null;
   };
   const wgTile=(side,idx)=>{
     const pid=WG.S.slots[side][idx];
@@ -4030,7 +4119,7 @@ host.addEventListener('click',e=>{
     const can=wmN()>0||loc;
     const again=WG.saving||WG.err?'':`<button type="button" class="wm-go${can?'':' buy'}" data-wgagain>${esc(can?tr('PLAY AGAIN'):tr('GET TIMER BOOST'))}</button><button type="button" class="wg-done" data-wgdone>${esc(tr('DONE'))}</button>`;
     return `<div class="wg-pg wg-res"><div class="wg-resb"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
-${loc?`<div class="wg-xpbig"><span>${esc(tr('Practice round'))}</span></div>${r&&r.reviewed?`<p class="wg-note">${esc(hxTr('Updated the schedule of {0} cards.',r.reviewed))}</p>`:''}`:`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-wgxp="${xp}">${WG.saving?'…':'0'}</b><span>XP</span></div>`}${lvl}
+${loc?lfResHtml(r,'data-wgxp',WG.saving,r&&r.xerr,'data-wgxpretry'):`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-wgxp="${xp}">${WG.saving?'…':'0'}</b><span>XP</span></div>`}${lvl}
 <div class="wg-stats"><div class="wg-st"><small>${esc(tr('Matches made'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b>${cur.newRecord?`<em>${esc(tr('NEW RECORD'))}</em>`:''}</div></div>
 ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
   };
@@ -4048,15 +4137,26 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     WG.quit=true;WG.paused=true;hap('light');
     wgPop(`<div class="wg-pc"><h2>${esc(tr('Leave this round?'))}</h2><p>${esc(WG.round&&WG.round.local?tr('The cards you matched still count.'):tr('Your Timer Boost is already used. The pairs you matched still count.'))}</p><button type="button" class="wm-go" data-wgkeep>${esc(tr('KEEP PLAYING'))}</button><button type="button" class="wg-done" data-wgquit>${esc(tr('LEAVE'))}</button></div>`);
   }
-  const wgLocalDone=()=>{
-    const S=WG.S,bad=WG.bad||new Set(),items=[],P=WG.round.pairs;
-    S.matched.forEach(pid=>{const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:!bad.has(pid)})});
-    bad.forEach(pid=>{if(!S.matched.includes(pid)){const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:false})}});
-    const n=lfReview(items),m=S.matched.length;
-    WG.saving=false;WG.err='';
-    WG.res={ok:true,result:{matches:m,wrong:S.wrong|0,maxCombo:S.maxCombo|0,xp:0,xpPaid:0,complete:m>=wgTarget(),levelUp:false,newRecord:false,expired:false},chest:null,local:true,reviewed:n};
-    hap(WG.res.result.complete?'success':'light');
-    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round'&&WG.phase==='result')go('Word Match round',true);
+  const wgLocalDone=async()=>{
+    const S=WG.S;
+    if(!WG.ld){                                  // the schedule is updated once per round, even if the XP claim is retried
+      const bad=WG.bad||new Set(),items=[],P=WG.round.pairs;
+      S.matched.forEach(pid=>{const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:!bad.has(pid)})});
+      bad.forEach(pid=>{if(!S.matched.includes(pid)){const c=P[pid]&&P[pid].cid;if(c)items.push({id:c,ok:false})}});
+      WG.ld={items,n:lfReview(items),idem:'lp'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),xp:null,xerr:''};
+    }
+    const ld=WG.ld,m=S.matched.length;
+    const mk=()=>{WG.res={ok:true,result:{matches:m,wrong:S.wrong|0,maxCombo:S.maxCombo|0,xp:0,xpPaid:0,complete:m>=wgTarget(),levelUp:false,newRecord:false,expired:false},chest:null,local:true,reviewed:ld.n,xpInfo:ld.xp,xerr:ld.xerr}};
+    const draw=()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Match round'&&WG.phase==='result')go('Word Match round',true)};
+    WG.err='';mk();
+    if(!(LF.xpOn&&WM.src==='cards')||ld.xp){WG.saving=false;hap(WG.res.result.complete?'success':'light');draw();return}
+    WG.saving=true;draw();                      // "Saving your round…" while the XP is added
+    const out=await lfClaim(ld,{game:'card',wrong:S.wrong,combo:S.maxCombo,active:WG.active});
+    if(WG.ld!==ld)return;                       // a new round was started meanwhile
+    WG.saving=false;
+    if(out.xpInfo){ld.xp=out.xpInfo;ld.xerr='';if((out.xpInfo.xpPaid|0)>0){try{lgLoad(true)}catch(_){}}}
+    else if(out.err)ld.xerr=out.err;
+    mk();hap((ld.xp&&(ld.xp.xpPaid|0)>0)||WG.res.result.complete?'success':'light');draw();
   };
   const wgSave=async()=>{
     if(WG.round&&WG.round.local){wgLocalDone();return}
@@ -4147,6 +4247,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
       }
       R.onclick=e=>{
         const q=s=>e.target.closest(s);let b;
+        if(q('[data-wgxpretry]')){hap('light');wgLocalDone();return}
         if(q('[data-wgretry]')){hap('light');wgSave();go('Word Match round',true);return}
         if(b=q('[data-wgchest]')){const c=WG.res&&WG.res.chest;if(c&&c.id){hap('light');WG.chestOpened=true;b.remove();DZ.openRewardChest({id:c.id},c.chest||'common');setTimeout(()=>{try{DZ.chestSync&&DZ.chestSync()}catch(_){}},4000)}return}
         if(b=q('[data-wgagain]')){if(WG.round&&WG.round.local){lfStart(b);return}wmStart(b);return}
@@ -4319,7 +4420,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
   const gmPrep=()=>{const q=gmQ();GM.ans=[];GM.tiles=q&&q.k==='u'?gmShuffle(q.a):[]};
   const gmBegin=rd=>{
     GM.round=rd;GM.i=0;GM.done=[];GM.wrong=0;GM.combo=0;GM.maxCombo=0;GM.left=Math.max(1000,(rd.leftMs!=null?rd.leftMs:(rd.seconds||60)*1000));GM.active=0;
-    GM.paused=false;GM.quit=false;GM.ending=false;GM.saving=false;GM.err='';GM.res=null;GM.why='';GM.chestOpened=false;GM.phase='play';GM.bad=new Set();GM.okc=new Set();gmPrep();
+    GM.paused=false;GM.quit=false;GM.ending=false;GM.saving=false;GM.err='';GM.res=null;GM.why='';GM.chestOpened=false;GM.phase='play';GM.bad=new Set();GM.okc=new Set();GM.ld=null;gmPrep();
   };
   const gmBar=()=>{
     const r=GM.round,m=GM.done.length,t=r.target||15,lf=GM.left;
@@ -4355,7 +4456,7 @@ ${saveBox}${capNote}</div><div class="wg-resa">${chest}${again}</div></div>`;
     const chest=r&&r.chest&&!GM.chestOpened?`<button type="button" class="wm-go gold" data-gmchest>${esc(tr('OPEN YOUR CHEST'))}</button>`:'';
     const again=GM.saving||GM.err?'':`${rd.daily?'':`<button type="button" class="wm-go" data-gmagain>${esc(tr('PLAY AGAIN'))}</button>`}<button type="button" class="wg-done" data-gmdone>${esc(tr('DONE'))}</button>`;
     return `<div class="wg-pg wg-res"><div class="wg-resb"><div class="wg-rh"><img class="wm-cards" src="/icons/league-cards.png" alt="" draggable="false"><h1>${esc(head)}</h1></div>
-${loc?`<div class="wg-xpbig"><span>${esc(tr('Practice round'))}</span></div>${r&&r.reviewed?`<p class="wg-note">${esc(hxTr('Updated the schedule of {0} cards.',r.reviewed))}</p>`:''}`:`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-gmxp="${xp}">${GM.saving?'…':'0'}</b><span>XP</span></div>`}
+${loc?lfResHtml(r,'data-gmxp',GM.saving,r&&r.xerr,'data-gmxpretry'):`<div class="wg-xpbig"><span>${esc(tr('You earned'))}</span><b data-gmxp="${xp}">${GM.saving?'…':'0'}</b><span>XP</span></div>`}
 <div class="wg-stats"><div class="wg-st"><small>${esc(tr('Correct'))}</small><b>${cur.matches|0}</b></div><div class="wg-st"><small>${esc(tr('Max combo'))}</small><b>${cur.maxCombo|0}</b></div></div>
 ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</div></div>`;
   };
@@ -4373,13 +4474,23 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
     pg.appendChild(d);
   };
   const gmResume=()=>{const p=R&&R.querySelector('[data-gmpop]');if(p)p.remove();GM.quit=false;GM.paused=false;GM.lastT=performance.now()};
-  const gmLocalDone=()=>{
-    const items=[...GM.okc].map(id=>({id,ok:true})).concat([...GM.bad].map(id=>({id,ok:false})));
-    const n=lfReview(items),m=GM.done.length,w=GM.wrong,tot=m+w;
-    GM.saving=false;GM.err='';
-    GM.res={ok:true,result:{matches:m,wrong:w,maxCombo:GM.maxCombo,xp:0,xpPaid:0,complete:m>=(GM.round.target||15),levelUp:false,newRecord:false,expired:false,accuracy:tot?Math.round(m/tot*100):null},daily:false,adapt:'',chest:null,local:true,reviewed:n};
-    hap(GM.res.result.complete?'success':'light');
-    if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Game'&&GM.phase==='result')go('Word Game',true);
+  const gmLocalDone=async()=>{
+    if(!GM.ld){
+      const items=[...GM.okc].map(id=>({id,ok:true})).concat([...GM.bad].map(id=>({id,ok:false})));
+      GM.ld={items,n:lfReview(items),idem:'lp'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),xp:null,xerr:''};
+    }
+    const ld=GM.ld,m=GM.done.length,w=GM.wrong,tot=m+w;
+    const mk=()=>{GM.res={ok:true,result:{matches:m,wrong:w,maxCombo:GM.maxCombo,xp:0,xpPaid:0,complete:m>=(GM.round.target||15),levelUp:false,newRecord:false,expired:false,accuracy:tot?Math.round(m/tot*100):null},daily:false,adapt:'',chest:null,local:true,reviewed:ld.n,xpInfo:ld.xp,xerr:ld.xerr}};
+    const draw=()=>{if(SCREENS[CUR]&&SCREENS[CUR].t==='Word Game'&&GM.phase==='result')go('Word Game',true)};
+    GM.err='';mk();
+    if(!(LF.xpOn&&WM.src==='cards')||ld.xp){GM.saving=false;hap(GM.res.result.complete?'success':'light');draw();return}
+    GM.saving=true;draw();
+    const out=await lfClaim(ld,{game:(GM.opts&&GM.opts.game)||'tf',wrong:w,combo:GM.maxCombo,active:GM.active});
+    if(GM.ld!==ld)return;
+    GM.saving=false;
+    if(out.xpInfo){ld.xp=out.xpInfo;ld.xerr='';if((out.xpInfo.xpPaid|0)>0){try{lgLoad(true)}catch(_){}}}
+    else if(out.err)ld.xerr=out.err;
+    mk();hap((ld.xp&&(ld.xp.xpPaid|0)>0)||GM.res.result.complete?'success':'light');draw();
   };
   const gmSave=async()=>{
     if(GM.round&&GM.round.local){gmLocalDone();return}
@@ -4433,6 +4544,7 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
       }
       R.onclick=e=>{
         const q=s=>e.target.closest(s);let b;
+        if(q('[data-gmxpretry]')){hap('light');gmLocalDone();return}
         if(q('[data-gmretry]')){hap('light');gmSave();go('Word Game',true);return}
         if(b=q('[data-gmchest]')){const c=GM.res&&GM.res.chest;if(c&&c.id){hap('light');GM.chestOpened=true;b.remove();DZ.openRewardChest({id:c.id},c.chest||'common');setTimeout(()=>{try{DZ.chestSync&&DZ.chestSync()}catch(_){}},4000)}return}
         if(b=q('[data-gmagain]')){if(GM.opts&&!GM.opts.daily)gmStart(b,GM.opts);else go('Word Match');return}
@@ -4523,7 +4635,7 @@ ${saveBox}${acc}${capNote}${adapt}</div><div class="wg-resa">${chest}${again}</d
     else if(!d)body=`<p class="wg-note">${esc(tr('Loading your progress…'))}</p>`;
     else{
       const gm=d.games||{};
-      const gl=[['card','Card Match','🃏'],['unscramble','Unscramble','🔤'],['missing','Missing Letter','✏️'],['tf','True / False','✅'],['daily','Daily Challenge','📅']];
+      const gl=[['card','Card Match','🃏'],['unscramble','Unscramble','🔤'],['missing','Missing Letter','✏️'],['tf','True / False','✅'],['daily','Daily Challenge','📅'],['quiz','Exam Quiz','📝'],['practice','Card practice','🗂️']];
       const withData=d.subjects.filter(s=>s.accuracy!==null);
       const weak=withData.filter(s=>s.accuracy<75).sort((a,b)=>a.accuracy-b.accuracy)[0]||null;
       body=`<div class="wp-grid"><div class="wp-c"><small>${esc(tr('Level'))}</small><b>${d.level} / ${d.maxLevel}</b></div><div class="wp-c"><small>${esc(tr('Best combo'))}</small><b>${d.bestCombo|0}</b></div><div class="wp-c"><small>${esc(tr('Daily streak'))}</small><b>🔥 ${(d.daily&&d.daily.streak)|0}</b></div><div class="wp-c"><small>${esc(tr('Rounds played'))}</small><b>${(d.totals&&d.totals.rounds)|0}</b></div></div>
@@ -6013,16 +6125,28 @@ const svCal=()=>{
   const lead=base.getDay(),dim=new Date(y,m+1,0).getDate(),today=svKey(now);
   const cells=[];for(let i=0;i<lead;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(d);while(cells.length%7)cells.push(null);
   let rows='';
+  // The streak calendar: studied days are orange with a little flame and smoke on top (the flames light up one after the other, from the day the streak started);
+  // days covered by a Streak Freeze show the blue freeze pin with the date; days that were missed show a red number on a dark red band.
+  const first=[...keys,...ice].sort()[0]||'';let pOn=false,pIdx=-1;
+  const FLAME='<u class="fc" aria-hidden="true"><i class="sm a"></i><i class="sm b"></i><i class="sm c"></i><svg class="fl" viewBox="0 0 20 28"><defs><linearGradient id="fcg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffd24a"/></linearGradient></defs><path d="M10 1c1 7 8 10 8 17a8 8 0 0 1-16 0c0-4 3-6 4-9 1 2 2 3 3 3 0-4 0-8 1-11z" fill="url(#fcg)"/><path d="M10 13c.6 3.500 4 4.500 4 8a4 4 0 0 1-8 0c0-2 1.500-3 2-4.500.7 1 1.500 1.500 2 1.500z" fill="#fff3b0" opacity=".92"/></svg></u>';
+  const PIN=n=>`<svg class="fp" viewBox="0 0 40 48" aria-hidden="true"><path d="M20 1C10 1 2 9 2 19c0 8 5 13 9 19l2 6 3-4 4 5 4-5 3 4 2-6c4-6 9-11 9-19C38 9 30 1 20 1z" fill="#86cdf9"/><circle cx="20" cy="19" r="15" fill="#a4dafc"/><circle cx="20" cy="19" r="13" fill="#4cbcf6"/><path d="M31.500 9.500A13 13 0 0 1 9.500 28.500z" fill="#2aa7ef"/><text x="20" y="25" text-anchor="middle" font-family="Fredoka,Nunito,Arial" font-weight="800" font-size="16" fill="#10293a">${n}</text></svg>`;
   for(let r=0;r<cells.length/7;r++){
-    const row=cells.slice(r*7,r*7+7);let caps='',run=null;const flush=()=>{if(run){caps+=`<i class="svcap${run.ice?' ice':''}" style="left:calc(${run.s}*100%/7 + 2px);width:calc(${run.e-run.s+1}*100%/7 - 4px)"></i>`;run=null}};
+    const row=cells.slice(r*7,r*7+7);let caps='',run=null,lost=null;
+    const flush=()=>{run=null};   // studied days are single round days (no capsule)
+    const flushL=()=>{if(lost){caps+=`<i class="svband${lost.miss?' miss':''}" style="left:calc(${lost.s}*100%/7 + 2px);width:calc(${lost.e-lost.s+1}*100%/7 - 4px)"></i>`;lost=null}};
     const nums=row.map((d,c)=>{
-      if(!d){flush();return '<span></span>'}
+      if(!d){flush();flushL();pOn=false;pIdx=-1;return '<span></span>'}
       const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),ic=ice.has(k),st=keys.has(k)&&!ic,on=st||ic;
-      if(on){if(run&&run.ice!==ic)flush();if(run)run.e=c;else run={s:c,e:c,ice:ic}}else flush();
-      const cls=(st?'on':'')+(ic?' ice':'')+(k===today?' td':'')+(!on&&k>today?' fu':'');
-      return `<span class="${cls.trim()}">${d}</span>`;
-    }).join('');flush();
-    rows+=`<div class="svrow simple">${nums}</div>`;
+      const ms=!on&&!!first&&k>first&&k<today;
+      if(st){if(run)run.e=c;else run={s:c,e:c}}else flush();
+      if(ic||ms){if(lost){lost.e=c;if(ms)lost.miss=true}else lost={s:c,e:c,miss:ms}}else flushL();
+      if(st){pIdx=pOn?pIdx+1:0;pOn=true}else{pOn=false;pIdx=-1}
+      const cls=(st?'on':'')+(ic?' ice':'')+(ms?' ms':'')+(k===today?' td':'')+(!on&&k>today?' fu':'');
+      const fd=((Math.max(0,pIdx)%7)*.2+.1).toFixed(2);
+      if(ic)return `<span class="${cls.trim()}" style="--fd:${((c*.12)+.1).toFixed(2)}s" aria-label="${esc(tr('Streak Freeze used'))}, ${d}">${PIN(d)}</span>`;
+      return `<span class="${cls.trim()}"${st?` style="--fd:${fd}s"`:''}>${st?FLAME:''}${d}</span>`;
+    }).join('');flush();flushL();
+    rows+=`<div class="svrow simple">${caps}${nums}</div>`;
   }
   const nowY=now.getFullYear(),nowM=now.getMonth();
   if(SVP){
@@ -8060,61 +8184,135 @@ function back(soft){
   const MEDC={1:['#ffc533','#d99a00'],2:['#c3ccd6','#8f9daa'],3:['#e0a266','#b4743a']};
   const medal=n=>{const c=MEDC[n];return `<svg viewBox="0 0 32 40" class="lw-md" role="img" aria-label="${n}"><path d="M9 22 5 38l7-3 4 5 4-5 7 3-4-16z" fill="${c[1]}"/><circle cx="16" cy="14" r="12" fill="${c[0]}"/><circle cx="16" cy="14" r="8.600" fill="none" stroke="${c[1]}" stroke-width="1.600" opacity=".6"/><text x="16" y="19" text-anchor="middle" font-family="Fredoka,Nunito,Arial" font-weight="800" font-size="13" fill="${c[1]}">${n}</text></svg>`};
   DZ.leagueWeek=L=>{if(D.guest||!L||!(L.rank>0))return;LW.d=L;go('League week')};
+  // the trophy is cut into 12 shards that share their corners, so before it breaks it looks exactly like the whole picture
+  const LWV=[[[0,0],[24,0],[50,0],[76,0],[100,0]],[[0,22],[20,19],[52,25],[79,20],[100,22]],[[0,44],[27,47],[47,41],[73,46],[100,44]],[[0,64],[24,64],[50,64],[76,64],[100,64]]];
+  const LWP=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++){const q=[LWV[r][c],LWV[r][c+1],LWV[r+1][c+1],LWV[r+1][c]];LWP.push({poly:q.map(p=>p[0]+'% '+p[1]+'%').join(','),cx:q.reduce((s,p)=>s+p[0],0)/4,cy:q.reduce((s,p)=>s+p[1],0)/4})}
+  const lwRng=seed=>{let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}};
   const lwHtml=()=>{
     const d=LW.d;if(!d)return `<div class="scr n nd lw" style="--pg:#0d1c1f"></div>`;
     const from=Math.max(0,Math.min(9,d.from|0)),to=Math.max(0,Math.min(9,d.to|0)),T0=TROPHIES[from],T1=TROPHIES[to];
-    const rank=d.rank|0,first=String(D.first||'').split(' ')[0]||tr('You'),top=rank>=1&&rank<=3;
+    const rank=d.rank|0,first=String(D.first||'').split(' ')[0]||tr('You'),top=rank>=1&&rank<=3,broke=!d.up&&!top;
     const face=DZ.pfRaw?DZ.pfRaw('me',D.avatar,D.picture):'';
     const note=d.up?tr('Top 3! You move up to the {0} League.').replace('{0}',tr(T1.n)):top?tr('You needed {0} XP to move up. A little study every day gets you there!').replace('{0}',String((DZ.lgData&&DZ.lgData.minXp)||50)):tr('Finish in the top 3 this week to move up.');
-    const ttl=tr(top?'You finished #{0} last week!':'You finished #{0} last week').replace('{0}',rank);
+    const ttl=broke?tr('You finished #{0} and missed the top 3').replace('{0}',rank):tr(top?'You finished #{0} last week!':'You finished #{0} last week').replace('{0}',rank);
     const tr2=d.up?tr('You advanced to the {0} League!').replace('{0}',tr(T1.n)):tr('Compete in the {0} League again this week!').replace('{0}',tr(T0.n));
+    const Tn=d.up?T1:T0;
+    const pk=i=>i>0?`<img class="lw-pk" src="${TROPHIES[i-1].src}" alt="" draggable="false">`:'';
+    const pcs=LWP.map(p=>`<i class="lw-pc" style="clip-path:polygon(${p.poly})"></i>`).join('');
+    const ck=`<svg class="lw-ck" viewBox="0 0 100 125" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="c1" pathLength="1" d="M52 6 44 22 55 31 46 44 54 54"/><path class="c2" pathLength="1" d="M44 22 31 27M55 31 69 26M46 44 33 51M54 54 66 61"/></svg>`;
     return `<div class="scr n nd lw${d.up?' up':''}" style="--pg:#0d1c1f"><div class="lw-fx"></div>
-<div class="lw-a"><div class="lw-tr"><img src="${T0.src}" alt="" draggable="false"></div><h1 class="lw-t">${esc(ttl)}</h1>
+<div class="lw-st"><div class="lw-cl" data-cla><div class="lw-tb" data-tb style="--ti:url('${T0.src}')">${pk(from)}<i class="lw-whole" role="img" aria-label="${esc(tr(T0.n))}"></i>${ck}<i class="lw-bs"></i>${pcs}</div></div>
+<div class="lw-cl" data-clb style="visibility:hidden"><div class="lw-tb">${pk(to)}<img class="lw-nw" src="${Tn.src}" alt="${esc(tr(Tn.n))}" draggable="false"></div></div></div>
+<div class="lw-a"><h1 class="lw-t">${esc(ttl)}</h1>
 <div class="lw-card"><div class="lw-r${top?' top':''}"><span class="lw-rk">${top?medal(rank):rank}</span><span class="lw-av">${face}</span><b>${esc(first)}<em>${tr('You')}</em></b><span class="lw-xp"><u>${nfm(d.xp)}</u> XP</span></div></div>
 <p class="lw-n">${esc(note)}</p><button type="button" class="lw-go" data-lwgo>${tr('CONTINUE')}</button></div>
-<div class="lw-b" style="display:none"><div class="lw-big"><img class="lw-old" src="${T0.src}" alt="" draggable="false"><img class="lw-new" src="${T1.src}" alt="" draggable="false"><i class="lw-sh"></i></div>
-<h1 class="lw-t2">${esc(tr2)}</h1><button type="button" class="lw-go" data-lwgo2>${tr('CONTINUE')}</button></div>
+<div class="lw-b" style="display:none"><h1 class="lw-t2">${esc(tr2)}</h1><button type="button" class="lw-go" data-lwgo2>${tr('CONTINUE')}</button></div>
 <div class="lw-ld" style="display:none"><i></i><i></i><i></i></div></div>`;
   };
   const lwPlay=()=>{
     const d=LW.d;if(!d)return;preloadSfx('league');
-    const rank=d.rank|0,top=rank>=1&&rank<=3,fx=$('.lw-fx',R),a=$('.lw-a',R),b=$('.lw-b',R),ld=$('.lw-ld',R);
-    A2($('.lw-tr',R),[{transform:'translateY(-70px) scale(.7)',opacity:0},{transform:'translateY(8px) scale(1.04)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:620});
-    A2($('.lw-t',R),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:420,delay:260});
-    A2($('.lw-card',R),[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:480,delay:420});
-    A2($('.lw-n',R),[{opacity:0},{opacity:1}],{duration:420,delay:760});
-    A2($('.lw-a .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:900});
+    const rank=d.rank|0,top=rank>=1&&rank<=3,broke=!d.up&&!top;
+    const fx=$('.lw-fx',R),a=$('.lw-a',R),b=$('.lw-b',R),ld=$('.lw-ld',R),st=$('.lw-st',R),clA=$('[data-cla]',R),clB=$('[data-clb]',R),tb=$('[data-tb]',R);
+    const T=(ms,fn)=>setTimeout(()=>{if(alive('League week'))fn()},ms);
+    let ready=false,ready2=false,went=false;
+    const showText=t0=>{
+      A2($('.lw-t',R),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:420,delay:t0});
+      A2($('.lw-card',R),[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:480,delay:t0+160});
+      A2($('.lw-n',R),[{opacity:0},{opacity:1}],{duration:420,delay:t0+500});
+      A2($('.lw-a .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:t0+640});
+      T(t0+700,()=>{ready=true});
+    };
+    // the trophy fades in from the dark and settles
+    A2(tb,[{opacity:0,transform:'translateY(-26px) scale(.82)',filter:'brightness(.5)'},{opacity:1,transform:'translateY(5px) scale(1.03)',filter:'brightness(1.05)',offset:.65},{opacity:1,transform:'none',filter:'none'}],{duration:640});
     hap('medium');
-    if(top){
-      // top 1, 2 and 3: the medal drops in with a bounce, the row lights up and confetti flies
-      const m=$('.lw-md',R),row=$('.lw-r',R);
-      setTimeout(()=>{if(!alive('League week'))return;A2(m,[{transform:'translateY(-60px) scale(.2) rotate(-40deg)',opacity:0},{transform:'translateY(6px) scale(1.4) rotate(10deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:640});
-        A2(row,[{filter:'brightness(1)'},{filter:'brightness(1.5)',offset:.4},{filter:'brightness(1)'}],{duration:700,fill:'none'});
-        confetti(fx,rank===1?46:rank===2?34:26,rank===1?['#ffd23f','#fff2a8','#ffb020','#ffffff']:null);hap('success');playSfx('league')},760);
-    }else setTimeout(()=>{if(alive('League week'))playSfx('league',.6)},500);
-    R.onclick=e=>{
-      if(e.target.closest('[data-lwgo]')){
-        hap('light');
-        A2(a,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-24px)'}],{duration:260});
-        setTimeout(()=>{if(!alive('League week'))return;a.style.display='none';b.style.display='';
-          const big=$('.lw-big',R),oldI=$('.lw-old',R),newI=$('.lw-new',R);
-          if(d.up&&!SOFT){
-            // the old trophy shrinks away and the new one grows in with a flash
-            A2(oldI,[{transform:'scale(1)',opacity:1},{transform:'scale(.5) translateY(-30px)',opacity:0}],{duration:520});
-            A2(newI,[{transform:'scale(.3) rotate(-14deg)',opacity:0,filter:'brightness(3)'},{transform:'scale(1.18) rotate(5deg)',opacity:1,filter:'brightness(1.4)',offset:.6},{transform:'none',opacity:1,filter:'brightness(1)'}],{duration:900,delay:420});
-            setTimeout(()=>{if(alive('League week')){confetti(fx,60);hap('celebrate');playSfx('league')}},700);
-          }else{newI.style.display='none';A2(oldI,[{transform:'scale(.6)',opacity:0},{transform:'scale(1.08)',opacity:1,offset:.65},{transform:'none',opacity:1}],{duration:560})}
-          A2($('.lw-t2',R),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?900:300});
-          A2($('.lw-b .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?1200:500});
-          R.onclick=e2=>{
-            if(!e2.target.closest('[data-lwgo2]'))return;hap('medium');
-            const chest=d.up&&!D.guest;
-            b.style.display='none';ld.style.display='flex';
-            if(chest){go('League');setTimeout(()=>{if(DZ.openChest)DZ.openChest('league')},420);return}
-            setTimeout(()=>{if(alive('League week'))go('League')},650);
-          };
-        },270);
+    const crack=n=>{
+      const p=$(n===1?'.c1':'.c2',R);if(!p)return;p.style.opacity='1';
+      A2(p,[{strokeDasharray:'1 1',strokeDashoffset:1},{strokeDasharray:'1 1',strokeDashoffset:0}],{duration:240,easing:'ease-out'});
+      A2($('.lw-whole',R),[{transform:'none'},{transform:'translateX(-3px) rotate(-1deg)'},{transform:'translateX(3px) rotate(1deg)'},{transform:'translateX(-2px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:280,fill:'none',easing:'linear'});
+      hap(n===1?'tick':'light');
+    };
+    const shatter=()=>{
+      const tw=tb.offsetWidth||120,th=tw*1.25,rnd=lwRng(rank*131+(d.xp|0)*7+(d.from|0)+17);
+      const pcsEls=[...tb.querySelectorAll('.lw-pc')];
+      tb.classList.add('brk');
+      pcsEls.forEach((el,i)=>{
+        const p=LWP[i],vx=p.cx-50,vy=p.cy-30,sg=vx>=0?1:-1,rot=(rnd()-.5)*200;
+        const ax=vx*tw/100*1.5+(rnd()-.5)*tw*.2,ay=vy*th/100*1.0-th*(.12+rnd()*.1);
+        const gx=vx*tw/100*1.2+sg*tw*.1+(rnd()-.5)*tw*.12,gy=(72+(i%4)*6+rnd()*6-p.cy)*th/100,fr=rot*1.3;
+        const tf=(x,y,r,s)=>`translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
+        el.style.transformOrigin=p.cx+'% '+p.cy+'%';
+        if(SOFT||!el.animate){el.style.transform=tf(gx,gy,fr,1);return}
+        el.animate([{transform:tf(0,0,0,1),offset:0,easing:'cubic-bezier(.1,.7,.3,1)'},{transform:tf(ax,ay,rot*.5,1.08),offset:.36,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:tf(gx,gy,fr,1),offset:.74,easing:'ease-out'},{transform:tf(gx,gy-th*.04,fr+(rnd()-.5)*10,1),offset:.86,easing:'ease-in'},{transform:tf(gx,gy,fr,1),offset:1}],{duration:1400,delay:Math.round(rnd()*60),fill:'forwards'});
+      });
+      if(SOFT)return;
+      // a flash, sparks and small chips from the crystal
+      const mk=(cls,css)=>{const x=document.createElement('i');x.className=cls;x.style.cssText=css;tb.appendChild(x);return x};
+      const fl=mk('lw-fl',`width:${tw*1.3}px;height:${tw*1.3}px`);
+      fl.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:.95},{transform:'translate(-50%,-50%) scale(1.5)',opacity:0}],{duration:360,easing:'ease-out',fill:'forwards'}).onfinish=()=>fl.remove();
+      const col=TROPHIES[Math.max(0,Math.min(9,d.from|0))].c,cols=[col,'#ffffff',col,'#dff6ff'];
+      for(let k=0;k<22;k++){
+        const z=mk('lw-db',`width:${4+Math.round(rnd()*6)}px;height:${4+Math.round(rnd()*6)}px;background:${cols[k%cols.length]}`);
+        const an=rnd()*Math.PI*2,r=tw*(.5+rnd()*.95);
+        z.animate([{transform:'translate(-50%,-50%) scale(.3) rotate(0)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(an)*r}px),calc(-50% + ${Math.sin(an)*r-18}px)) scale(1) rotate(${rnd()*360}deg)`,opacity:1,offset:.45},{transform:`translate(calc(-50% + ${Math.cos(an)*r*1.1}px),calc(-50% + ${Math.sin(an)*r*1.1+tw*.6}px)) scale(.5) rotate(${rnd()*600}deg)`,opacity:0}],{duration:850+rnd()*600,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'}).onfinish=()=>z.remove();
       }
+      for(let k=0;k<8;k++){
+        const an=k/8*Math.PI*2+rnd()*.3,z=mk('lw-sp','');
+        z.animate([{transform:`translate(-50%,-50%) rotate(${an}rad) translateX(${tw*.15}px) scaleX(.3)`,opacity:1},{transform:`translate(-50%,-50%) rotate(${an}rad) translateX(${tw*.75}px) scaleX(1.4)`,opacity:0}],{duration:520,easing:'ease-out',fill:'forwards'}).onfinish=()=>z.remove();
+      }
+      hap('hard');setTimeout(()=>{if(alive('League week'))hap('thud')},120);
+      setTimeout(()=>{if(alive('League week'))hap('light')},1400*.74+40);
+      setTimeout(()=>{if(alive('League week'))hap('tick')},1400*.86+40);
+    };
+    if(broke){
+      // a trophy that did not climb: it cracks, bursts into chunks and the chunks fall around the base. Then the words appear.
+      if(SOFT){T(80,shatter);showText(300)}
+      else{T(950,()=>crack(1));T(1330,()=>crack(2));T(1720,shatter);showText(2350)}
+    }else{
+      showText(260);
+      if(top){
+        // top 1, 2 and 3: the medal drops in with a bounce, the row lights up and confetti flies
+        const m=$('.lw-md',R),row=$('.lw-r',R);
+        T(760,()=>{A2(m,[{transform:'translateY(-60px) scale(.2) rotate(-40deg)',opacity:0},{transform:'translateY(6px) scale(1.4) rotate(10deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:640});
+          A2(row,[{filter:'brightness(1)'},{filter:'brightness(1.5)',offset:.4},{filter:'brightness(1)'}],{duration:700,fill:'none'});
+          confetti(fx,rank===1?46:rank===2?34:26,rank===1?['#ffd23f','#fff2a8','#ffb020','#ffffff']:null);hap('success');playSfx('league')});
+      }
+    }
+    R.onclick=e=>{
+      if(!e.target.closest('[data-lwgo]')||!ready||went)return;went=true;
+      hap('light');
+      A2(a,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-24px)'}],{duration:260});
+      T(270,()=>{
+        a.style.display='none';b.style.display='';
+        // the trophies slide sideways like a row: the old one leaves to the right and the next one comes in from the left, tilted, then settles
+        const W=st.offsetWidth||360,tw=tb.offsetWidth||120,S=Math.round(W/2+tw/2-34),dur=SOFT?1:780,ez='cubic-bezier(.3,.8,.25,1)';
+        clB.style.visibility='visible';
+        A2(clA,[{transform:'none'},{transform:`translateX(${S}px)`}],{duration:dur,easing:ez});
+        A2(clB,[{transform:`translateX(${-S}px)`},{transform:'none'}],{duration:dur,easing:ez});
+        const nw=$('.lw-nw',R);hap('tick');
+        if(d.up&&!SOFT){
+          // the new trophy comes in with a flash
+          A2(nw,[{transform:'rotate(-22deg) scale(.7) translateY(12px)',opacity:0,filter:'brightness(3)'},{transform:'rotate(8deg) scale(1.16)',opacity:1,filter:'brightness(1.4)',offset:.55},{transform:'rotate(-2deg) scale(1.02)',filter:'brightness(1.05)',offset:.8},{transform:'none',opacity:1,filter:'brightness(1)'}],{duration:1150,delay:260});
+          T(260+1150*.55,()=>{confetti(fx,60);hap('celebrate');playSfx('league')});
+        }else if(!SOFT){
+          A2(nw,[{transform:'rotate(-20deg) translateY(10px)'},{transform:'rotate(7deg)',offset:.55},{transform:'rotate(-2deg)',offset:.78},{transform:'none'}],{duration:1050,delay:200,easing:'ease-out'});
+          T(200+1050*.55,()=>hap('success'));
+          // three little sparkles around the trophy when it lands
+          [[14,22],[88,34],[70,6]].forEach((q,k)=>T(900+k*170,()=>{
+            const z=document.createElement('i');z.className='lw-tw';z.style.left=q[0]+'%';z.style.top=q[1]+'%';clB.querySelector('.lw-tb').appendChild(z);
+            z.animate([{transform:'translate(-50%,-50%) scale(0) rotate(0)',opacity:0},{transform:'translate(-50%,-50%) scale(1.2) rotate(45deg)',opacity:1,offset:.5},{transform:'translate(-50%,-50%) scale(0) rotate(90deg)',opacity:0}],{duration:700,fill:'forwards'}).onfinish=()=>z.remove();
+            if(k===0)hap('tick')}));
+        }
+        A2($('.lw-t2',R),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?900:700});
+        A2($('.lw-b .lw-go',R),[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:440,delay:d.up?1200:1000});
+        T(d.up?1500:1200,()=>{ready2=true});
+        R.onclick=e2=>{
+          if(!e2.target.closest('[data-lwgo2]')||!ready2)return;ready2=false;hap('medium');
+          const chest=d.up&&!D.guest;
+          b.style.display='none';ld.style.display='flex';
+          if(chest){go('League');setTimeout(()=>{if(DZ.openChest)DZ.openChest('league')},420);return}
+          setTimeout(()=>{if(alive('League week'))go('League')},650);
+        };
+      });
     };
   };
   SCREENS.push({t:'League week',d:'The result of last week in your league',spec:{m:'You finished #N last week. The top 3 move up and open a Mega chest; everyone else stays in their league.',h:'Success when a medal drops in.',s:'A short climb sound.'},html:lwHtml,play:lwPlay});

@@ -242,7 +242,7 @@ async function view(me) {
     minXp: MIN_XP,
     demotionXp: DEMOTION_XP,
     rules: RULES,
-    last: st.last && now - st.last.at < 3 * DAY ? st.last : null,
+    last: st.last && now - st.last.at < 14 * DAY ? st.last : null,   // the result of the week that just ended: kept 14 days; the app shows it once, the first time the League page is opened
     size: ids.length,
     rows,
   };

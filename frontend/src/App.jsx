@@ -133,7 +133,7 @@ import { createBackHandler, showBackHint } from "./backNav";
 import { Contacts } from "@capacitor-community/contacts";
 import "./skeleton.css";
 import { ForgotPasswordModal, EmailSettingsCard, EmailNoteButton, EmailFlashcardsButton } from "./EmailFeatures";
-import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, focusLive as focusLiveNative } from "./reminders";
+import { loadReminderPrefs, saveReminderPrefs, syncReminders, reminderPermission, requestReminderPermission, streakLeadOf, focusLive as focusLiveNative } from "./reminders";
 import { loadProfile, reminderPrefsFor, blocksFor, loadStreakGoal, saveStreakGoal } from "./profile";
 import { learnTask } from "./brain";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -1255,9 +1255,13 @@ useEffect(() => {
   const fcLive = useRef(flashcards);
   fcLive.current = flashcards;
   const notesLive = useRef([]);
+  const savedFronts = useRef(new Set());
   const gradeTracker = useGrades(authToken, API_BASE_URL);
   const [flashcardNoteId, setFlashcardNoteId] = useState("");
   const [reminderPrefs, setReminderPrefs] = useState(loadReminderPrefs);
+  // The phone's Reminders page (design/engine.js) reads and changes the countdown settings through these two callbacks and always sees the latest values.
+  const remLive = useRef(reminderPrefs);
+  remLive.current = reminderPrefs;
   // What the new-user questions told us about this student (null for accounts made before the questions existed).
   const [userProfile, setUserProfile] = useState(() => loadProfile());
 
@@ -3379,6 +3383,14 @@ useEffect(() => {
       .filter((date) => !Number.isNaN(date.getTime()))
       .map(getLocalDateKey)
   );
+  // The exact moment of the last finished focus session or task: the streak saver counts 24 hours from it (see reminders.js, streakStages).
+  // It is worked out from the student's own sessions and tasks, so it is the same on every phone.
+  const lastStreakAt = (() => {
+    let t = 0;
+    focusSessions.forEach((session) => { const x = new Date(session.completedAt).getTime(); if (Number.isFinite(x) && x > t) t = x; });
+    tasks.forEach((task) => { if (!task.completed || !task.completedAt) return; const x = new Date(task.completedAt).getTime(); if (Number.isFinite(x) && x > t) t = x; });
+    return t;
+  })();
   // Days a Streak Freeze covered count as studied for the streak.
   (shopServer?.protectedDays || []).forEach((key) => sessionDateKeys.add(key));
   // Finishing a task counts for the day too, so one task or one focus session keeps the streak going.
@@ -3488,8 +3500,8 @@ useEffect(() => {
     try {
       smart = buildSmartState({ tasks, cards: flashcards?.cards || [], sessions: focusSessions, goal: dailyGoalMinutes, todayMin: todayFocusMinutes, streak: studyStreak, exams, grades: gradeTracker?.grades || [], name: getGreetingName(student) });
     } catch { smart = null; }
-    syncReminders(reminderPrefs, { streak: studyStreak, studiedToday, smart });
-  }, [authToken, reminderPrefs, studyStreak, studiedToday, tasks, flashcards?.cards, focusSessions, dailyGoalMinutes, Math.round(todayFocusMinutes / 5), exams]);
+    syncReminders(reminderPrefs, { streak: studyStreak, studiedToday, smart, lastDoneAt: lastStreakAt, dataLoaded: !tasksLoading && !focusSessionsLoading });
+  }, [authToken, reminderPrefs, studyStreak, studiedToday, lastStreakAt, tasksLoading, focusSessionsLoading, tasks, flashcards?.cards, focusSessions, dailyGoalMinutes, Math.round(todayFocusMinutes / 5), exams]);
 
   // The best streak ever reached on this phone, so streak badges stay earned after a streak ends.
   useEffect(() => {
@@ -5567,16 +5579,61 @@ async function undoDeleteTask() {
     intelApi,
     wordApi,
     // Games from the student's own flashcards and notes (practice rounds, see design/engine.js).
-    cardsGet: () => (fcLive.current?.cards || []).map((c) => ({ id: c.id, front: c.front, back: c.back, subject: c.subject || "", reps: c.reps || 0, lapses: c.lapses || 0, dueAt: c.dueAt || "" })),
+    cardsGet: () => (fcLive.current?.cards || []).map((c) => ({ id: c.id, front: c.front, back: c.back, subject: c.subject || "", reps: c.reps || 0, lapses: c.lapses || 0, dueAt: c.dueAt || "", createdAt: c.createdAt || "" })),
     noteCardsGet: () => {
       const out = [];
       for (const n of notesLive.current || []) {
         let list = [];
         try { list = generateCardsFromNote(n); } catch { list = []; }
-        for (const c of list) out.push({ id: "", front: c.front, back: c.back, subject: n.subject && n.subject !== "Personal" ? n.subject : "", reps: 0, lapses: 0, dueAt: "" });
+        for (const c of list) out.push({ id: "", front: c.front, back: c.back, subject: n.subject && n.subject !== "Personal" ? n.subject : "", noteId: String(n.id || ""), reps: 0, lapses: 0, dueAt: "" });
         if (out.length > 600) break;
       }
       return out;
+    },
+    // "Save your streak" countdown settings: { streakLive, streakLead (4, 3 or 2 hours left), lastHour }
+    remGet: () => {
+      const p = remLive.current || {};
+      return { streakLive: p.streakLive !== false, streakLead: streakLeadOf(p), lastHour: p.lastHour !== false };
+    },
+    // Changes them. Switching something ON first makes sure Android allows notifications; if not, nothing changes and the answer says why.
+    remSet: async (patch) => {
+      const clean = {};
+      if (patch && typeof patch.streakLive === "boolean") clean.streakLive = patch.streakLive;
+      if (patch && typeof patch.lastHour === "boolean") clean.lastHour = patch.lastHour;
+      if (patch && [4, 3, 2].includes(Number(patch.streakLead))) clean.streakLead = Number(patch.streakLead);
+      if (!Object.keys(clean).length) return { ok: false, message: "" };
+      if (clean.streakLive === true || clean.lastHour === true) {
+        try {
+          const res = await requestReminderPermission();
+          if (res && res.state && res.state !== "granted") return { ok: false, message: res.message || "Allow notifications for StudyOS first." };
+        } catch { /* the app still saves the choice below */ }
+      }
+      remLive.current = { ...remLive.current, ...clean };       // the page redraws at once, before React has rendered
+      setReminderPrefs((cur) => ({ ...cur, ...clean }));
+      return { ok: true };
+    },
+    // Save the cards made from notes as real flashcards (the same cards the Flashcards page makes). Cards that already exist are skipped.
+    cardsSave: async (list) => {
+      const fc = fcLive.current;
+      if (!fc || !Array.isArray(list)) return { ok: false, saved: 0, message: "" };
+      const have = new Set((fc.cards || []).map((c) => String(c.front || "").trim().toLowerCase()));
+      const out = [];
+      for (const c of list) {
+        const front = String(c.front || "").trim().slice(0, 400), back = String(c.back || "").trim().slice(0, 1000);
+        const key = front.toLowerCase();
+        if (front.length < 2 || back.length < 2 || have.has(key) || savedFronts.current.has(key)) continue;
+        have.add(key);
+        out.push({ front, back, subject: String(c.subject || "").slice(0, 100), noteId: String(c.noteId || "").slice(0, 40) });
+        if (out.length >= 200) break;
+      }
+      if (!out.length) return { ok: true, saved: 0, message: "" };
+      try {
+        const n = await fc.addMany(out);
+        out.forEach((c) => savedFronts.current.add(c.front.toLowerCase()));
+        return { ok: true, saved: n || out.length };
+      } catch (err) {
+        return { ok: false, saved: 0, message: String((err && err.message) || "") };
+      }
     },
     cardReview: (id, grade) => { if (id && [0, 1, 2, 3].includes(grade) && fcLive.current) fcLive.current.review(id, grade); },
     leagueLoad,

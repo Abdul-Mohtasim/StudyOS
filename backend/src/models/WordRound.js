@@ -10,13 +10,14 @@ const wordRoundSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true, index: true },
     idem: { type: String, required: true, maxlength: 60 },
-    mode: { type: String, enum: ["en", "ur", "sub", "game", "daily", "quiz"], required: true },
+    mode: { type: String, enum: ["en", "ur", "sub", "game", "daily", "quiz", "practice"], required: true },
     subject: { type: String, default: "", maxlength: 16 },   // for mode "sub": which subject the pairs come from
     kind: { type: String, required: true, maxlength: 12 },
     level: { type: Number, min: 1, max: 9, required: true },
     pairs: [{ _id: false, i: Number, a: String, b: String, k: String }],   // k = question type for the word games (u / m / t)
     startedAt: { type: Date, required: true },
     durationMs: { type: Number, required: true },
+    info: { type: mongoose.Schema.Types.Mixed, default: null },   // card practice: how many cards were skipped and why (so a repeated claim shows the same result)
     diff: { type: String, default: "", maxlength: 8 },    // Exam Quiz level: easy | normal | hard (kind holds the quiz type)
     answers: [{ _id: false, q: Number, c: Number }],       // Exam Quiz: the option chosen for each answered question
     blaster: { type: Boolean, default: false },            // a Row Blaster was used: the first row of tiles is already matched when the round begins

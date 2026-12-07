@@ -11,6 +11,7 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.graphics.Bitmap;
+import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -252,6 +253,7 @@ public final class ReminderScheduler {
             kept.put(item);
         }
         save(context, kept);
+        resumeStreakRisk(context);
     }
 
     /** "Remind me later": the same reminder again in 30 minutes. */
@@ -365,46 +367,152 @@ public final class ReminderScheduler {
     }
 
     public static final int STREAK_RISK_ID = 2500;
+    public static final String ACTION_STREAK_KEEP = "com.studyos.app.STREAK_KEEP";
+    private static final int STREAK_KEEP_CODE = 2599;
+    private static final String QUIET_CHANNEL = "studyos-streak-quiet-v1";
+    private static final String KEY_SR_END = "sr_end";        // the end of the day the countdown is counting down to (ms)
+    private static final String KEY_SR_LINE = "sr_line";      // the red line under the countdown
+    private static final String KEY_SR_DONE = "sr_done_end";  // the day (its end, ms) whose streak was saved: nothing is shown for it any more
+    private static final String KEY_SR_DONE2 = "sr_done_end2"; // a 24-hour deadline (ms) that the student has beaten by studying again: nothing is shown for it any more
+    private static final long STREAK_KEEP_MS = 30L * 60L * 1000L;        // while the streak is unsaved, check every 30 minutes that the notification is still there
+
+    private static SharedPreferences srPrefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** The next local midnight after `now`: the moment the streak would break. */
+    public static long endOfLocalDay(long now) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        c.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        return c.getTimeInMillis();
+    }
+
+    /** A second channel for the re-posts: same notification, but no sound and no heads-up (the first one already made its noise). */
+    private static void ensureQuietChannel(Context context) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager manager =
+            (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null || manager.getNotificationChannel(QUIET_CHANNEL) != null) return;
+        NotificationChannel channel = new NotificationChannel(
+            QUIET_CHANNEL, "Streak countdown (quiet)", NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("Keeps the streak countdown on screen until you save your streak");
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        channel.setShowBadge(false);
+        manager.createNotificationChannel(channel);
+    }
+
+    /** Is the streak countdown still in the notification shade? When that cannot be read, say yes (better quiet than noisy). */
+    private static boolean streakShowing(Context context) {
+        try {
+            NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager == null) return true;
+            for (StatusBarNotification n : manager.getActiveNotifications()) {
+                if (n.getId() == STREAK_RISK_ID) return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static PendingIntent streakKeepIntent(Context context, int flags) {
+        Intent intent = new Intent(context, ReminderReceiver.class).setAction(ACTION_STREAK_KEEP);
+        return PendingIntent.getBroadcast(context, STREAK_KEEP_CODE, intent, flags | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void scheduleStreakKeep(Context context, long endAt) {
+        try {
+            AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (manager == null) return;
+            long at = System.currentTimeMillis() + STREAK_KEEP_MS;
+            if (at >= endAt - 60000L) return;          // the day is almost over: nothing more to keep
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, streakKeepIntent(context, PendingIntent.FLAG_UPDATE_CURRENT));
+        } catch (Throwable ignored) {
+            // best effort
+        }
+    }
+
+    private static void cancelStreakKeep(Context context) {
+        try {
+            AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            PendingIntent pi = streakKeepIntent(context, PendingIntent.FLAG_NO_CREATE);
+            if (manager != null && pi != null) {
+                manager.cancel(pi);
+                pi.cancel();
+            }
+        } catch (Throwable ignored) {
+            // nothing to cancel
+        }
+    }
 
     /**
-     * "Your streak is about to end": a red countdown to the end of the day that the phone itself ticks every second
-     * (it reads H:MM:SS, then MM:SS in the last hour), a short line under it and the worried mascot on the right.
-     * It removes itself at midnight, and the app removes it as soon as you study.
+     * "Save your streak": a red countdown to the end of the day that the phone itself ticks every second (H:MM:SS), a red line under it and the
+     * angry flame on the right, blinking (a ViewFlipper, see res/layout/notif_streak.xml). It appears when the chosen time is left in the day (4, 3 or 2 hours, set in
+     * the app) and stays
+     * until the streak is saved: it cannot be swiped away (Android 13 and older), and where it can be, it is put back every 30 minutes, quietly.
+     * The app removes it the moment you study ({@link #streakSaved}); at midnight it removes itself.
      */
     public static void showStreakRisk(Context context, int id, long endAt, String sub, String mood) {
+        postStreakRisk(context, endAt, sub, false, false);
+    }
+
+    /** Same, with the choice of a quiet post (used when the app itself is open, and for the 30-minute re-posts). */
+    public static void showStreakRisk(Context context, int id, long endAt, String sub, String mood, boolean quiet) {
+        postStreakRisk(context, endAt, sub, quiet, false);
+    }
+
+    /** The last-hour alerts (1 hour and 15 minutes left): the same notification again, with a new line and a sound. */
+    public static void streakAlert(Context context, long endAt, String sub) {
+        postStreakRisk(context, endAt, sub, false, true);
+    }
+
+    private static void postStreakRisk(Context context, long endAt, String sub, boolean quiet, boolean alert) {
         try {
-            if (endAt <= System.currentTimeMillis()) return;
-            ensureChannel(context);
-            String line = sub == null || sub.isEmpty() ? "1 focus session = safe streak!" : sub;
-            Bitmap face = mascot(context, mood == null || mood.isEmpty() ? "worried" : mood, 256);
+            long now = System.currentTimeMillis();
+            if (endAt <= now) return;
+            SharedPreferences p = srPrefs(context);
+            if (p.getLong(KEY_SR_DONE, 0L) == endAt || p.getLong(KEY_SR_DONE2, 0L) == endAt) return;          // this deadline is already beaten
+            String line = sub == null || sub.isEmpty() ? "Save your streak before midnight! \u23F0" : sub;
+            if (quiet) ensureQuietChannel(context); else ensureChannel(context);
+
             android.widget.RemoteViews rv = new android.widget.RemoteViews(context.getPackageName(), R.layout.notif_streak);
-            long base = android.os.SystemClock.elapsedRealtime() + (endAt - System.currentTimeMillis());
+            long base = android.os.SystemClock.elapsedRealtime() + (endAt - now);
             rv.setChronometer(R.id.nf_timer, base, null, true);
             if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.nf_timer, true);
             rv.setTextViewText(R.id.nf_sub, line);
-            if (face != null) rv.setImageViewBitmap(R.id.nf_icon, face);
-            else rv.setImageViewResource(R.id.nf_icon, R.mipmap.ic_flame_default);
+
             Intent open = new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent contentIntent = PendingIntent.getActivity(
                 context, 2, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, quiet ? QUIET_CHANNEL : CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_studyos)
                 .setColor(0xFFFF4B3E)
-                .setContentTitle("Your streak is at risk")
+                .setContentTitle("Save your streak")
                 .setContentText(line)
                 .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(rv)
                 .setCustomBigContentView(rv)
                 .setShowWhen(false)
-                .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .setOnlyAlertOnce(!alert)          // a last-hour alert may make its sound again, even if the countdown is already showing
                 .setAutoCancel(false)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(quiet ? NotificationCompat.PRIORITY_DEFAULT : NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setSound(soundUri(context))
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(contentIntent)
-                .setTimeoutAfter(Math.max(1000L, endAt - System.currentTimeMillis()));
-            NotificationManagerCompat.from(context).notify(id, builder.build());
+                .setTimeoutAfter(Math.max(1000L, endAt - now));
+            if (!quiet) builder.setSound(soundUri(context));              // Android 7 and older; newer versions use the channel
+            NotificationManagerCompat.from(context).notify(STREAK_RISK_ID, builder.build());
+            p.edit().putLong(KEY_SR_END, endAt).putString(KEY_SR_LINE, line).apply();
+            scheduleStreakKeep(context, endAt);
         } catch (SecurityException ignored) {
             // notification permission not granted
         } catch (Throwable t) {
@@ -412,7 +520,79 @@ public final class ReminderScheduler {
         }
     }
 
+    /** Every 30 minutes while the streak is unsaved: if the notification was swiped away, put it back, quietly. */
+    public static void streakKeep(Context context) {
+        try {
+            SharedPreferences p = srPrefs(context);
+            long end = p.getLong(KEY_SR_END, 0L);
+            if (end <= System.currentTimeMillis() || p.getLong(KEY_SR_DONE, 0L) == end || p.getLong(KEY_SR_DONE2, 0L) == end) return;   // the deadline is over, or the streak is saved
+            if (streakShowing(context)) scheduleStreakKeep(context, end);
+            else postStreakRisk(context, end, p.getString(KEY_SR_LINE, ""), true, false);
+        } catch (Throwable ignored) {
+            // best effort
+        }
+    }
+
+    /** The student saved the streak (studied today): take the countdown away and stop bringing it back for the rest of the day. */
+    public static void streakSaved(Context context) {
+        try {
+            SharedPreferences.Editor ed = srPrefs(context).edit().putLong(KEY_SR_DONE, endOfLocalDay(System.currentTimeMillis()));
+            long shown = srPrefs(context).getLong(KEY_SR_END, 0L);
+            if (shown > System.currentTimeMillis()) ed.putLong(KEY_SR_DONE2, shown);
+            ed.apply();
+            cancelStreakKeep(context);
+            NotificationManagerCompat.from(context).cancel(STREAK_RISK_ID);
+        } catch (Throwable ignored) {
+            // nothing to remove
+        }
+    }
+
+    /**
+     * The app says which 24-hour deadline is the current one (0 = none). If a countdown for a DIFFERENT deadline is on screen or waiting to be
+     * brought back (the student studied since, so the 24 hours start again), it is removed and never shown again. The same deadline changes nothing.
+     */
+    public static void streakDeadline(Context context, long endAt) {
+        try {
+            SharedPreferences p = srPrefs(context);
+            long shown = p.getLong(KEY_SR_END, 0L);
+            if (shown <= System.currentTimeMillis() || shown == endAt) return;
+            p.edit().putLong(KEY_SR_DONE2, shown).remove(KEY_SR_END).remove(KEY_SR_LINE).apply();
+            cancelStreakKeep(context);
+            NotificationManagerCompat.from(context).cancel(STREAK_RISK_ID);
+        } catch (Throwable ignored) {
+            // best effort
+        }
+    }
+
+    /** The countdown was switched off in the settings: take it away and stop bringing it back, but do NOT mark the day as saved (switching it on again shows it again). */
+    public static void streakHide(Context context) {
+        try {
+            srPrefs(context).edit().remove(KEY_SR_END).remove(KEY_SR_LINE).apply();
+            cancelStreakKeep(context);
+            NotificationManagerCompat.from(context).cancel(STREAK_RISK_ID);
+        } catch (Throwable ignored) {
+            // nothing to remove
+        }
+    }
+
+    /** After a phone restart: if the countdown was on screen and the streak is not saved, it comes back. */
+    private static void resumeStreakRisk(Context context) {
+        try {
+            SharedPreferences p = srPrefs(context);
+            long end = p.getLong(KEY_SR_END, 0L), now = System.currentTimeMillis();
+            // KEY_SR_END is only written when the countdown has been shown, so this brings back a countdown that was on screen before the restart
+            if (end <= now || p.getLong(KEY_SR_DONE, 0L) == end || p.getLong(KEY_SR_DONE2, 0L) == end) return;
+            postStreakRisk(context, end, p.getString(KEY_SR_LINE, ""), true, false);
+        } catch (Throwable ignored) {
+            // best effort
+        }
+    }
+
     public static void cancelOne(Context context, int id) {
+        if (id == STREAK_RISK_ID) {
+            streakSaved(context);
+            return;
+        }
         try {
             NotificationManagerCompat.from(context).cancel(id);
         } catch (Throwable ignored) {

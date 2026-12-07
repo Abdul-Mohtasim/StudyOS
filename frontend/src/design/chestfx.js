@@ -340,7 +340,7 @@ export function createChestFx(env) {
       return { img: art, big: tr('NEW'), html: tr(isTheme ? 'You unlocked the {n}! Find it in your theme settings.' : 'You unlocked {n}! It is yours to keep.').replace('{n}', `<em>${esc(nm)}</em>`), btn: 'CONTINUE' };
     }
     if (k === 'freeze') return { img: icons.freeze, big: 'x1', html: tr('Streak Freeze added. Your streak is safer now.'), btn: 'CONTINUE' };
-    if (k === 'double') { const h = Math.round((rw.doubleMin || 60) / 60); return { img: icons.gem, big: 'x2', html: sent(h === 1 ? 'Double Gems is on for the next {n} hour.' : 'Double Gems is on for the next {n} hours.', h), btn: 'CONTINUE' }; }
+    if (k === 'double') { const h = Math.round((rw.doubleMin || 60) / 60); return { img: icons.gem, big: 'x2', html: sent(h === 1 ? 'Double Gems is on for the next {n} hour.' : 'Double Gems is on for the next {n} hours.', h), btn: 'CONTINUE', gem: true }; }
     if (k === 'collectible') {
       const rar = (RAR[rw.rarity] || RAR.common)[2];
       return { img: itemTile(rw), big: rar, html: tr('You found {n}! It is in your Reward collection.').replace('{n}', `<em>${esc(rw.name || '')}</em>`), btn: 'CONTINUE', tile: true };
@@ -396,6 +396,18 @@ export function createChestFx(env) {
     for (let i = 0; i < 17; i++) setTimeout(() => spawn(true), i * 55);
     const keep = setInterval(() => { if (alive && count < 18) { spawn(false); if (count < 14) spawn(false); } }, 420);
     return () => { alive = false; clearInterval(keep); live.forEach((r) => { clearTimeout(r.t); r.remove(); }); };
+  };
+
+  /* ---- the Double Gems page: still, faceted gems and a few slow sparkles on a deep ruby page (replaces the rising bubbles) ---- */
+  const GEMSHAPE = (a, b, c2) => `<svg viewBox="0 0 100 90" aria-hidden="true"><path d="M26 4h48l24 28-48 56L2 32z" fill="${a}"/><path d="M26 4 38 32H2zM74 4 62 32h36zM38 32h24L50 88z" fill="${b}"/><path d="M26 4h48L62 32H38z" fill="${c2}"/></svg>`;
+  const SPARK4 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.9 6.200 3.800 9.100 12 12-8.200 2.900-11.100 5.800-12 12-.9-6.200-3.800-9.100-12-12 8.200-2.900 11.100-5.800 12-12z" fill="currentColor"/></svg>';
+  const gemDecor = (layer) => {
+    if (!layer) return;
+    const G = [[-6, 6, 78, -18, .5], [76, 3, 64, 14, .42], [84, 40, 46, -10, .34], [-4, 46, 52, 12, .3], [10, 74, 90, 16, .36], [72, 72, 110, -14, .4], [44, 86, 40, 6, .22]];
+    const S = [[18, 20, 14, 0], [66, 16, 11, 1.1], [86, 30, 9, 2.1], [10, 40, 10, 1.6], [30, 62, 12, .6], [78, 58, 13, 2.6], [56, 78, 9, 1.9], [24, 86, 10, .9]];
+    layer.innerHTML = '<i class="gd-glow"></i><i class="gd-floor"></i>'
+      + G.map((g) => `<span class="gd-g" style="left:${g[0]}%;top:${g[1]}%;width:${g[2]}px;transform:rotate(${g[3]}deg);opacity:${g[4]}">${GEMSHAPE('#ff6b8a', '#d63a66', '#ffb0c2')}</span>`).join('')
+      + S.map((s) => `<span class="gd-s" style="left:${s[0]}%;top:${s[1]}%;width:${s[2]}px;animation-delay:${s[3]}s">${SPARK4}</span>`).join('');
   };
 
   /* ---- the whole experience ---- */
@@ -869,6 +881,7 @@ export function createChestFx(env) {
     await wait(1050);
     ov.classList.add('dark');
     if (rewardPage.dark) ov.classList.add('gemp');
+    if (rewardPage.gem) ov.classList.add('gemd');   // the Double Gems page: a gem-coloured page, no bubbles
     if (rewardPage.dark) {
       // Gem prize. The screen stays dark and quiet for a moment (as in the video), then your pink gems fall from above the screen
       // and land at random spots of a mountain-shaped pile. The recorded gem sound is started so that its first hit is the first landing.
@@ -1015,7 +1028,8 @@ export function createChestFx(env) {
     A(go, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 440 });
     go.style.pointerEvents = 'auto';
     let lastTick = 0;
-    if (!rewardPage.dark) stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
+    if (rewardPage.gem) gemDecor(q('.cx-fb'));
+    else if (!rewardPage.dark) stop.fn = bubbles(q('.cx-fb'), ov.clientHeight || 700, ov.clientWidth || 360, () => { const n = performance.now(); if (n - lastTick > 90) { lastTick = n; hap('tick'); } });
     go.onclick = () => { go.onclick = null; hap('light'); afterPrize(); };
   }
   return { open, busy: () => busy, setMute: (m) => { MUTE = !!m; } };

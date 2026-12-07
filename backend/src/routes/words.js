@@ -5,6 +5,7 @@ const requireAuth = require("../middleware/auth");
 const words = require("../services/wordMatch");
 const games = require("../services/wordGames");
 const quiz = require("../services/wordQuiz");
+const practice = require("../services/wordPractice");
 
 const router = express.Router();
 router.use(requireAuth);
@@ -57,6 +58,13 @@ router.post("/game/finish", async (req, res) => {
   try { send(res, await games.finishGame(req.student._id, req.body || {})); }
   catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not save the round. Try again." }); }
 });
+// Card practice XP (see services/wordPractice.js)
+// POST /api/words/practice/claim { idem, game, ids: [flashcard ids answered right], wrong, maxCombo, activeMs } -> { result: { counted, xp, xpPaid, skippedNew, skippedUsed, ... } }
+router.post("/practice/claim", async (req, res) => {
+  try { send(res, await practice.claim(req.student._id, req.body || {})); }
+  catch (error) { req.log?.error?.(error); res.status(500).json({ message: "Could not add XP." }); }
+});
+
 // Exam Quiz (see services/wordQuiz.js)
 // GET  /api/words/quiz/weak                   -> { missed, subjects: [weakest subjects] }
 // POST /api/words/quiz/start { subject: key | "vocab" | "mix" | "weak", type: mcq | term | name | tf | spell | speed | mixed, diff: easy | normal | hard, idem } -> { round }

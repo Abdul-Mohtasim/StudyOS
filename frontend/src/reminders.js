@@ -17,6 +17,7 @@ const STREAK_ID = 2001;
 const CUSTOM_ID = 3000; // 3000 + slot * 20 + day
 const NAG_ID = 4000; // 4000 + day * 20 + slot
 const STREAK_RISK_ID = 2500; // 2500 = today, 2501..2506 = the next days (the live countdown)
+const STREAK_ALERT_ID = 2510; // 2510..2516 = the "1 hour left" alert (today + 6 days), 2520..2526 = the "15 minutes left" alert
 const LEAD_ID = 5000; // 5000 + step * 20 + day (heads-up reminders before the study time)
 const NAG_DAYS = 3;
 const DAYS_AHEAD = 14;
@@ -26,6 +27,9 @@ const WEB_SOUND = "/sounds/studyos-notify.mp3"; // public/sounds/studyos-notify.
 export const MAX_CUSTOM = 8;
 export const DEFAULT_REMINDERS = {
   daily: false, time: "18:00", streak: false, streakTime: "20:00",
+  // "Save your streak" countdown (the red live countdown with the angry flame): on/off, how many hours before midnight it starts (4, 3 or 2),
+  // and the two last-hour alerts (1 hour and 15 minutes left).
+  streakLive: true, streakLead: 4, lastHour: true,
   // "Nag mode": playful, escalating nudges through the day until you study (Duolingo style).
   nag: false, nagStart: "15:00", nagEnd: "21:00", nagEvery: 2,
   // Your own reminders: [{ id, time: "07:30", text: "Revise chemistry", on: true }]
@@ -148,13 +152,84 @@ function parseTime(text, fallback) {
 
 function endOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime(); }
 function localDayKey(d) { return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
-function streakRiskLine(streak, dayOffset, seed) {
+function streakRiskLine(streak, dayOffset, seed, midnight = true) {
   const h = (() => { let x = 0; for (const c of String(seed)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; })();
-  const today = dayOffset === 0;
-  const pool = today
-    ? [`1 focus session = safe streak! ⚠️`, `Your ${streak}-day streak ends at midnight. 10 minutes saves it ⚠️`, `Study now to keep your flame alive 🔥`]
-    : [`1 focus session = safe streak! ⚠️`, `Keep your streak alive tonight 🔥`, `10 focused minutes protect your streak ⚠️`];
+  const n = Math.max(1, Math.round(Number(streak) || 0));
+  // The red line under the countdown (Duolingo style). Only today's lines name the streak: for a later day the number is not known yet.
+  // Lines that say "midnight" are only used when the streak really ends at midnight (the day rule). In the 24-hour window the countdown itself shows the time.
+  const pool = dayOffset === 0
+    ? (midnight
+      ? [`Save your ${n}-day streak! \u23F0`, `Your ${n}-day streak ends at midnight \u23F0`, `Study now or lose your ${n}-day streak! \uD83D\uDD25`, `Don't let your ${n}-day streak burn out \uD83D\uDD25`]
+      : [`Save your ${n}-day streak! \u23F0`, `Study now or lose your ${n}-day streak! \uD83D\uDD25`, `Don't let your ${n}-day streak burn out \uD83D\uDD25`, `Your ${n}-day streak is running out of time \u23F0`])
+    : [`Save your streak before midnight! \u23F0`, `1 focus session keeps your streak alive \uD83D\uDD25`, `Study now or lose your streak! \u23F0`];
   return pool[h % pool.length];
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+export const STREAK_LEADS = [4, 3, 2]; // the choices for "the countdown starts when this many hours are left"
+
+// 4, 3 or 2: anything else (a broken saved value) means 4.
+export function streakLeadOf(prefs) {
+  const n = Number(prefs && prefs.streakLead);
+  return STREAK_LEADS.includes(n) ? n : 4;
+}
+
+// The day rule (used when the last study moment is not known): the countdown for the day `dayOffset` from today starts the chosen number of hours before
+// the day ends at the next local midnight (with 4 hours: 20:00, with 3 hours 21:00, with 2 hours 22:00), counted in real hours.
+export function streakLiveStart(dayOffset, prefs) {
+  const noon = atTime(dayOffset, { hour: 12, minute: 0 });
+  return endOfDay(noon) - streakLeadOf(prefs) * HOUR_MS;
+}
+
+// The line of a last-hour alert. Only today's lines name the streak: for a later day the number is not known yet.
+function streakAlertLine(streak, dayOffset, mins, seed) {
+  const h = (() => { let x = 0; for (const c of String(seed)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; })();
+  const n = Math.max(1, Math.round(Number(streak) || 0));
+  const today = dayOffset === 0;
+  const pool = mins >= 60
+    ? (today
+      ? [`1 hour left! Save your ${n}-day streak \u23F0`, `Only 1 hour to save your ${n}-day streak \uD83D\uDD25`, `Your ${n}-day streak ends in 1 hour \u23F0`]
+      : [`1 hour left to save your streak! \u23F0`, `Only 1 hour left! Study now \uD83D\uDD25`])
+    : (today
+      ? [`15 minutes left! Save your ${n}-day streak \uD83D\uDEA8`, `Last chance! Your ${n}-day streak ends in 15 minutes \uD83D\uDD25`, `15 minutes! Don't lose your ${n}-day streak \uD83D\uDEA8`]
+      : [`15 minutes left to save your streak! \uD83D\uDEA8`, `Last chance! Only 15 minutes left \uD83D\uDD25`]);
+  return pool[h % pool.length];
+}
+
+// ---------------------------------------------------------------- the 24-hour streak window
+// The streak saver counts 24 hours from the LAST moment the student did something that counts for the streak (a finished focus session or task).
+// That moment is kept (here and, as the source of truth, in the student's own sessions and tasks), so the warning comes exactly when the 24 hours
+// are nearly up, at any time of the day or night: "4 hours left" (or 3 or 2, as chosen in the settings) before the 24 hours end.
+// Safety net: the app's streak itself only breaks at the end of the next calendar day, so a second countdown for that real end follows if the student
+// has still not studied when the 24 hours are over.
+const DAY_MS = 24 * HOUR_MS;
+const LAST_DONE_KEY = "studyos.streak.lastDone";
+function readLastDone() {
+  try { const t = Number(JSON.parse(localStorage.getItem(LAST_DONE_KEY) || "{}").t); return Number.isFinite(t) && t > 0 ? t : 0; } catch { return 0; }
+}
+function saveLastDone(t) {
+  try { localStorage.setItem(LAST_DONE_KEY, JSON.stringify({ t })); } catch { /* ignore */ }
+}
+// state = { lastDoneAt (ms, 0 = unknown), dataLoaded }. The saved copy is only used while the student's data is still loading.
+export function lastDoneFrom(state, now = Date.now()) {
+  let t = Number(state && state.lastDoneAt) || 0;
+  if (t > now) t = now;                                  // a clock that is ahead
+  if (t > 0) { saveLastDone(t); return t; }
+  if (state && state.dataLoaded === false) { const c = readLastDone(); return c > 0 && c <= now ? c : 0; }
+  return 0;
+}
+// The countdowns that are still ahead (or running): [{ end, start, midnight }], or null when the 24-hour window cannot be used (no known
+// moment, or it is older than the app's own streak rule allows). The first one ends 24 hours after the last study; the second, if any, at the
+// end of the next calendar day.
+export function streakStages(lastDone, prefs, now = Date.now()) {
+  if (!(lastDone > 0)) return null;
+  const d = new Date(lastDone);
+  const cal = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2, 0, 0, 0, 0).getTime();   // the end of the next calendar day
+  if (now >= cal) return null;
+  const end1 = lastDone + DAY_MS, lead = streakLeadOf(prefs) * HOUR_MS, stages = [];
+  if (end1 > now) stages.push({ end: end1, start: end1 - lead, midnight: false });
+  if (cal - end1 >= 30 * 60 * 1000) stages.push({ end: cal, start: Math.max(end1, cal - lead), midnight: true });
+  return stages;
 }
 
 function atTime(dayOffset, { hour, minute }) {
@@ -346,7 +421,7 @@ function isRestDay(at) {
   } catch { return false; }
 }
 
-function buildPlan(prefs, { streak, studiedToday }) {
+function buildPlan(prefs, { streak, studiedToday, lastDoneAt, dataLoaded }) {
   const now = Date.now();
   const items = [];
   const push = (id, at, title, body) => { if (at.getTime() > now) items.push({ id, at, title, body, tag: `studyos-${id}` }); };
@@ -371,14 +446,43 @@ function buildPlan(prefs, { streak, studiedToday }) {
     push(STREAK_ID, at, title, body);
   }
 
-  // The red live countdown to midnight: "2:08:24 / 1 focus session = safe streak!". The phone ticks it by itself once it is shown.
-  if (prefs.streakLive !== false && streak > 0) {
-    const t = parseTime(prefs.streakLiveTime, [21, 30]);
+  // "Save your streak": from the chosen number of hours (4, 3 or 2) before the 24 hours since the last study are up, a red live countdown with the angry flame,
+  // until the student studies. The phone ticks the countdown by itself once it is shown (see ReminderScheduler.showStreakRisk).
+  // The last-hour alerts (1 hour and 15 minutes left) come back as the same notification with a sound, with a new line.
+  const stages = prefs.streakLive !== false && streak > 0 ? streakStages(lastDoneFrom({ lastDoneAt, dataLoaded }, now), prefs, now) : null;
+  if (stages) {
+    stages.forEach((s, k) => {
+      if (s.start > now) {
+        const at = new Date(s.start);
+        items.push({ id: STREAK_RISK_ID + k, at, title: "Save your streak", body: streakRiskLine(streak, 0, `${s.end}`, s.midnight), tag: `studyos-${STREAK_RISK_ID + k}`, kind: "streakrisk", endAt: s.end });
+      }
+      if (prefs.lastHour !== false) {
+        [[0, 60], [10, 15]].forEach(([slot, mins]) => {
+          const alertMs = s.end - mins * 60 * 1000;
+          if (alertMs <= now || alertMs <= s.start) return;          // already past, or before the countdown even starts
+          const at = new Date(alertMs);
+          items.push({ id: STREAK_ALERT_ID + slot + k, at, title: "Save your streak", body: streakAlertLine(streak, 0, mins, `${s.end}`), tag: `studyos-${STREAK_ALERT_ID + slot + k}`, kind: "streakalert", endAt: s.end });
+        });
+      }
+    });
+  } else if (prefs.streakLive !== false && streak > 0) {
+    // No known last study (or an old one, for example a day a Streak Freeze covered): the day rule, as before. The countdown runs to midnight.
     for (let i = 0; i < 7; i += 1) {
       if (i === 0 && studiedToday) continue;
-      const at = atTime(i, t);
-      if (at.getTime() <= now) continue;
-      items.push({ id: STREAK_RISK_ID + i, at, title: "Your streak is at risk", body: streakRiskLine(streak, i, dayKey(at)), tag: `studyos-${STREAK_RISK_ID + i}`, kind: "streakrisk", endAt: endOfDay(at) });
+      const startMs = streakLiveStart(i, prefs);
+      const endAt = endOfDay(atTime(i, { hour: 12, minute: 0 }));
+      if (startMs > now) {
+        const at = new Date(startMs);
+        items.push({ id: STREAK_RISK_ID + i, at, title: "Save your streak", body: streakRiskLine(streak, i, dayKey(at)), tag: `studyos-${STREAK_RISK_ID + i}`, kind: "streakrisk", endAt });
+      }
+      if (prefs.lastHour !== false) {
+        [[0, 60], [10, 15]].forEach(([slot, mins]) => {
+          const alertMs = endAt - mins * 60 * 1000;
+          if (alertMs <= now) return;          // already past
+          const at = new Date(alertMs);
+          items.push({ id: STREAK_ALERT_ID + slot + i, at, title: "Save your streak", body: streakAlertLine(streak, i, mins, dayKey(at)), tag: `studyos-${STREAK_ALERT_ID + slot + i}`, kind: "streakalert", endAt });
+        });
+      }
     }
   }
 
@@ -470,7 +574,7 @@ async function syncNative(prefs, state) {
   try {
     const status = await getNotifyStatus();
     if (!status || !status.enabled) return; // not allowed (yet): nothing to schedule
-    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: p.kind === "streakrisk" ? p.title : withEmoji(p.title, p.id), body: p.body, mood: p.kind === "streakrisk" ? "worried" : (p.mood || moodFor(p.id)), kind: p.kind || "", endAt: p.endAt || 0 }));
+    const items = buildPlan(prefs, state).map((p) => ({ id: p.id, at: p.at.getTime(), title: p.kind === "streakrisk" || p.kind === "streakalert" ? p.title : withEmoji(p.title, p.id), body: p.body, mood: p.kind === "streakrisk" || p.kind === "streakalert" ? "angry" : (p.mood || moodFor(p.id)), kind: p.kind || "", endAt: p.endAt || 0 }));
     // Always replace the whole list (an empty list cancels everything).
     await native(StudyNotify.scheduleReminders({ items }));
     await streakLiveNow(prefs, state);
@@ -481,23 +585,50 @@ async function syncNative(prefs, state) {
 
 // Shows the red countdown at once when the app is opened late in the evening with the streak still unsaved (once a day),
 // and takes it away the moment the student has studied today.
+let srHiddenDay = ""; // the day for which the countdown was already taken away because the switch is off (so the phone is asked once)
 async function streakLiveNow(prefs, state) {
   try {
     if (!StudyNotify) return;
-    if (state.studiedToday || !(state.streak > 0) || prefs.streakLive === false) {
-      if (state.studiedToday) await native(StudyNotify.cancelOne({ id: STREAK_RISK_ID }), 4000);
+    const now = Date.now();
+    const stages = prefs.streakLive !== false && state.streak > 0 ? streakStages(lastDoneFrom(state, now), prefs, now) : null;
+    if (!stages && state.studiedToday) {
+      await native(StudyNotify.cancelOne({ id: STREAK_RISK_ID }), 4000);
       return;
     }
-    const now = new Date();
-    const start = atTime(0, parseTime(prefs.streakLiveTime, [21, 30])).getTime();
-    const end = endOfDay(now);
-    if (now.getTime() < start || now.getTime() > end - 60000) return;
-    const key = localDayKey(now);
+    const key = localDayKey(new Date(now));
+    if (prefs.streakLive === false) {
+      // Switched off: take a countdown that is on screen away, but do not count the day as saved, so switching it back on brings it back.
+      if (srHiddenDay !== key) {
+        srHiddenDay = key;
+        try { localStorage.removeItem("studyos.sr.shown"); } catch { /* ignore */ }
+        await native(StudyNotify.cancelOne({ id: STREAK_RISK_ID, keep: true }), 4000);
+      }
+      return;
+    }
+    srHiddenDay = "";
+    if (!(state.streak > 0)) return;
+    if (stages) {
+      // The 24-hour window. The phone is told which deadline is the current one: a countdown on screen for an older deadline (the student has studied
+      // since) is removed, and the alarms for it are not shown any more.
+      const cur = stages.find((s) => s.end > now);
+      try { await native(StudyNotify.streakDeadline({ endAt: cur ? cur.end : 0 }), 4000); } catch { /* an older app build has no such call */ }
+      if (!cur || now < cur.start || now > cur.end - 60000) return;
+      let seen = "";
+      try { seen = localStorage.getItem("studyos.sr.shown") || ""; } catch { /* ignore */ }
+      if (seen === String(cur.end)) return;
+      try { localStorage.setItem("studyos.sr.shown", String(cur.end)); } catch { /* ignore */ }
+      await native(StudyNotify.showStreakRisk({ endAt: cur.end, body: streakRiskLine(state.streak, 0, `${cur.end}`, cur.midnight), mood: "angry", quiet: true }), 5000);
+      return;
+    }
+    const start = streakLiveStart(0, prefs);
+    const end = endOfDay(new Date(now));
+    if (now < start || now > end - 60000) return;
     let seen = "";
     try { seen = localStorage.getItem("studyos.sr.shown") || ""; } catch { /* ignore */ }
     if (seen === key) return;
     try { localStorage.setItem("studyos.sr.shown", key); } catch { /* ignore */ }
-    await native(StudyNotify.showStreakRisk({ endAt: end, body: streakRiskLine(state.streak, 0, key), mood: "worried" }), 5000);
+    // quiet: the student is looking at the app right now, so no chime; the phone's own alarm already makes the noise at the start
+    await native(StudyNotify.showStreakRisk({ endAt: end, body: streakRiskLine(state.streak, 0, key), mood: "angry", quiet: true }), 5000);
   } catch { /* the reminder alarms still work */ }
 }
 
